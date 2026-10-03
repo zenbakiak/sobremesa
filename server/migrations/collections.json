@@ -1,0 +1,158 @@
+[
+  {
+    "id": "sm_taxonomies",
+    "name": "taxonomies",
+    "type": "base",
+    "listRule": "",
+    "viewRule": "",
+    "createRule": "@request.auth.role = \"admin\"",
+    "updateRule": "@request.auth.role = \"admin\"",
+    "deleteRule": "@request.auth.role = \"admin\"",
+    "fields": [
+      { "name": "key", "type": "text", "required": true, "max": 50, "pattern": "^[a-z0-9_]+$" },
+      { "name": "name", "type": "json", "required": true, "maxSize": 2000 },
+      { "name": "description", "type": "text", "max": 1000 },
+      { "name": "multiple", "type": "bool" },
+      { "name": "sort", "type": "number", "onlyInt": true }
+    ],
+    "indexes": ["CREATE UNIQUE INDEX idx_taxonomies_key ON taxonomies (key)"]
+  },
+  {
+    "id": "sm_terms",
+    "name": "terms",
+    "type": "base",
+    "listRule": "",
+    "viewRule": "",
+    "createRule": "@request.auth.role = \"admin\"",
+    "updateRule": "@request.auth.role = \"admin\"",
+    "deleteRule": "@request.auth.role = \"admin\"",
+    "fields": [
+      { "name": "taxonomy", "type": "relation", "collectionId": "sm_taxonomies", "required": true, "maxSelect": 1 },
+      { "name": "key", "type": "text", "required": true, "max": 60, "pattern": "^[a-z0-9_]+$" },
+      { "name": "name", "type": "json", "required": true, "maxSize": 2000 },
+      { "name": "parent", "type": "relation", "collectionId": "sm_terms", "maxSelect": 1 },
+      { "name": "meta", "type": "json", "maxSize": 5000 },
+      { "name": "sort", "type": "number", "onlyInt": true },
+      { "name": "active", "type": "bool" }
+    ],
+    "indexes": ["CREATE UNIQUE INDEX idx_terms_taxonomy_key ON terms (taxonomy, key)"]
+  },
+  {
+    "id": "sm_ingredients",
+    "name": "ingredients",
+    "type": "base",
+    "listRule": "",
+    "viewRule": "",
+    "createRule": "@request.auth.role = \"editor\" || @request.auth.role = \"admin\"",
+    "updateRule": "@request.auth.role = \"editor\" || @request.auth.role = \"admin\"",
+    "deleteRule": "@request.auth.role = \"admin\"",
+    "fields": [
+      { "name": "key", "type": "text", "required": true, "max": 60, "pattern": "^[a-z0-9_]+$" },
+      { "name": "name", "type": "json", "required": true, "maxSize": 2000 },
+      { "name": "category", "type": "relation", "collectionId": "sm_terms", "maxSelect": 1 },
+      { "name": "aliases", "type": "json", "maxSize": 5000 }
+    ],
+    "indexes": ["CREATE UNIQUE INDEX idx_ingredients_key ON ingredients (key)"]
+  },
+  {
+    "id": "sm_recipes",
+    "name": "recipes",
+    "type": "base",
+    "listRule": "status = \"published\" || author = @request.auth.id || @request.auth.role = \"editor\" || @request.auth.role = \"admin\"",
+    "viewRule": "status = \"published\" || author = @request.auth.id || @request.auth.role = \"editor\" || @request.auth.role = \"admin\"",
+    "createRule": "@request.auth.id != \"\" && @request.auth.role != \"reader\" && @request.body.author = @request.auth.id",
+    "updateRule": "(author = @request.auth.id || @request.auth.role = \"editor\" || @request.auth.role = \"admin\") && (@request.body.author:isset = false || @request.body.author = author)",
+    "deleteRule": "(author = @request.auth.id && status = \"draft\") || @request.auth.role = \"admin\"",
+    "fields": [
+      { "name": "title", "type": "text", "required": true, "max": 200 },
+      { "name": "slug", "type": "text", "max": 220, "pattern": "^[a-z0-9-]*$" },
+      { "name": "summary", "type": "text", "max": 600 },
+      { "name": "story", "type": "text", "max": 20000 },
+      { "name": "instructions", "type": "text", "max": 50000 },
+      { "name": "ingredient_lines", "type": "json", "maxSize": 100000 },
+      { "name": "ingredients", "type": "relation", "collectionId": "sm_ingredients", "maxSelect": 200 },
+      { "name": "terms", "type": "relation", "collectionId": "sm_terms", "maxSelect": 100 },
+      { "name": "tags", "type": "json", "maxSize": 5000 },
+      { "name": "difficulty", "type": "select", "values": ["easy", "intermediate", "advanced"], "maxSelect": 1 },
+      { "name": "prep_minutes", "type": "number", "onlyInt": true, "min": 0 },
+      { "name": "cook_minutes", "type": "number", "onlyInt": true, "min": 0 },
+      { "name": "servings", "type": "number", "onlyInt": true, "min": 0 },
+      { "name": "yield", "type": "text", "max": 100 },
+      { "name": "source", "type": "text", "max": 300 },
+      { "name": "cover", "type": "file", "maxSelect": 1, "maxSize": 10485760, "mimeTypes": ["image/jpeg", "image/png", "image/webp"], "thumbs": ["600x400", "1200x800"] },
+      { "name": "gallery", "type": "file", "maxSelect": 30, "maxSize": 10485760, "mimeTypes": ["image/jpeg", "image/png", "image/webp"], "thumbs": ["600x400"] },
+      { "name": "status", "type": "select", "required": true, "values": ["draft", "in_review", "published", "archived"], "maxSelect": 1 },
+      { "name": "review_note", "type": "text", "max": 2000 },
+      { "name": "author", "type": "relation", "collectionId": "_pb_users_auth_", "required": true, "maxSelect": 1 },
+      { "name": "variant_of", "type": "relation", "collectionId": "sm_recipes", "maxSelect": 1 },
+      { "name": "published_at", "type": "date" },
+      { "name": "created", "type": "autodate", "onCreate": true },
+      { "name": "updated", "type": "autodate", "onCreate": true, "onUpdate": true }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX idx_recipes_slug ON recipes (slug) WHERE slug != ''",
+      "CREATE INDEX idx_recipes_status ON recipes (status, published_at)"
+    ]
+  },
+  {
+    "id": "sm_notes",
+    "name": "notes",
+    "type": "base",
+    "listRule": "recipe.status = \"published\" || author = @request.auth.id || @request.auth.role = \"editor\" || @request.auth.role = \"admin\"",
+    "viewRule": "recipe.status = \"published\" || author = @request.auth.id || @request.auth.role = \"editor\" || @request.auth.role = \"admin\"",
+    "createRule": "@request.auth.id != \"\" && @request.body.author = @request.auth.id && @request.body.recipe.author = @request.auth.id",
+    "updateRule": "author = @request.auth.id && (@request.body.author:isset = false || @request.body.author = author)",
+    "deleteRule": "author = @request.auth.id || @request.auth.role = \"admin\"",
+    "fields": [
+      { "name": "recipe", "type": "relation", "collectionId": "sm_recipes", "required": true, "maxSelect": 1, "cascadeDelete": true },
+      { "name": "author", "type": "relation", "collectionId": "_pb_users_auth_", "required": true, "maxSelect": 1 },
+      { "name": "kind", "type": "select", "required": true, "values": ["story", "poem", "memory", "photo", "audio", "video"], "maxSelect": 1 },
+      { "name": "title", "type": "text", "max": 200 },
+      { "name": "body", "type": "text", "max": 20000 },
+      { "name": "media", "type": "file", "maxSelect": 10, "maxSize": 52428800, "mimeTypes": ["image/jpeg", "image/png", "image/webp", "audio/mpeg", "audio/mp4", "audio/ogg", "audio/webm", "audio/wav"], "thumbs": ["600x400"] },
+      { "name": "video_url", "type": "url" },
+      { "name": "sort", "type": "number", "onlyInt": true },
+      { "name": "created", "type": "autodate", "onCreate": true },
+      { "name": "updated", "type": "autodate", "onCreate": true, "onUpdate": true }
+    ]
+  },
+  {
+    "id": "sm_imports",
+    "name": "imports",
+    "type": "base",
+    "listRule": "user = @request.auth.id",
+    "viewRule": "user = @request.auth.id",
+    "createRule": "@request.auth.id != \"\" && @request.auth.role != \"reader\" && @request.body.user = @request.auth.id && @request.body.status:isset = false",
+    "updateRule": null,
+    "deleteRule": "user = @request.auth.id",
+    "fields": [
+      { "name": "user", "type": "relation", "collectionId": "_pb_users_auth_", "required": true, "maxSelect": 1, "cascadeDelete": true },
+      { "name": "file", "type": "file", "required": true, "protected": true, "maxSelect": 1, "maxSize": 10485760, "mimeTypes": ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/markdown", "text/plain"] },
+      { "name": "status", "type": "select", "values": ["pending", "processing", "done", "failed"], "maxSelect": 1 },
+      { "name": "recipe", "type": "relation", "collectionId": "sm_recipes", "maxSelect": 1 },
+      { "name": "used_llm", "type": "bool" },
+      { "name": "error", "type": "text", "max": 2000 },
+      { "name": "created", "type": "autodate", "onCreate": true },
+      { "name": "updated", "type": "autodate", "onCreate": true, "onUpdate": true }
+    ],
+    "indexes": ["CREATE INDEX idx_imports_status ON imports (status)"]
+  },
+  {
+    "id": "sm_recipe_index",
+    "name": "recipe_index",
+    "type": "base",
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      { "name": "recipe", "type": "relation", "collectionId": "sm_recipes", "required": true, "maxSelect": 1, "cascadeDelete": true },
+      { "name": "text", "type": "text", "max": 100000 },
+      { "name": "hash", "type": "text", "max": 64 },
+      { "name": "vector", "type": "json", "maxSize": 100000 },
+      { "name": "model", "type": "text", "max": 200 }
+    ],
+    "indexes": ["CREATE UNIQUE INDEX idx_recipe_index_recipe ON recipe_index (recipe)"]
+  }
+]

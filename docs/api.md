@@ -1,0 +1,136 @@
+# API de Sobremesa
+
+Base: `https://<instancia>/api`. Es la API REST estándar de PocketBase más las rutas propias en `/api/sobremesa/*`.
+Referencia completa de la API genérica: <https://pocketbase.io/docs/api-records/>. Clientes: SDK
+[`pocketbase`](https://www.npmjs.com/package/pocketbase) (web, Node, React Native) y SDK de Dart (Flutter).
+
+## Autenticación
+
+```ts
+import PocketBase from "pocketbase";
+const pb = new PocketBase("https://api.sobremesa.mx");
+
+// Registro abierto: el servidor fuerza role = "author" aunque el cliente mande otro.
+await pb.collection("users").create({ email, password, passwordConfirm: password, name: "Ana" });
+await pb.collection("users").authWithPassword(email, password);
+await pb.collection("users").authWithOAuth2({ provider: "google" }); // si está configurado en el dashboard
+pb.authStore.token; // JWT, va en el header Authorization en cada petición
+```
+
+```bash
+curl -X POST $API/collections/users/auth-with-password \
+  -H 'content-type: application/json' -d '{"identity":"ana@ejemplo.mx","password":"secreto123"}'
+```
+
+## Rutas propias
+
+### `GET /api/sobremesa/search`
+
+Búsqueda híbrida sobre las recetas **publicadas**. No requiere sesión.
+
+| Parámetro | Ejemplo | Significado |
+|---|---|---|
+| `q` | `cabrito al pastor` | Texto libre: FTS5 sin acentos + similitud semántica, fusionados con RRF |
+| `terms` | `dish_type:soup,season:cuaresma_mx` | `taxonomía:valor`, separados por coma. **Todos** deben cumplirse |
+| `ingredients` | `pollo,papa,espinaca` | Claves de ingredientes canónicos. **Todos** deben estar en la receta |
+| `difficulty` | `easy` | `easy` · `intermediate` · `advanced` |
+| `page`, `perPage` | `2`, `24` | Paginación (`perPage` ≤ 60) |
+
+Respuesta:
+
+```json
+{
+  "page": 1, "perPage": 24, "hasMore": false,
+  "items": [{
+    "id": "vgon56mptva8rza", "title": "Glorias de Linares", "slug": "glorias-de-linares",
+    "summary": "Dulce de leche quemada de cabra con nuez…", "status": "published",
+    "terms": ["…"], "ingredient_lines": [{ "quantity": 1, "unit": "l", "ingredient": "…", "text": "1 l de leche de cabra" }],
+    "expand": { "terms": [{ "key": "dessert", "name": { "es": "Postre", "en": "Dessert" } }], "author": { "name": "Ana" } }
+  }]
+}
+```
+
+Sin `q`, ordena por `published_at` descendente. Si el worker no responde, la búsqueda usa solo texto completo.
+
+### `GET /api/sobremesa/graph`
+
+Datos para la vista de grafo (`/grafo`): recetas **publicadas** (máx. `limit`, 300 por defecto y 600 como tope),
+las clasificaciones e ingredientes que usan (más los padres en jerarquías, como las regiones) y las relaciones
+receta ↔ receta por similitud de contenido (las 3 más cercanas con similitud ≥ `GRAPH_MIN_SIMILARITY`). No requiere sesión.
+
+```json
+{
+  "taxonomies": [{ "key": "season", "name": { "es": "Temporada" } }, …, { "key": "ingredient", "name": { "es": "Ingredientes" } }],
+  "terms":   [{ "id": "…", "key": "dia_de_muertos_mx", "name": { "es": "Día de Muertos" }, "taxonomy": "season" },
+              { "id": "ing:…", "key": "huevo", "name": { "es": "Huevo" }, "taxonomy": "ingredient" }],
+  "recipes": [{ "id": "…", "title": "Pan de Muerto", "slug": "pan-de-muerto", "terms": ["…", "ing:…"] }],
+  "links":   [{ "source": "…", "target": "…", "s": 0.82 }]
+}
+```
+
+Los ingredientes llevan el prefijo `ing:` en su id para no chocar con los de `terms`.
+
+### `GET /api/sobremesa/health`
+
+`{"status":"ok"}`, para monitoreo.
+
+## Colecciones (API genérica)
+
+| Colección | Lectura pública | Escritura | Notas |
+|---|---|---|---|
+| `users` | perfil (sin email) | el propio usuario; `admin` | `role` solo lo cambia un admin |
+| `taxonomies`, `terms` | ✅ | `admin` | La taxonomía editable |
+| `ingredients` | ✅ | `editor`, `admin` | Catálogo canónico con `aliases` |
+| `recipes` | solo `published` | autor; `editor`/`admin` | El estado se valida con la máquina de estados del servidor |
+| `notes` | si la receta está publicada | autor de la receta | Multimedia: `media` (imágenes y audio), `video_url` |
+| `imports` | solo el dueño | crear (dueño) | El archivo es **protegido** (se descarga con token) |
+| `recipe_index` | ❌ | ❌ (solo superusuario o worker) | Interno: texto indexado y vector |
+
+### Ejemplos
+
+```ts
+// Crear borrador (author = el usuario en sesión, lo exige la API rule)
+const r = await pb.collection("recipes").create({
+  title: "Cabrito al pastor",
+  author: pb.authStore.record!.id,
+  ingredient_lines: [{ quantity: 1, unit: "pieza", text: "1 cabrito de leche", ingredient: cabritoId }],
+  instructions: "1. Ensartar el cabrito.\n2. Asar a la leña 3 horas.",
+  terms: [mainDishId, nuevoLeonId],
+});
+
+// Enviar a revisión (author: draft → in_review). Publicar solo lo puede hacer un editor.
+await pb.collection("recipes").update(r.id, { status: "in_review" });
+
+// Agregar un audio de la abuela
+await pb.collection("notes").create({ recipe: r.id, author: userId, kind: "audio", title: "Así lo hacía mi abuela", media: [audioFile] });
+
+// Importar un documento
+await pb.collection("imports").create({ user: userId, file: pdfFile }); // el worker lo procesa
+pb.collection("imports").subscribe("*", (e) => console.log(e.record.status)); // realtime
+
+// Listar recetas de una temporada con la API genérica (alternativa a /search)
+await pb.collection("recipes").getList(1, 20, {
+  filter: pb.filter("status = 'published' && terms ~ {:t}", { t: navidadId }),
+  expand: "terms,author", sort: "-published_at",
+});
+```
+
+URL de archivos: `/api/files/{collectionId}/{recordId}/{filename}?thumb=600x400`.
+
+## Nutrición
+
+`recipes.nutrition` siempre viene calculada por el servidor:
+
+```json
+{ "per_serving": { "kcal": 637, "protein": 13.9, "carbs": 86.8, "sugars": 38.6, "fat": 26.2, "sat_fat": 14.6, "fiber": 2, "sodium_mg": 102 },
+  "per_100g": { "kcal": 326, … }, "total_g": 1562, "servings": 8, "counted": 12, "quantified": 12, "missing": [] }
+```
+
+- Para ajustarla a mano: `PATCH recipes/:id` con `{"nutrition": {"per_serving": {…}}, "nutrition_manual": true}`.
+- Para volver al cálculo automático: `{"nutrition_manual": false}`.
+- Si cambian `nutrients` o `units` de un ingrediente, se recalculan las recetas automáticas que lo usan.
+
+## Errores
+
+Formato estándar de PocketBase: `{"status": 403, "message": "Cambio de estado no permitido: in_review → published", "data": {}}`.
+`404` también significa "existe, pero no tienes permiso de verlo" (por ejemplo, un borrador ajeno).

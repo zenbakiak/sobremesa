@@ -1,0 +1,21 @@
+{
+  "name": "@sobremesa/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=../.env src/index.ts",
+    "start": "node src/index.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.131.0",
+    "@huggingface/transformers": "^4.3.0",
+    "@sobremesa/shared": "workspace:*",
+    "mammoth": "^1.13.0",
+    "pocketbase": "^0.28.1",
+    "unpdf": "^1.8.1"
+  },
+  "devDependencies": { "typescript": "^7.0.2", "@types/node": "^26.6.4" }
+}

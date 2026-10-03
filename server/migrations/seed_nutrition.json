@@ -1,0 +1,1357 @@
+[
+ {
+  "key": "jitomate",
+  "fdc_id": 170457,
+  "usda": "Tomatoes, red, ripe, raw, year round average",
+  "nutrients": {
+   "sugars": 2.63,
+   "carbs": 3.89,
+   "kcal": 18.0,
+   "sat_fat": 0.03,
+   "fat": 0.2,
+   "fiber": 1.2,
+   "sodium_mg": 5.0,
+   "protein": 0.88
+  },
+  "units": {
+   "pieza": 123,
+   "taza": 180,
+   "rebanada": 20
+  },
+  "aliases": [
+   "tomate"
+  ]
+ },
+ {
+  "key": "cebolla",
+  "fdc_id": 170000,
+  "usda": "Onions, raw",
+  "nutrients": {
+   "sugars": 4.24,
+   "fat": 0.1,
+   "carbs": 9.34,
+   "kcal": 40.0,
+   "sat_fat": 0.04,
+   "protein": 1.1,
+   "fiber": 1.7,
+   "sodium_mg": 4.0
+  },
+  "units": {
+   "pieza": 110,
+   "taza": 160,
+   "cda": 10,
+   "rebanada": 14
+  }
+ },
+ {
+  "key": "ajo",
+  "fdc_id": 169230,
+  "usda": "Garlic, raw",
+  "nutrients": {
+   "carbs": 33.06,
+   "kcal": 149.0,
+   "sugars": 1.0,
+   "sat_fat": 0.09,
+   "fiber": 2.1,
+   "sodium_mg": 17.0,
+   "protein": 6.36,
+   "fat": 0.5
+  },
+  "units": {
+   "diente": 3,
+   "cdita": 2.8,
+   "pieza": 40,
+   "taza": 136
+  },
+  "aliases": [
+   "cabeza de ajo"
+  ]
+ },
+ {
+  "key": "chile_poblano",
+  "fdc_id": 170427,
+  "usda": "Peppers, sweet, green, raw",
+  "nutrients": {
+   "fat": 0.17,
+   "protein": 0.86,
+   "fiber": 1.7,
+   "sodium_mg": 3.0,
+   "sat_fat": 0.06,
+   "carbs": 4.64,
+   "kcal": 20.0,
+   "sugars": 2.4
+  },
+  "units": {
+   "pieza": 119,
+   "taza": 149
+  }
+ },
+ {
+  "key": "chile_piquin",
+  "fdc_id": 170932,
+  "usda": "Spices, pepper, red or cayenne",
+  "nutrients": {
+   "fat": 17.27,
+   "carbs": 56.63,
+   "kcal": 318.0,
+   "protein": 12.01,
+   "sodium_mg": 30.0,
+   "sat_fat": 3.26,
+   "fiber": 27.2,
+   "sugars": 10.34
+  },
+  "units": {
+   "cdita": 1.8,
+   "cda": 5.3,
+   "pizca": 0.3
+  }
+ },
+ {
+  "key": "papa",
+  "fdc_id": 170026,
+  "usda": "Potatoes, flesh and skin, raw",
+  "nutrients": {
+   "fat": 0.09,
+   "kcal": 77.0,
+   "sodium_mg": 6.0,
+   "sat_fat": 0.03,
+   "protein": 2.05,
+   "fiber": 2.1,
+   "carbs": 17.49,
+   "sugars": 0.82
+  },
+  "units": {
+   "pieza": 213,
+   "taza": 150
+  }
+ },
+ {
+  "key": "espinaca",
+  "fdc_id": 168462,
+  "usda": "Spinach, raw",
+  "nutrients": {
+   "protein": 2.86,
+   "sodium_mg": 79.0,
+   "fiber": 2.2,
+   "sugars": 0.42,
+   "fat": 0.39,
+   "carbs": 3.63,
+   "kcal": 23.0,
+   "sat_fat": 0.06
+  },
+  "units": {
+   "taza": 30,
+   "manojo": 340,
+   "hoja": 10,
+   "paquete": 284
+  }
+ },
+ {
+  "key": "cilantro",
+  "fdc_id": 169997,
+  "usda": "Coriander (cilantro) leaves, raw",
+  "nutrients": {
+   "protein": 2.13,
+   "carbs": 3.67,
+   "kcal": 23.0,
+   "sat_fat": 0.01,
+   "fiber": 2.8,
+   "sodium_mg": 46.0,
+   "fat": 0.52,
+   "sugars": 0.87
+  },
+  "units": {
+   "taza": 16,
+   "manojo": 60,
+   "rama": 2.2,
+   "cda": 1
+  }
+ },
+ {
+  "key": "pollo",
+  "fdc_id": 171052,
+  "usda": "Chicken, broilers or fryers, meat only, raw",
+  "nutrients": {
+   "fat": 3.08,
+   "carbs": 0.0,
+   "kcal": 119.0,
+   "protein": 21.39,
+   "fiber": 0.0,
+   "sodium_mg": 77.0,
+   "sat_fat": 0.79,
+   "sugars": 0.0
+  },
+  "units": {
+   "pieza": 197
+  },
+  "aliases": [
+   "pechuga de pollo"
+  ]
+ },
+ {
+  "key": "res",
+  "fdc_id": 171796,
+  "usda": "Beef, ground, 85% lean meat / 15% fat, raw (Includes foods for USDA's Food Distribution Program)",
+  "nutrients": {
+   "sugars": 0.0,
+   "fiber": 0.0,
+   "fat": 15.0,
+   "protein": 18.59,
+   "sodium_mg": 66.0,
+   "carbs": 0.0,
+   "sat_fat": 5.71,
+   "kcal": 215.0
+  },
+  "units": {},
+  "aliases": [
+   "carne molida de res"
+  ]
+ },
+ {
+  "key": "cabrito",
+  "fdc_id": 175303,
+  "usda": "Game meat, goat, raw",
+  "nutrients": {
+   "protein": 20.6,
+   "fiber": 0.0,
+   "sodium_mg": 82.0,
+   "sat_fat": 0.71,
+   "fat": 2.31,
+   "carbs": 0.0,
+   "kcal": 109.0,
+   "sugars": null
+  },
+  "units": {
+   "pieza": 4500
+  }
+ },
+ {
+  "key": "carne_seca",
+  "fdc_id": 170604,
+  "usda": "Beef, cured, dried",
+  "nutrients": {
+   "sat_fat": 0.95,
+   "sugars": 2.7,
+   "carbs": 2.76,
+   "kcal": 153.0,
+   "fiber": 0.0,
+   "sodium_mg": 2790.0,
+   "protein": 31.1,
+   "fat": 1.94
+  },
+  "units": {
+   "taza": 70
+  }
+ },
+ {
+  "key": "cerdo",
+  "fdc_id": 167902,
+  "usda": "Pork, fresh, ground, raw",
+  "nutrients": {
+   "fiber": 0.0,
+   "sodium_mg": 56.0,
+   "protein": 16.88,
+   "sat_fat": 7.87,
+   "fat": 21.19,
+   "carbs": 0.0,
+   "kcal": 263.0,
+   "sugars": null
+  },
+  "units": {},
+  "aliases": [
+   "carne de cerdo",
+   "maciza",
+   "espinazo",
+   "carne de cerdo molida"
+  ]
+ },
+ {
+  "key": "camaron",
+  "fdc_id": 175179,
+  "usda": "Crustaceans, shrimp, raw",
+  "nutrients": {
+   "fat": 0.51,
+   "carbs": 0.0,
+   "kcal": 85.0,
+   "protein": 20.1,
+   "sodium_mg": 119.0,
+   "sat_fat": 0.1,
+   "sugars": null,
+   "fiber": null
+  },
+  "units": {
+   "pieza": 12,
+   "taza": 145
+  }
+ },
+ {
+  "key": "maiz",
+  "fdc_id": 169701,
+  "usda": "Hominy, canned, white",
+  "nutrients": {
+   "fiber": 2.5,
+   "protein": 1.48,
+   "sat_fat": 0.12,
+   "fat": 0.88,
+   "carbs": 14.26,
+   "kcal": 72.0,
+   "sugars": 1.51,
+   "sodium_mg": 267.0
+  },
+  "units": {
+   "taza": 165,
+   "lata": 822
+  },
+  "aliases": [
+   "maíz pozolero",
+   "maíz pozolero precocido",
+   "maíz cacahuazintle"
+  ]
+ },
+ {
+  "key": "harina_de_trigo",
+  "fdc_id": 168894,
+  "usda": "Wheat flour, white, all-purpose, enriched, bleached",
+  "nutrients": {
+   "fiber": 2.7,
+   "sodium_mg": 2.0,
+   "protein": 10.33,
+   "sat_fat": 0.15,
+   "fat": 0.98,
+   "carbs": 76.31,
+   "kcal": 364.0,
+   "sugars": 0.27
+  },
+  "units": {
+   "taza": 125,
+   "cda": 7.8,
+   "cdita": 2.6
+  }
+ },
+ {
+  "key": "frijol_negro",
+  "fdc_id": 173734,
+  "usda": "Beans, black, mature seeds, raw",
+  "nutrients": {
+   "fiber": 15.5,
+   "carbs": 62.36,
+   "kcal": 341.0,
+   "sugars": 2.12,
+   "protein": 21.6,
+   "sodium_mg": 5.0,
+   "sat_fat": 0.37,
+   "fat": 1.42
+  },
+  "units": {
+   "taza": 194,
+   "cda": 12.1
+  }
+ },
+ {
+  "key": "frijol_bayo",
+  "fdc_id": 175199,
+  "usda": "Beans, pinto, mature seeds, raw (Includes foods for USDA's Food Distribution Program)",
+  "nutrients": {
+   "fiber": 15.5,
+   "protein": 21.42,
+   "sodium_mg": 12.0,
+   "fat": 1.23,
+   "sugars": 2.11,
+   "carbs": 62.55,
+   "kcal": 347.0,
+   "sat_fat": 0.23
+  },
+  "units": {
+   "taza": 193,
+   "cda": 12
+  }
+ },
+ {
+  "key": "canela",
+  "fdc_id": 171320,
+  "usda": "Spices, cinnamon, ground",
+  "nutrients": {
+   "sugars": 2.17,
+   "fiber": 53.1,
+   "protein": 3.99,
+   "sodium_mg": 10.0,
+   "sat_fat": 0.34,
+   "fat": 1.24,
+   "carbs": 80.59,
+   "kcal": 247.0
+  },
+  "units": {
+   "cdita": 2.6,
+   "cda": 7.8,
+   "rama": 4,
+   "pieza": 4
+  }
+ },
+ {
+  "key": "comino",
+  "fdc_id": 170923,
+  "usda": "Spices, cumin seed",
+  "nutrients": {
+   "protein": 17.81,
+   "fiber": 10.5,
+   "sodium_mg": 168.0,
+   "fat": 22.27,
+   "carbs": 44.24,
+   "kcal": 375.0,
+   "sat_fat": 1.53,
+   "sugars": 2.25
+  },
+  "units": {
+   "cdita": 2.1,
+   "cda": 6,
+   "pizca": 0.3
+  }
+ },
+ {
+  "key": "piloncillo",
+  "fdc_id": 168833,
+  "usda": "Sugars, brown",
+  "nutrients": {
+   "fat": 0.0,
+   "carbs": 98.09,
+   "kcal": 380.0,
+   "sugars": 97.02,
+   "sat_fat": 0.0,
+   "protein": 0.12,
+   "fiber": 0.0,
+   "sodium_mg": 28.0
+  },
+  "units": {
+   "pieza": 225,
+   "taza": 220,
+   "cda": 13.8,
+   "cdita": 4.6
+  }
+ },
+ {
+  "key": "nuez",
+  "fdc_id": 170182,
+  "usda": "Nuts, pecans",
+  "nutrients": {
+   "fat": 71.97,
+   "protein": 9.17,
+   "fiber": 9.6,
+   "sodium_mg": 0.0,
+   "sat_fat": 6.18,
+   "carbs": 13.86,
+   "kcal": 691.0,
+   "sugars": 3.97
+  },
+  "units": {
+   "taza": 109,
+   "cda": 7
+  }
+ },
+ {
+  "key": "manteca",
+  "fdc_id": 171401,
+  "usda": "Lard",
+  "nutrients": {
+   "sugars": 0.0,
+   "kcal": 902.0,
+   "protein": 0.0,
+   "fiber": 0.0,
+   "sodium_mg": 0.0,
+   "sat_fat": 39.2,
+   "fat": 100.0,
+   "carbs": 0.0
+  },
+  "units": {
+   "cda": 12.8,
+   "cdita": 4.3,
+   "taza": 205
+  }
+ },
+ {
+  "key": "aceite_de_oliva",
+  "fdc_id": 171413,
+  "usda": "Oil, olive, salad or cooking",
+  "nutrients": {
+   "fat": 100.0,
+   "carbs": 0.0,
+   "kcal": 884.0,
+   "sodium_mg": 2.0,
+   "protein": 0.0,
+   "sat_fat": 13.81,
+   "fiber": 0.0,
+   "sugars": 0.0
+  },
+  "units": {
+   "cda": 13.5,
+   "cdita": 4.5,
+   "taza": 216,
+   "ml": 0.91
+  },
+  "aliases": [
+   "aceite"
+  ]
+ },
+ {
+  "key": "huevo",
+  "fdc_id": 171287,
+  "usda": "Egg, whole, raw, fresh",
+  "nutrients": {
+   "kcal": 143.0,
+   "sat_fat": 3.13,
+   "protein": 12.56,
+   "sodium_mg": 142.0,
+   "sugars": 0.37,
+   "fat": 9.51,
+   "carbs": 0.72,
+   "fiber": 0.0
+  },
+  "units": {
+   "pieza": 50,
+   "taza": 243
+  },
+  "aliases": [
+   "huevos",
+   "yema",
+   "yemas"
+  ]
+ },
+ {
+  "key": "queso",
+  "fdc_id": 172223,
+  "usda": "Cheese, fresh, queso fresco",
+  "nutrients": {
+   "fiber": 0.0,
+   "fat": 23.82,
+   "carbs": 2.98,
+   "kcal": 299.0,
+   "sugars": 2.32,
+   "protein": 18.09,
+   "sodium_mg": 751.0,
+   "sat_fat": 12.94
+  },
+  "units": {
+   "taza": 122,
+   "rebanada": 28
+  },
+  "aliases": [
+   "queso fresco"
+  ]
+ },
+ {
+  "key": "leche",
+  "fdc_id": 171265,
+  "usda": "Milk, whole, 3.25% milkfat, with added vitamin D",
+  "nutrients": {
+   "fat": 3.25,
+   "sugars": 5.05,
+   "carbs": 4.8,
+   "kcal": 61.0,
+   "sat_fat": 1.86,
+   "fiber": 0.0,
+   "sodium_mg": 43.0,
+   "protein": 3.15
+  },
+  "units": {
+   "taza": 244,
+   "cda": 15,
+   "ml": 1.03
+  }
+ },
+ {
+  "key": "chocolate",
+  "fdc_id": 170272,
+  "usda": "Chocolate, dark, 60-69% cacao solids",
+  "nutrients": {
+   "fat": 38.31,
+   "carbs": 52.42,
+   "kcal": 579.0,
+   "protein": 6.12,
+   "fiber": 8.0,
+   "sodium_mg": 10.0,
+   "sat_fat": 22.03,
+   "sugars": 36.71
+  },
+  "units": {
+   "pieza": 90,
+   "taza": 170
+  },
+  "aliases": [
+   "chocolate de mesa"
+  ]
+ },
+ {
+  "key": "mantequilla",
+  "fdc_id": 173430,
+  "usda": "Butter, without salt",
+  "nutrients": {
+   "sugars": 0.06,
+   "kcal": 717.0,
+   "sat_fat": 50.49,
+   "fat": 81.11,
+   "carbs": 0.06,
+   "protein": 0.85,
+   "fiber": 0.0,
+   "sodium_mg": 11.0
+  },
+  "units": {
+   "cda": 14.2,
+   "cdita": 4.7,
+   "taza": 227,
+   "barra": 113
+  },
+  "name": {
+   "es": "Mantequilla",
+   "en": "Butter"
+  },
+  "category": "dairy",
+  "aliases": [
+   "mantequilla sin sal"
+  ]
+ },
+ {
+  "key": "azucar",
+  "fdc_id": 169655,
+  "usda": "Sugars, granulated",
+  "nutrients": {
+   "protein": 0.0,
+   "sodium_mg": 1.0,
+   "fat": 0.0,
+   "kcal": 387.0,
+   "sat_fat": 0.0,
+   "sugars": 99.8,
+   "carbs": 99.98,
+   "fiber": 0.0
+  },
+  "units": {
+   "taza": 200,
+   "cda": 12.5,
+   "cdita": 4.2
+  },
+  "name": {
+   "es": "Azúcar",
+   "en": "Sugar"
+  },
+  "category": "sweetener",
+  "aliases": [
+   "azúcar blanca",
+   "azúcar refinada"
+  ]
+ },
+ {
+  "key": "levadura",
+  "fdc_id": 175043,
+  "usda": "Leavening agents, yeast, baker's, active dry",
+  "nutrients": {
+   "fat": 7.61,
+   "carbs": 41.22,
+   "kcal": 325.0,
+   "protein": 40.44,
+   "fiber": 26.9,
+   "sodium_mg": 51.0,
+   "sat_fat": 1.0,
+   "sugars": 0.0
+  },
+  "units": {
+   "cdita": 4,
+   "cda": 12,
+   "sobre": 7.2
+  },
+  "name": {
+   "es": "Levadura seca",
+   "en": "Active dry yeast"
+  },
+  "category": "other",
+  "aliases": [
+   "levadura",
+   "levadura seca activa"
+  ]
+ },
+ {
+  "key": "sal",
+  "fdc_id": 173468,
+  "usda": "Salt, table",
+  "nutrients": {
+   "fiber": 0.0,
+   "sodium_mg": 38758.0,
+   "sat_fat": 0.0,
+   "protein": 0.0,
+   "fat": 0.0,
+   "carbs": 0.0,
+   "kcal": 0.0,
+   "sugars": 0.0
+  },
+  "units": {
+   "cdita": 6,
+   "cda": 18,
+   "pizca": 0.4
+  },
+  "name": {
+   "es": "Sal",
+   "en": "Salt"
+  },
+  "category": "spice",
+  "aliases": [
+   "sal de mesa"
+  ]
+ },
+ {
+  "key": "naranja",
+  "fdc_id": 169097,
+  "usda": "Oranges, raw, all commercial varieties",
+  "nutrients": {
+   "sugars": 9.35,
+   "fat": 0.12,
+   "carbs": 11.75,
+   "kcal": 47.0,
+   "sat_fat": 0.01,
+   "fiber": 2.4,
+   "sodium_mg": 0.0,
+   "protein": 0.94
+  },
+  "units": {
+   "pieza": 131,
+   "taza": 180
+  },
+  "name": {
+   "es": "Naranja",
+   "en": "Orange"
+  },
+  "category": "fruit",
+  "aliases": [
+   "naranjas"
+  ]
+ },
+ {
+  "key": "chile_guajillo",
+  "fdc_id": 168570,
+  "usda": "Peppers, hot chile, sun-dried",
+  "nutrients": {
+   "carbs": 69.86,
+   "sugars": 41.06,
+   "kcal": 324.0,
+   "fat": 5.81,
+   "fiber": 28.7,
+   "sodium_mg": 91.0,
+   "protein": 10.58,
+   "sat_fat": 0.81
+  },
+  "units": {
+   "pieza": 6
+  },
+  "name": {
+   "es": "Chile guajillo",
+   "en": "Guajillo chile"
+  },
+  "category": "vegetable",
+  "aliases": [
+   "chiles guajillo"
+  ]
+ },
+ {
+  "key": "chile_ancho",
+  "fdc_id": 169396,
+  "usda": "Peppers, ancho, dried",
+  "nutrients": {
+   "sodium_mg": 43.0,
+   "kcal": 281.0,
+   "carbs": 51.42,
+   "protein": 11.86,
+   "fiber": 21.6,
+   "sat_fat": 0.82,
+   "fat": 8.2,
+   "sugars": null
+  },
+  "units": {
+   "pieza": 17
+  },
+  "name": {
+   "es": "Chile ancho",
+   "en": "Ancho chile"
+  },
+  "category": "vegetable",
+  "aliases": [
+   "chiles anchos"
+  ]
+ },
+ {
+  "key": "chile_serrano",
+  "fdc_id": 169395,
+  "usda": "Peppers, serrano, raw",
+  "nutrients": {
+   "fat": 0.44,
+   "carbs": 6.7,
+   "kcal": 32.0,
+   "protein": 1.74,
+   "fiber": 3.7,
+   "sodium_mg": 10.0,
+   "sat_fat": 0.06,
+   "sugars": 3.83
+  },
+  "units": {
+   "pieza": 6.1,
+   "taza": 105
+  },
+  "name": {
+   "es": "Chile serrano",
+   "en": "Serrano pepper"
+  },
+  "category": "vegetable",
+  "aliases": [
+   "chiles serranos"
+  ]
+ },
+ {
+  "key": "tocino",
+  "fdc_id": 168277,
+  "usda": "Pork, cured, bacon, unprepared",
+  "nutrients": {
+   "protein": 13.66,
+   "sodium_mg": 751.0,
+   "sat_fat": 12.62,
+   "fat": 37.13,
+   "carbs": 0.0,
+   "kcal": 393.0,
+   "sugars": 0.35,
+   "fiber": 0.0
+  },
+  "units": {
+   "rebanada": 28,
+   "pieza": 28
+  },
+  "name": {
+   "es": "Tocino",
+   "en": "Bacon"
+  },
+  "category": "meat",
+  "aliases": [
+   "tocineta"
+  ]
+ },
+ {
+  "key": "chorizo",
+  "fdc_id": 173859,
+  "usda": "Sausage, pork, chorizo, link or ground, raw",
+  "nutrients": {
+   "sugars": 0.0,
+   "fiber": 0.0,
+   "fat": 25.1,
+   "carbs": 3.78,
+   "kcal": 296.0,
+   "sat_fat": 8.6,
+   "protein": 13.63,
+   "sodium_mg": 788.0
+  },
+  "units": {
+   "pieza": 60
+  },
+  "name": {
+   "es": "Chorizo",
+   "en": "Chorizo"
+  },
+  "category": "meat"
+ },
+ {
+  "key": "lechuga",
+  "fdc_id": 169248,
+  "usda": "Lettuce, iceberg (includes crisphead types), raw",
+  "nutrients": {
+   "carbs": 2.97,
+   "kcal": 14.0,
+   "sugars": 1.97,
+   "sat_fat": 0.02,
+   "fiber": 1.2,
+   "sodium_mg": 10.0,
+   "protein": 0.9,
+   "fat": 0.14
+  },
+  "units": {
+   "pieza": 539,
+   "taza": 72,
+   "hoja": 8
+  },
+  "name": {
+   "es": "Lechuga",
+   "en": "Lettuce"
+  },
+  "category": "vegetable"
+ },
+ {
+  "key": "rabano",
+  "fdc_id": 169276,
+  "usda": "Radishes, raw",
+  "nutrients": {
+   "carbs": 3.4,
+   "kcal": 16.0,
+   "sat_fat": 0.03,
+   "sugars": 1.86,
+   "protein": 0.68,
+   "fiber": 1.6,
+   "sodium_mg": 39.0,
+   "fat": 0.1
+  },
+  "units": {
+   "pieza": 4.5,
+   "taza": 116
+  },
+  "name": {
+   "es": "Rábano",
+   "en": "Radish"
+  },
+  "category": "vegetable",
+  "aliases": [
+   "rábanos"
+  ]
+ },
+ {
+  "key": "oregano",
+  "fdc_id": 171328,
+  "usda": "Spices, oregano, dried",
+  "nutrients": {
+   "sugars": 4.09,
+   "fat": 4.28,
+   "carbs": 68.92,
+   "kcal": 265.0,
+   "fiber": 42.5,
+   "sodium_mg": 25.0,
+   "sat_fat": 1.55,
+   "protein": 9.0
+  },
+  "units": {
+   "cdita": 1,
+   "cda": 3,
+   "pizca": 0.2
+  },
+  "name": {
+   "es": "Orégano seco",
+   "en": "Dried oregano"
+  },
+  "category": "herb",
+  "aliases": [
+   "orégano"
+  ]
+ },
+ {
+  "key": "limon",
+  "fdc_id": 168155,
+  "usda": "Limes, raw",
+  "nutrients": {
+   "fat": 0.2,
+   "carbs": 10.54,
+   "sugars": 1.69,
+   "protein": 0.7,
+   "sodium_mg": 2.0,
+   "sat_fat": 0.02,
+   "fiber": 2.8,
+   "kcal": 30.0
+  },
+  "units": {
+   "pieza": 67
+  },
+  "name": {
+   "es": "Limón",
+   "en": "Lime"
+  },
+  "category": "fruit",
+  "aliases": [
+   "limones",
+   "limón verde"
+  ]
+ },
+ {
+  "key": "granada",
+  "fdc_id": 169134,
+  "usda": "Pomegranates, raw",
+  "nutrients": {
+   "sat_fat": 0.12,
+   "protein": 1.67,
+   "fiber": 4.0,
+   "sodium_mg": 3.0,
+   "sugars": 13.67,
+   "fat": 1.17,
+   "carbs": 18.7,
+   "kcal": 83.0
+  },
+  "units": {
+   "pieza": 282,
+   "taza": 174
+  },
+  "name": {
+   "es": "Granada",
+   "en": "Pomegranate"
+  },
+  "category": "fruit"
+ },
+ {
+  "key": "manzana",
+  "fdc_id": 171688,
+  "usda": "Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",
+  "nutrients": {
+   "carbs": 13.81,
+   "kcal": 52.0,
+   "sat_fat": 0.03,
+   "fat": 0.17,
+   "sugars": 10.39,
+   "fiber": 2.4,
+   "sodium_mg": 1.0,
+   "protein": 0.26
+  },
+  "units": {
+   "pieza": 182,
+   "taza": 125
+  },
+  "name": {
+   "es": "Manzana",
+   "en": "Apple"
+  },
+  "category": "fruit"
+ },
+ {
+  "key": "pera",
+  "fdc_id": 167776,
+  "usda": "Pears, raw, bartlett (Includes foods for USDA's Food Distribution Program)",
+  "nutrients": {
+   "protein": 0.39,
+   "fiber": 3.1,
+   "sodium_mg": 1.0,
+   "fat": 0.16,
+   "carbs": 15.01,
+   "kcal": 63.0,
+   "sugars": 9.69,
+   "sat_fat": null
+  },
+  "units": {
+   "pieza": 177,
+   "taza": 140
+  },
+  "name": {
+   "es": "Pera",
+   "en": "Pear"
+  },
+  "category": "fruit"
+ },
+ {
+  "key": "durazno",
+  "fdc_id": 169928,
+  "usda": "Peaches, yellow, raw",
+  "nutrients": {
+   "carbs": 9.54,
+   "kcal": 39.0,
+   "sat_fat": 0.02,
+   "sodium_mg": 0.0,
+   "fiber": 1.5,
+   "protein": 0.91,
+   "fat": 0.25,
+   "sugars": 8.39
+  },
+  "units": {
+   "pieza": 150,
+   "taza": 154
+  },
+  "name": {
+   "es": "Durazno",
+   "en": "Peach"
+  },
+  "category": "fruit"
+ },
+ {
+  "key": "perejil",
+  "fdc_id": 170416,
+  "usda": "Parsley, fresh",
+  "nutrients": {
+   "carbs": 6.33,
+   "kcal": 36.0,
+   "fat": 0.79,
+   "protein": 2.97,
+   "fiber": 3.3,
+   "sodium_mg": 56.0,
+   "sat_fat": 0.13,
+   "sugars": 0.85
+  },
+  "units": {
+   "taza": 60,
+   "cda": 3.8,
+   "rama": 1,
+   "manojo": 60
+  },
+  "name": {
+   "es": "Perejil",
+   "en": "Parsley"
+  },
+  "category": "herb"
+ },
+ {
+  "key": "nuez_de_castilla",
+  "fdc_id": 170187,
+  "usda": "Nuts, walnuts, english",
+  "nutrients": {
+   "carbs": 13.71,
+   "kcal": 654.0,
+   "sat_fat": 6.13,
+   "sugars": 2.61,
+   "protein": 15.23,
+   "fiber": 6.7,
+   "sodium_mg": 2.0,
+   "fat": 65.21
+  },
+  "units": {
+   "taza": 117,
+   "cda": 7.3
+  },
+  "name": {
+   "es": "Nuez de Castilla",
+   "en": "English walnut"
+  },
+  "category": "nut",
+  "aliases": [
+   "nuez de castilla pelada"
+  ]
+ },
+ {
+  "key": "leche_de_cabra",
+  "fdc_id": 171278,
+  "usda": "Milk, goat, fluid, with added vitamin D",
+  "nutrients": {
+   "kcal": 69.0,
+   "sugars": 4.45,
+   "protein": 3.56,
+   "fiber": 0.0,
+   "sodium_mg": 50.0,
+   "sat_fat": 2.67,
+   "fat": 4.14,
+   "carbs": 4.45
+  },
+  "units": {
+   "taza": 244,
+   "ml": 1.03
+  },
+  "name": {
+   "es": "Leche de cabra",
+   "en": "Goat milk"
+  },
+  "category": "dairy"
+ },
+ {
+  "key": "tortilla_maiz",
+  "fdc_id": 175036,
+  "usda": "Tortillas, ready-to-bake or -fry, corn",
+  "nutrients": {
+   "sat_fat": 0.45,
+   "protein": 5.7,
+   "fiber": 6.3,
+   "sodium_mg": 45.0,
+   "sugars": 0.88,
+   "fat": 2.85,
+   "carbs": 44.64,
+   "kcal": 218.0
+  },
+  "units": {
+   "pieza": 24
+  },
+  "name": {
+   "es": "Tortilla de maíz",
+   "en": "Corn tortilla"
+  },
+  "category": "grain",
+  "aliases": [
+   "tortillas",
+   "tortillas de maíz"
+  ]
+ },
+ {
+  "key": "arroz",
+  "fdc_id": 168877,
+  "usda": "Rice, white, long-grain, regular, raw, enriched",
+  "nutrients": {
+   "fat": 0.66,
+   "carbs": 79.95,
+   "kcal": 365.0,
+   "protein": 7.13,
+   "fiber": 1.3,
+   "sodium_mg": 5.0,
+   "sat_fat": 0.18,
+   "sugars": 0.12
+  },
+  "units": {
+   "taza": 185,
+   "cda": 12
+  },
+  "name": {
+   "es": "Arroz",
+   "en": "Rice"
+  },
+  "category": "grain",
+  "aliases": [
+   "arroz blanco"
+  ]
+ },
+ {
+  "key": "aguacate",
+  "fdc_id": 171705,
+  "usda": "Avocados, raw, all commercial varieties",
+  "nutrients": {
+   "protein": 2.0,
+   "fiber": 6.7,
+   "sodium_mg": 7.0,
+   "fat": 14.66,
+   "sugars": 0.66,
+   "sat_fat": 2.13,
+   "carbs": 8.53,
+   "kcal": 160.0
+  },
+  "units": {
+   "pieza": 201,
+   "taza": 150
+  },
+  "name": {
+   "es": "Aguacate",
+   "en": "Avocado"
+  },
+  "category": "fruit",
+  "aliases": [
+   "aguacates"
+  ]
+ },
+ {
+  "key": "crema",
+  "fdc_id": 170859,
+  "usda": "Cream, fluid, heavy whipping",
+  "nutrients": {
+   "fat": 36.08,
+   "kcal": 340.0,
+   "sugars": 2.92,
+   "sodium_mg": 27.0,
+   "protein": 2.84,
+   "sat_fat": 23.03,
+   "fiber": 0.0,
+   "carbs": 2.84
+  },
+  "units": {
+   "taza": 238,
+   "cda": 15,
+   "ml": 0.99
+  },
+  "name": {
+   "es": "Crema / Nata",
+   "en": "Heavy cream"
+  },
+  "category": "dairy",
+  "aliases": [
+   "nata",
+   "crema para batir"
+  ]
+ },
+ {
+  "key": "agua_de_azahar",
+  "fdc_id": null,
+  "usda": "Sin dato en USDA; agua aromatizada, aporte despreciable",
+  "name": {
+   "es": "Agua de azahar",
+   "en": "Orange blossom water"
+  },
+  "category": "other",
+  "aliases": [
+   "azahar"
+  ],
+  "nutrients": {
+   "kcal": 0,
+   "protein": 0,
+   "carbs": 0,
+   "sugars": 0,
+   "fat": 0,
+   "sat_fat": 0,
+   "fiber": 0,
+   "sodium_mg": 0
+  },
+  "units": {
+   "cda": 15,
+   "cdita": 5,
+   "ml": 1
+  }
+ },
+ {
+  "key": "leche_condensada",
+  "fdc_id": 171275,
+  "usda": "Milk, canned, condensed, sweetened",
+  "nutrients": {
+   "kcal": 321.0,
+   "sugars": 54.4,
+   "fat": 8.7,
+   "carbs": 54.4,
+   "protein": 7.91,
+   "fiber": 0.0,
+   "sodium_mg": 127.0,
+   "sat_fat": 5.49
+  },
+  "units": {
+   "lata": 397,
+   "taza": 306,
+   "cda": 19
+  },
+  "name": {
+   "es": "Leche condensada",
+   "en": "Sweetened condensed milk"
+  },
+  "category": "dairy",
+  "aliases": [
+   "lechera",
+   "la lechera",
+   "leche condensada azucarada"
+  ]
+ },
+ {
+  "key": "polvo_para_hornear",
+  "fdc_id": 172803,
+  "usda": "Leavening agents, baking powder, double-acting, sodium aluminum sulfate",
+  "nutrients": {
+   "sat_fat": 0.0,
+   "fiber": 0.2,
+   "protein": 0.0,
+   "sodium_mg": 10600.0,
+   "fat": 0.0,
+   "carbs": 27.7,
+   "kcal": 53.0,
+   "sugars": 0.0
+  },
+  "units": {
+   "cdita": 4.6,
+   "cda": 13.8
+  },
+  "name": {
+   "es": "Polvo para hornear",
+   "en": "Baking powder"
+  },
+  "category": "other",
+  "aliases": [
+   "royal",
+   "levadura química"
+  ]
+ },
+ {
+  "key": "vainilla",
+  "fdc_id": 173471,
+  "usda": "Vanilla extract",
+  "nutrients": {
+   "fat": 0.06,
+   "carbs": 12.65,
+   "kcal": 288.0,
+   "protein": 0.06,
+   "fiber": 0.0,
+   "sodium_mg": 9.0,
+   "sat_fat": 0.01,
+   "sugars": 12.65
+  },
+  "units": {
+   "cdita": 4.2,
+   "cda": 13
+  },
+  "name": {
+   "es": "Vainilla (extracto)",
+   "en": "Vanilla extract"
+  },
+  "category": "spice",
+  "aliases": [
+   "esencia de vainilla",
+   "extracto de vainilla"
+  ]
+ }
+]

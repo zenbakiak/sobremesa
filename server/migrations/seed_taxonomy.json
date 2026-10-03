@@ -1,0 +1,149 @@
+{
+  "taxonomies": [
+    {
+      "key": "dish_type", "es": "Tipo de platillo", "en": "Dish type", "multiple": true,
+      "terms": [
+        ["main_dish", "Plato fuerte", "Main dish"], ["side_dish", "Guarnición", "Side dish"],
+        ["soup", "Sopa", "Soup"], ["salad", "Ensalada", "Salad"], ["dessert", "Postre", "Dessert"],
+        ["appetizer", "Entrada", "Appetizer"], ["snack", "Snack / Botana", "Snack"],
+        ["beverage", "Bebida", "Beverage"], ["bread", "Pan", "Bread"], ["sauce", "Salsa", "Sauce"],
+        ["dip", "Dip", "Dip"]
+      ]
+    },
+    {
+      "key": "meal", "es": "Comida", "en": "Meal", "multiple": true,
+      "terms": [
+        ["breakfast", "Desayuno", "Breakfast"], ["brunch", "Brunch", "Brunch"], ["lunch", "Comida", "Lunch"],
+        ["dinner", "Cena", "Dinner"], ["snack", "Snack / Colación", "Snack"]
+      ]
+    },
+    {
+      "key": "cuisine", "es": "Cocina", "en": "Cuisine", "multiple": true,
+      "terms": [
+        ["mexican", "Mexicana", "Mexican"], ["italian", "Italiana", "Italian"], ["french", "Francesa", "French"],
+        ["spanish", "Española", "Spanish"], ["japanese", "Japonesa", "Japanese"], ["chinese", "China", "Chinese"],
+        ["korean", "Coreana", "Korean"], ["indian", "India", "Indian"], ["thai", "Tailandesa", "Thai"],
+        ["mediterranean", "Mediterránea", "Mediterranean"], ["middle_eastern", "Medio Oriente", "Middle Eastern"],
+        ["american", "Estadounidense", "American"], ["latin_american", "Latinoamericana", "Latin American"]
+      ]
+    },
+    {
+      "key": "region", "es": "Región", "en": "Region", "multiple": true,
+      "terms": [
+        ["nuevo_leon", "Nuevo León", "Nuevo León", null, {"cuisine": "mexican"}],
+        ["area_metropolitana_mty", "Área Metropolitana de Monterrey", "Monterrey Metro Area", "nuevo_leon"],
+        ["citricola_nl", "Región Citrícola", "Citrus Region", "nuevo_leon"],
+        ["sur_nl", "Región Sur (Altiplano)", "Southern Region (Altiplano)", "nuevo_leon"],
+        ["norte_nl", "Región Norte (Frontera)", "Northern Region (Border)", "nuevo_leon"],
+        ["oriente_nl", "Región Oriente", "Eastern Region", "nuevo_leon"],
+        ["oaxaca", "Oaxaca", "Oaxaca", null, {"cuisine": "mexican"}],
+        ["yucatan", "Yucatán", "Yucatán", null, {"cuisine": "mexican"}],
+        ["puebla", "Puebla", "Puebla", null, {"cuisine": "mexican"}],
+        ["veracruz", "Veracruz", "Veracruz", null, {"cuisine": "mexican"}],
+        ["jalisco", "Jalisco", "Jalisco", null, {"cuisine": "mexican"}],
+        ["coahuila", "Coahuila", "Coahuila", null, {"cuisine": "mexican"}],
+        ["tamaulipas", "Tamaulipas", "Tamaulipas", null, {"cuisine": "mexican"}],
+        ["toscana", "Toscana", "Tuscany", null, {"cuisine": "italian"}],
+        ["sicilia", "Sicilia", "Sicily", null, {"cuisine": "italian"}],
+        ["napoles", "Nápoles", "Naples", null, {"cuisine": "italian"}],
+        ["emilia_romana", "Emilia-Romaña", "Emilia-Romagna", null, {"cuisine": "italian"}],
+        ["sichuan", "Sichuan", "Sichuan", null, {"cuisine": "chinese"}],
+        ["canton", "Cantón", "Canton", null, {"cuisine": "chinese"}],
+        ["hunan", "Hunan", "Hunan", null, {"cuisine": "chinese"}],
+        ["provenza", "Provenza", "Provence", null, {"cuisine": "french"}],
+        ["bretana", "Bretaña", "Brittany", null, {"cuisine": "french"}],
+        ["alsacia", "Alsacia", "Alsace", null, {"cuisine": "french"}]
+      ]
+    },
+    {
+      "key": "diet", "es": "Dieta", "en": "Diet", "multiple": true,
+      "terms": [
+        ["vegetarian", "Vegetariana", "Vegetarian"], ["vegan", "Vegana", "Vegan"],
+        ["pescatarian", "Pescetariana", "Pescatarian"], ["gluten_free", "Sin gluten", "Gluten free"],
+        ["dairy_free", "Sin lácteos", "Dairy free"], ["keto", "Keto", "Keto"],
+        ["low_carb", "Baja en carbohidratos", "Low carb"]
+      ]
+    },
+    {
+      "key": "cooking_method", "es": "Método de cocción", "en": "Cooking method", "multiple": true,
+      "terms": [
+        ["baked", "Horneado", "Baked"], ["grilled", "A la parrilla", "Grilled"], ["fried", "Frito", "Fried"],
+        ["deep_fried", "Fritura profunda", "Deep fried"], ["roasted", "Rostizado", "Roasted"],
+        ["steamed", "Al vapor", "Steamed"], ["boiled", "Hervido", "Boiled"],
+        ["simmered", "Cocido a fuego lento", "Simmered"], ["braised", "Braseado", "Braised"],
+        ["sauteed", "Salteado", "Sautéed"], ["raw", "Crudo", "Raw"], ["slow_cooked", "Cocción lenta", "Slow cooked"],
+        ["pressure_cooked", "Olla de presión", "Pressure cooked"], ["air_fried", "Freidora de aire", "Air fried"],
+        ["pit_cooked", "En pozo / Barbacoa de pozo", "Pit cooked"], ["charcoal", "Al carbón", "Charcoal grilled"]
+      ]
+    },
+    {
+      "key": "season", "es": "Temporada", "en": "Season", "multiple": true,
+      "terms": [
+        ["spring", "Primavera", "Spring", null, {"type": "climatic", "period": "Mar–Jun"}],
+        ["summer", "Verano", "Summer", null, {"type": "climatic", "period": "Jun–Sep"}],
+        ["fall", "Otoño", "Fall", null, {"type": "climatic", "period": "Sep–Dic"}],
+        ["winter", "Invierno", "Winter", null, {"type": "climatic", "period": "Dic–Mar"}],
+        ["cuaresma_mx", "Cuaresma", "Lent", null, {"type": "religious", "country": "MX", "period": "variable"}],
+        ["semana_santa_mx", "Semana Santa", "Holy Week", null, {"type": "religious", "country": "MX", "period": "variable"}],
+        ["pascua_mx", "Pascua", "Easter", null, {"type": "religious", "country": "MX", "period": "variable"}],
+        ["fiestas_patrias_mx", "Fiestas Patrias", "Independence Day", null, {"type": "traditional", "country": "MX", "period": "Septiembre"}],
+        ["dia_de_muertos_mx", "Día de Muertos", "Day of the Dead", null, {"type": "traditional", "country": "MX", "period": "Oct–Nov"}],
+        ["posadas_mx", "Posadas", "Posadas", null, {"type": "traditional", "country": "MX", "period": "16–24 Dic"}],
+        ["navidad_mx", "Navidad", "Christmas", null, {"type": "traditional", "country": "MX", "period": "Diciembre"}],
+        ["ano_nuevo_mx", "Año Nuevo", "New Year", null, {"type": "traditional", "country": "MX", "period": "Dic–Ene"}],
+        ["dia_de_reyes_mx", "Día de Reyes", "Epiphany", null, {"type": "traditional", "country": "MX", "period": "6 Ene"}],
+        ["candelaria_mx", "Día de la Candelaria", "Candlemas", null, {"type": "traditional", "country": "MX", "period": "2 Feb"}],
+        ["year_round", "Todo el año", "Year round", null, {"type": "general"}]
+      ]
+    },
+    {
+      "key": "occasion", "es": "Ocasión", "en": "Occasion", "multiple": true,
+      "terms": [
+        ["weeknight", "Entre semana", "Weeknight"], ["weekend", "Fin de semana", "Weekend"], ["party", "Fiesta", "Party"],
+        ["birthday", "Cumpleaños", "Birthday"], ["family_gathering", "Reunión familiar", "Family gathering"],
+        ["picnic", "Picnic", "Picnic"], ["meal_prep", "Preparación semanal", "Meal prep"],
+        ["carne_asada", "Carne asada", "Cookout"]
+      ]
+    },
+    {
+      "key": "ingredient_category", "es": "Categoría de ingrediente", "en": "Ingredient category", "multiple": false,
+      "terms": [
+        ["vegetable", "Verdura", "Vegetable"], ["fruit", "Fruta", "Fruit"], ["meat", "Carne", "Meat"],
+        ["seafood", "Marisco", "Seafood"], ["dairy", "Lácteo", "Dairy"], ["grain", "Cereal", "Grain"],
+        ["legume", "Leguminosa", "Legume"], ["spice", "Especia", "Spice"], ["herb", "Hierba", "Herb"],
+        ["oil", "Aceite / Grasa", "Oil / Fat"], ["nut", "Nuez / Semilla", "Nut / Seed"],
+        ["sweetener", "Endulzante", "Sweetener"], ["other", "Otro", "Other"]
+      ]
+    }
+  ],
+  "ingredients": [
+    ["jitomate", "Jitomate", "Tomato", "vegetable", ["tomate rojo"]],
+    ["cebolla", "Cebolla", "Onion", "vegetable", []],
+    ["ajo", "Ajo", "Garlic", "vegetable", []],
+    ["chile_poblano", "Chile poblano", "Poblano pepper", "vegetable", []],
+    ["chile_piquin", "Chile piquín", "Piquin pepper", "spice", ["chilepiquín", "piquín"]],
+    ["papa", "Papa", "Potato", "vegetable", ["patata"]],
+    ["espinaca", "Espinaca", "Spinach", "vegetable", ["espinacas"]],
+    ["cilantro", "Cilantro", "Cilantro", "herb", []],
+    ["pollo", "Pollo", "Chicken", "meat", []],
+    ["res", "Res", "Beef", "meat", ["carne de res"]],
+    ["cabrito", "Cabrito", "Kid goat", "meat", []],
+    ["carne_seca", "Carne seca / Machacado", "Dried beef", "meat", ["machacado", "carne seca"]],
+    ["cerdo", "Cerdo", "Pork", "meat", ["puerco"]],
+    ["camaron", "Camarón", "Shrimp", "seafood", ["camarones"]],
+    ["maiz", "Maíz", "Corn", "grain", ["elote"]],
+    ["harina_de_trigo", "Harina de trigo", "Wheat flour", "grain", ["harina"]],
+    ["frijol_negro", "Frijol negro", "Black beans", "legume", []],
+    ["frijol_bayo", "Frijol bayo", "Bayo beans", "legume", ["frijol pinto"]],
+    ["canela", "Canela", "Cinnamon", "spice", []],
+    ["comino", "Comino", "Cumin", "spice", []],
+    ["piloncillo", "Piloncillo", "Piloncillo", "sweetener", ["panela"]],
+    ["nuez", "Nuez", "Pecan", "nut", ["nuez pecana"]],
+    ["manteca", "Manteca de cerdo", "Lard", "oil", ["manteca"]],
+    ["aceite_de_oliva", "Aceite de oliva", "Olive oil", "oil", []],
+    ["huevo", "Huevo", "Egg", "other", ["huevos"]],
+    ["queso", "Queso", "Cheese", "dairy", []],
+    ["leche", "Leche", "Milk", "dairy", []],
+    ["chocolate", "Chocolate", "Chocolate", "other", []]
+  ]
+}

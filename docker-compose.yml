@@ -1,0 +1,36 @@
+# Full stack: docker compose up -d --build
+# Minimal self-hosting is just the `server` service (search falls back to full-text without the worker).
+services:
+  server:
+    build: ./server
+    env_file: .env
+    environment:
+      WORKER_URL: http://worker:8091
+    volumes: [pb_data:/pb_data]
+    ports: ["${SERVER_PORT:-8090}:8090"]
+    restart: unless-stopped
+
+  worker:
+    build: { context: ., dockerfile: worker/Dockerfile }
+    env_file: .env
+    environment:
+      PB_URL: http://server:8090
+      WORKER_HOST: 0.0.0.0
+    volumes: [models:/models]
+    depends_on: [server]
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args: { NEXT_PUBLIC_PB_URL: "${PUBLIC_PB_URL:-http://localhost:8090}" }
+    environment:
+      PB_INTERNAL_URL: http://server:8090
+    ports: ["${WEB_PORT:-3000}:3000"]
+    depends_on: [server]
+    restart: unless-stopped
+
+volumes:
+  pb_data:
+  models:

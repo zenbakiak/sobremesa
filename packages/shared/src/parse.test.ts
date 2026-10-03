@@ -1,0 +1,88 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { matchIngredient, parseIngredientLine, parseMinutes, parseQuantity, parseRecipeText } from "./parse.ts";
+
+test("quantities", () => {
+  assert.equal(parseQuantity("1 1/2 tazas")?.value, 1.5);
+  assert.equal(parseQuantity("½ kg")?.value, 0.5);
+  assert.equal(parseQuantity("1½ kg")?.value, 1.5);
+  assert.equal(parseQuantity("2,5 l")?.value, 2.5);
+  assert.equal(parseQuantity("2-3 dientes")?.value, 2);
+  assert.equal(parseQuantity("una cebolla")?.value, 1);
+  assert.equal(parseQuantity("1/2 taza")?.value, 0.5);
+  assert.equal(parseQuantity("sal"), undefined);
+});
+
+test("ingredient lines", () => {
+  assert.deepEqual(parseIngredientLine("- 2 tazas de harina de trigo, cernida"), {
+    text: "2 tazas de harina de trigo, cernida", quantity: 2, unit: "taza", name: "harina de trigo", note: "cernida",
+  });
+  assert.deepEqual(parseIngredientLine("Sal al gusto"), { text: "Sal al gusto", name: "Sal", note: "al gusto" });
+  const l = parseIngredientLine("3 dientes de ajo (picados)");
+  assert.equal(l.unit, "diente");
+  assert.equal(l.name, "ajo");
+  assert.equal(l.note, "picados");
+  assert.equal(parseIngredientLine("1 cebolla").unit, undefined);
+  const m = parseIngredientLine("3/4 de taza de mantequilla derretida");
+  assert.equal(m.quantity, 0.75);
+  assert.equal(m.unit, "taza");
+  assert.equal(m.name, "mantequilla derretida");
+});
+
+test("minutes", () => {
+  assert.equal(parseMinutes("1 hora 30 minutos"), 90);
+  assert.equal(parseMinutes("45 min"), 45);
+  assert.equal(parseMinutes("1½ horas"), 90);
+  assert.equal(parseMinutes("media hora"), 30);
+  assert.equal(parseMinutes("un rato"), undefined);
+});
+
+test("match ingredient", () => {
+  const catalog = [
+    { id: "1", key: "papa", name: { es: "Papa" }, aliases: ["patata"] },
+    { id: "2", key: "carne_seca", name: { es: "Carne seca / Machacado" }, aliases: ["machacado"] },
+    { id: "3", key: "camaron", name: { es: "Camarón" }, aliases: [] },
+  ];
+  assert.equal(matchIngredient("papas", catalog)?.id, "1");
+  assert.equal(matchIngredient("Machacado", catalog)?.id, "2");
+  assert.equal(matchIngredient("camarones", catalog)?.id, "3");
+  assert.equal(matchIngredient("ajo", catalog), undefined);
+  const more = [...catalog,
+    { id: "4", key: "nuez", name: { es: "Nuez" }, aliases: [] },
+    { id: "5", key: "nuez_de_castilla", name: { es: "Nuez de Castilla" }, aliases: [] },
+    { id: "6", key: "chile_poblano", name: { es: "Chile poblano" }, aliases: [] },
+    { id: "7", key: "mantequilla", name: { es: "Mantequilla" }, aliases: [] }];
+  assert.equal(matchIngredient("nuez de Castilla pelada", more)?.id, "5");
+  assert.equal(matchIngredient("nueces", more)?.id, "4");
+  assert.equal(matchIngredient("chiles poblanos", more)?.id, "6");
+  assert.equal(matchIngredient("mantequilla derretida", more)?.id, "7");
+  assert.equal(matchIngredient("papalo", more), undefined);
+});
+
+test("recipe text", () => {
+  const r = parseRecipeText(`# Machacado con huevo
+Desayuno norteño de todos los domingos.
+
+Porciones: 4
+Tiempo de preparación: 10 min
+Tiempo de cocción: 1/2 hora
+
+## Ingredientes
+- 100 g de machacado
+- 4 huevos
+- 1 jitomate picado
+- Sal al gusto
+
+## Preparación
+1. Sofríe el jitomate.
+2. Agrega el machacado y los huevos.`);
+  assert.equal(r.title, "Machacado con huevo");
+  assert.equal(r.summary, "Desayuno norteño de todos los domingos.");
+  assert.equal(r.servings, 4);
+  assert.equal(r.prep_minutes, 10);
+  assert.equal(r.cook_minutes, 30);
+  assert.equal(r.ingredient_lines.length, 4);
+  assert.equal(r.instructions, "1. Sofríe el jitomate.\n2. Agrega el machacado y los huevos.");
+  assert.ok(r.confident);
+  assert.equal(parseRecipeText("una receta sin estructura").confident, false);
+});

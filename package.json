@@ -1,0 +1,22 @@
+{
+  "name": "sobremesa",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "packageManager": "pnpm@10.15.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @sobremesa/web dev",
+    "dev:worker": "pnpm --filter @sobremesa/worker dev",
+    "test": "node --test 'packages/*/src/**/*.test.ts' 'worker/src/**/*.test.ts'",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "onnxruntime-node",
+      "protobufjs",
+      "sharp"
+    ]
+  }
+}
