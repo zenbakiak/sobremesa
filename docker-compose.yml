@@ -6,7 +6,7 @@ services:
     env_file: .env
     environment:
       WORKER_URL: http://worker:8091
-    volumes: [pb_data:/pb_data]
+    volumes: ["${PB_DATA:-pb_data}:/pb_data"] # PB_DATA=./server/pb_data reuses the `make dev-server` database
     ports: ["${SERVER_PORT:-8090}:8090"]
     restart: unless-stopped
 
