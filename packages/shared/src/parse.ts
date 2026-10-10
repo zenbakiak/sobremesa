@@ -140,6 +140,9 @@ const HEADINGS = {
   steps: /^(preparaci[oó]n|procedimiento|instrucciones|modo de preparaci[oó]n|elaboraci[oó]n|pasos|instructions|method)\b/i,
 };
 
+const STEP_NUM = /^\d+[.)](?!\d)/; // "1." or "2)", not "1.5 kg"
+const STEP_MARK = /^(\d+[.)](?!\d)|[-*•])\s*/;
+
 /** Splits plain text or markdown into a recipe using common Spanish cookbook headings. */
 export function parseRecipeText(input: string): ParsedRecipe {
   const lines = input.replace(/\r/g, "").split("\n").map((l) => l.trim());
@@ -165,10 +168,29 @@ export function parseRecipeText(input: string): ParsedRecipe {
     (section === "head" ? head : section === "ingredients" ? ing : steps).push(raw);
   }
 
+  // Two-column pages saved as PDF can emit both headings back to back, so the ingredients land among the
+  // steps. Take the first run of 2+ lines with a quantity as the ingredients; what precedes it is intro text.
+  if (!ing.length) {
+    const isIng = (l = "") => !STEP_NUM.test(l) && parseIngredientLine(l).quantity !== undefined;
+    const start = steps.findIndex((l, i) => isIng(l) && isIng(steps[i + 1]));
+    if (start >= 0) {
+      let end = start;
+      while (isIng(steps[end])) end++;
+      head.push(...steps.slice(0, start));
+      ing.push(...steps.splice(0, end).slice(start));
+    }
+  }
+
   const title = (head[0] ?? "").replace(/^#+\s*/, "").trim();
   const ingredient_lines = ing.map(parseIngredientLine).filter((l) => l.name);
   const clean = ingredient_lines.filter((l) => l.quantity !== undefined || l.note).length;
-  const stepList = steps.map((s) => s.replace(/^(\d+[.)]|[-*•])\s*/, "")).filter(Boolean);
+  // In numbered steps an unmarked line continues the previous step (PDFs wrap long lines).
+  const numbered = steps.some((s) => STEP_NUM.test(s));
+  const stepList: string[] = [];
+  for (const s of steps) {
+    if (numbered && stepList.length && !STEP_MARK.test(s)) stepList[stepList.length - 1] += " " + s;
+    else stepList.push(s.replace(STEP_MARK, ""));
+  }
   return {
     title,
     summary: head.slice(1).join(" ").replace(/^#+\s*/, "").slice(0, 600),
