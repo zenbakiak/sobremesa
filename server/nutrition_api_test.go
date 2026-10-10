@@ -114,6 +114,35 @@ func TestNutritionFollowsCatalogEdits(t *testing.T) {
 	}
 }
 
+func TestNutritionLinksLinesWhenCatalogLearnsAName(t *testing.T) {
+	e := newEnv(t)
+	r := e.recipe("author", map[string]any{"title": "Machaca", "servings": 2, "ingredient_lines": []any{
+		map[string]any{"quantity": 1, "unit": "taza", "text": "1 taza de machaca"}, // "machacado" is known, "machaca" isn't
+		map[string]any{"quantity": 2, "unit": "lata", "text": "2 latas de chilorio"},
+	}})
+	if f := facts(t, e.reload(r)); f.Counted != 0 || len(f.Missing) != 2 {
+		t.Fatalf("before: %+v", f)
+	}
+
+	// An editor adds the alias, and creates a new ingredient with its can weight.
+	seca := e.ingredientID("carne_seca")
+	e.must(e.do("editor", "PATCH", "/api/collections/ingredients/records/"+seca,
+		map[string]any{"aliases": []string{"machacado", "carne seca", "machaca"}}), 200)
+	e.must(e.do("editor", "POST", "/api/collections/ingredients/records", map[string]any{
+		"key": "chilorio", "name": map[string]string{"es": "Chilorio"},
+		"nutrients": map[string]float64{"kcal": 250}, "units": map[string]float64{"lata": 200},
+	}), 200)
+
+	f := facts(t, e.reload(r))
+	if f.Counted != 2 || len(f.Missing) != 0 {
+		t.Fatalf("after: %+v", f)
+	}
+	// carne seca: 1 taza = 70 g × 1.53 kcal/g; chilorio: 2 × 200 g × 2.5 kcal/g; over 2 servings
+	if got := f.PerServing["kcal"]; got != 554 {
+		t.Fatalf("kcal per serving = %v, want 554", got)
+	}
+}
+
 func TestNutritionBackfillLinksText(t *testing.T) {
 	e := newEnv(t)
 	r := e.recipe("author", map[string]any{"title": "Viejita", "servings": 1, "ingredient_lines": []any{
