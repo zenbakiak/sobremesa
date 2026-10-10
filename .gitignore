@@ -22,6 +22,8 @@ models/
 # Local tool state
 .claude/settings.local.json
 .gstack/
+.claude/.headroom_wrap_*
+.serena/
 
 # OS and editor noise
 .DS_Store
