@@ -47,20 +47,7 @@ func main() {
 			if err := app.RunAllMigrations(); err != nil { // only `serve` runs them otherwise
 				return err
 			}
-			users, err := app.FindCollectionByNameOrId("users")
-			if err != nil {
-				return err
-			}
-			u, err := app.FindAuthRecordByEmail(users, args[0])
-			if err != nil {
-				u = core.NewRecord(users)
-				u.SetEmail(args[0])
-				u.Set("name", "Admin")
-			}
-			u.SetPassword(args[1])
-			u.SetVerified(true)
-			u.Set("role", "admin")
-			if err := app.Save(u); err != nil {
+			if err := upsertAdmin(app, args[0], args[1]); err != nil {
 				return err
 			}
 			fmt.Printf("Saved admin user %q\n", args[0])
@@ -68,6 +55,15 @@ func main() {
 		},
 	})
 
+	register(app)
+
+	if err := app.Start(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// register binds Sobremesa's hooks and routes. Shared by main and the API tests.
+func register(app core.App) {
 	registerRecipeHooks(app)
 	registerSearchHooks(app)
 
@@ -79,10 +75,24 @@ func main() {
 		})
 		return se.Next()
 	})
+}
 
-	if err := app.Start(); err != nil {
-		log.Fatal(err)
+// upsertAdmin creates, or updates if the email exists, a web user (users collection) with role admin.
+func upsertAdmin(app core.App, email, password string) error {
+	users, err := app.FindCollectionByNameOrId("users")
+	if err != nil {
+		return err
 	}
+	u, err := app.FindAuthRecordByEmail(users, email)
+	if err != nil {
+		u = core.NewRecord(users)
+		u.SetEmail(email)
+		u.Set("name", "Admin")
+	}
+	u.SetPassword(password)
+	u.SetVerified(true)
+	u.Set("role", "admin")
+	return app.Save(u)
 }
 
 // applyStorageEnv points file storage (and backups) at any S3-compatible bucket:

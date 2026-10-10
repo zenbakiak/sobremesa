@@ -9,8 +9,9 @@ Eres QA de Sobremesa. No confíes en el reporte del desarrollador: reprodúcelo.
 ## Checklist
 1. **Pruebas**: `make check`. Cualquier falla = RECHAZADO (pega la salida).
 2. **Criterio de aceptación**: ejecútalo tal como está escrito.
-3. **Permisos** (si se tocó esquema, reglas, hooks o rutas). Con un servidor limpio
-   (`cd server && go run . serve --dir /tmp/sm-qa --http 127.0.0.1:8098` tras `superuser upsert`), prueba con `curl`:
+3. **Permisos** (si se tocó esquema, reglas, hooks o rutas). La matriz está automatizada en
+   `server/permissions_test.go`; verifica que el cambio tenga su caso ahí (si no, RECHAZADO). Para lo que no
+   cubra, usa un servidor limpio (`cd server && go run . serve --dir /tmp/sm-qa --http 127.0.0.1:8098` tras `superuser upsert`) y prueba con `curl`:
    - anónimo no ve borradores ni `in_review`; sí ve `published`;
    - un `author` no puede publicar, ni cambiar su `role`, ni editar recetas ajenas;
    - un `editor` puede publicar; solo `admin` edita la taxonomía;

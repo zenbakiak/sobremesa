@@ -144,5 +144,10 @@
   "ing.source": "Fuente",
   "ing.noData": "sin datos",
   "ing.new": "Nuevo ingrediente",
-  "ing.saved": "Guardado. Las recetas que lo usan se recalcularon."
+  "ing.saved": "Guardado. Las recetas que lo usan se recalcularon.",
+  "site.description": "Recetas tradicionales de Nuevo León con sus historias, memorias, fotos y audios. Un recetario comunitario y de código abierto del Laboratorio Social LabNL.",
+  "og.recipe": "Receta",
+  "og.minutes": "{n} min",
+  "og.servings": "{n} porciones",
+  "recipe.notFound": "Receta no encontrada"
 }

@@ -30,11 +30,31 @@ Más admins de la web: `cd server && go run . admin upsert correo@ejemplo.mx con
 
 | Comando | Qué corre |
 |---|---|
-| `make test` | `go vet` + `go test` (servidor) y `node --test` (shared y worker) |
-| `make check` | Lo anterior + `tsc` en los tres paquetes + `next build` |
+| `make test` | `go vet` + `go test -cover` (servidor) y `node --test` (shared, worker y lógica de la web) |
+| `make check` | Lo anterior + `tsc` en los tres paquetes + `next build` (lo que corre CI) |
 
-Las pruebas de Go son de lógica pura (`server/logic_test.go`). Para probar API rules y hooks de punta a punta,
-sigue el checklist del agente QA (`.claude/agents/qa.md`) contra un servidor con datos temporales.
+| Dónde | Qué cubre |
+|---|---|
+| `server/harness_test.go` | Arnés: un servidor Sobremesa real en memoria (todas las migraciones, hooks y rutas), un usuario por rol y `e.do(rol, método, url, body)` |
+| `server/permissions_test.go` | La matriz de permisos: registro, roles, visibilidad por estado, flujo editorial, borrado, taxonomía, catálogo, notas, importaciones y archivos protegidos |
+| `server/search_api_test.go` | Búsqueda (texto sin acentos, filtros AND, paginación, reindexado, semántica con un worker falso y respaldo sin worker), grafo y campos derivados |
+| `server/nutrition_api_test.go` | Catálogo USDA sembrado, cálculo al guardar, ajuste manual, recálculo y propagación desde ingredientes |
+| `server/logic_test.go`, `server/nutrition/*_test.go` | Lógica pura: transiciones, slug, RRF, vectores, conversión de unidades, matcher |
+| `packages/shared/src/*.test.ts` | Parser de cantidades, unidades, tiempos y recetas; enlace con el catálogo |
+| `worker/src/*.test.ts` | Lectura de MD/TXT/DOCX/PDF reales (generados en `fixtures.ts`), `processImport` completo con un PocketBase falso, proveedores LLM con `fetch` simulado |
+| `apps/web/lib/forms.test.ts` | Conversión del formulario del editor (ingredientes, nutrición) y equivalencias del catálogo |
+
+Una prueba de API se escribe así:
+
+```go
+func TestAlgo(t *testing.T) {
+	e := newEnv(t)                                         // servidor limpio por prueba
+	r := e.recipe("author", map[string]any{"title": "X"})  // atajo sin reglas de API
+	e.must(e.do("author2", "GET", "/api/collections/recipes/records/"+r.Id, nil), 404)
+}
+```
+
+No se prueban los componentes React ni el tiempo real en navegador; esos se verifican a mano o con el agente QA.
 
 ## Probar el importador sin LLM
 

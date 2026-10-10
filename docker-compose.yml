@@ -24,7 +24,9 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
-      args: { NEXT_PUBLIC_PB_URL: "${PUBLIC_PB_URL:-http://localhost:8090}" }
+      args:
+        NEXT_PUBLIC_PB_URL: "${PUBLIC_PB_URL:-http://localhost:8090}"
+        NEXT_PUBLIC_SITE_URL: "${PUBLIC_SITE_URL:-http://localhost:3000}"
     environment:
       PB_INTERNAL_URL: http://server:8090
     ports: ["${WEB_PORT:-3000}:3000"]

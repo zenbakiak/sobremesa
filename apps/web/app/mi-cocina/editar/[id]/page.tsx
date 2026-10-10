@@ -2,11 +2,9 @@
 
 import { use, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  matchIngredient, parseIngredientLine, NUTRIENTS,
-  type Ingredient, type IngredientLine, type Note, type NoteKind, type Recipe, type RecipeStatus, type User,
-} from "@sobremesa/shared";
+import { NUTRIENTS, type Ingredient, type Note, type NoteKind, type Recipe, type RecipeStatus, type User } from "@sobremesa/shared";
 import { fileUrl, pb } from "@/lib/pb";
+import { editedNutrition, fromLines, toLines } from "@/lib/forms";
 import { useLive } from "@/lib/live";
 import { taxonomies, type TaxonomyWithTerms } from "@/lib/catalog";
 import { label, t } from "@/lib/i18n";
@@ -16,38 +14,6 @@ import { NutritionStatus, nutrientUnit } from "@/components/NutritionTable";
 const NOTE_KINDS: NoteKind[] = ["story", "poem", "memory", "photo", "audio", "video"];
 // Shown in the editor; "ingredient_category" classifies ingredients, not recipes.
 const RECIPE_TAXONOMIES = (tx: TaxonomyWithTerms) => tx.key !== "ingredient_category";
-
-/** Textarea lines -> ingredient_lines. A line ending in ":" starts a group ("Para la salsa:"). */
-function toLines(text: string, catalog: Ingredient[]): IngredientLine[] {
-  let group = "";
-  const out: IngredientLine[] = [];
-  for (const raw of text.split("\n").map((l) => l.trim()).filter(Boolean)) {
-    if (raw.endsWith(":")) { group = raw.slice(0, -1); continue; }
-    const { name, ...line } = parseIngredientLine(raw);
-    const match = matchIngredient(name, catalog);
-    out.push({ ...line, ...(group && { group }), ...(match && { ingredient: match.id }) });
-  }
-  return out;
-}
-
-function fromLines(lines: IngredientLine[] | null): string {
-  let group = "";
-  return (lines ?? []).map((l) => {
-    const head = (l.group ?? "") !== group ? `${(group = l.group ?? "") && `${group}:\n`}` : "";
-    return head + l.text;
-  }).join("\n");
-}
-
-/** Per-serving values typed in the nutrition table, or null when they match the stored estimate. */
-function editedNutrition(form: FormData, r: Recipe) {
-  const current = r.nutrition?.per_serving ?? {};
-  const typed = Object.fromEntries(NUTRIENTS.map((n) => {
-    const raw = String(form.get(`n_${n}`) ?? "").trim().replace(",", ".");
-    return [n, raw === "" ? null : Number(raw)];
-  }));
-  const same = NUTRIENTS.every((n) => (typed[n] ?? null) === (current[n] ?? null));
-  return same ? null : Object.fromEntries(Object.entries(typed).filter(([, v]) => v !== null && !Number.isNaN(v)));
-}
 
 function Editor({ id, user }: { id: string; user: User }) {
   const [recipe, setRecipe] = useState<Recipe | null>(null);
@@ -84,7 +50,7 @@ function Editor({ id, user }: { id: string; user: User }) {
   if (!recipe) return <p className="muted">{t("common.loading")}</p>;
 
   async function save(form: FormData, status?: RecipeStatus, recalc = false) {
-    const edited = recalc ? null : editedNutrition(form, recipe!);
+    const edited = recalc ? null : editedNutrition(form, recipe!.nutrition?.per_serving);
     setMsg("");
     const cover = form.get("cover") as File | null;
     saving.current = true;

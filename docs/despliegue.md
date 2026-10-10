@@ -4,7 +4,7 @@
 
 ```bash
 git clone <repo> sobremesa && cd sobremesa
-cp .env.example .env        # PUBLIC_PB_URL, almacenamiento, LLM, PB_SUPERUSER_*
+cp .env.example .env        # PUBLIC_SITE_URL y PUBLIC_PB_URL (dominios reales), almacenamiento, LLM, PB_SUPERUSER_*
 docker compose up -d --build
 docker compose exec server sobremesa superuser upsert "$PB_SUPERUSER_EMAIL" "$PB_SUPERUSER_PASSWORD" --dir=/pb_data  # worker
 docker compose exec server sobremesa superuser upsert tu@correo.mx 'contraseña-larga' --dir=/pb_data                # dashboard
@@ -35,6 +35,16 @@ cd server && CGO_ENABLED=0 go build -o sobremesa .     # o descarga el binario d
 ```
 
 Tienes la API, el dashboard y la búsqueda de texto completo. Sin el worker no hay búsqueda semántica ni importaciones.
+
+## Verificar las vistas previas al compartir
+
+Con el sitio en su dominio real, pega la URL de una receta en:
+- <https://developers.facebook.com/tools/debug/> (Facebook y WhatsApp usan los mismos tags; "Scrape Again" refresca la caché)
+- <https://cards-dev.twitter.com/validator> o una publicación de prueba en X
+- <https://search.google.com/test/rich-results> para el JSON-LD `Recipe`
+
+WhatsApp guarda la vista previa de cada URL por días. Si cambiaste la foto o el título, pruébalo con otra URL
+(por ejemplo, agregando `?v=2`).
 
 ## Después de instalar (dashboard → Settings)
 

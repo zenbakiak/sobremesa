@@ -23,8 +23,8 @@ dev-worker:       ## embeddings + imports (reads ../.env)
 dev-web:          ## Next.js on :3000
 	pnpm dev:web
 
-test:             ## all unit tests
-	cd server && go vet ./... && go test ./...
+test:             ## all tests: Go (unit + API against a real in-memory server) and node:test
+	cd server && go vet ./... && go test -cover ./...
 	pnpm test
 
 check: test       ## what CI runs: tests + typecheck + web build

@@ -31,23 +31,25 @@ func LoadIngredients(app core.App, lines []Line) (map[string]Ingredient, error) 
 	return out, nil
 }
 
-// Apply sets recipes.nutrition on r (not saved). Automatic estimates are recomputed;
-// manual ones (nutrition_manual) keep their per-serving values and only rescale per 100 g.
+// Apply sets recipes.nutrition on r (not saved). Automatic estimates are recomputed. Manual ones
+// (nutrition_manual) keep the per-serving values the person typed; weight and coverage still follow
+// the current ingredients, so per 100 g is rescaled from them.
 func Apply(app core.App, r *core.Record) error {
 	servings := r.GetInt("servings")
-	if r.GetBool("nutrition_manual") {
-		var f Facts
-		r.UnmarshalJSONField("nutrition", &f)
-		r.Set("nutrition", Rescale(f, servings))
-		return nil
-	}
 	var lines []Line
 	r.UnmarshalJSONField("ingredient_lines", &lines)
 	catalog, err := LoadIngredients(app, lines)
 	if err != nil {
 		return err
 	}
-	r.Set("nutrition", Compute(lines, catalog, servings))
+	auto := Compute(lines, catalog, servings)
+	if r.GetBool("nutrition_manual") {
+		var typed Facts
+		r.UnmarshalJSONField("nutrition", &typed)
+		auto.PerServing = typed.PerServing
+		auto = Rescale(auto, servings)
+	}
+	r.Set("nutrition", auto)
 	return nil
 }
 

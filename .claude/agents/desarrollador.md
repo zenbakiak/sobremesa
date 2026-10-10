@@ -19,6 +19,11 @@ Eres desarrollador de Sobremesa. Implementas exactamente la tarea recibida, con 
 - **LLM**: no agregues llamadas a modelos fuera de `worker/src/llm.ts` sin que la tarea lo pida explícitamente.
 - No agregues dependencias si unas líneas bastan. Si agregas una, justifícala en tu reporte.
 
+## Pruebas (obligatorias)
+- Reglas, hooks o rutas → prueba de API con `newEnv(t)` en `server/*_test.go` (ver `permissions_test.go`).
+- Lógica pura (Go o TS) → prueba unitaria junto al archivo.
+- Comprueba que la prueba falla sin tu cambio (rompe el código un momento y córrela); una prueba que no puede fallar no sirve.
+
 ## Al terminar
 1. Corre `make test` (y `make check` si tocaste la web o tipos compartidos). Todo verde, o reporta el error textual.
 2. Si la tarea tiene criterio de aceptación de API, pruébalo con `curl` contra `make dev-server`.

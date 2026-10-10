@@ -3,21 +3,11 @@
 import { useEffect, useState } from "react";
 import { fold, NUTRIENTS, type Ingredient, type Term } from "@sobremesa/shared";
 import { pb } from "@/lib/pb";
+import { textToUnits, unitsToText } from "@/lib/forms";
 import { useLive } from "@/lib/live";
 import { label, t } from "@/lib/i18n";
 import RequireUser from "@/components/RequireUser";
 import { nutrientUnit } from "@/components/NutritionTable";
-
-/** "taza=125, cda=8" <-> { taza: 125, cda: 8 } */
-const unitsToText = (u: Ingredient["units"]) => Object.entries(u ?? {}).map(([k, v]) => `${k}=${v}`).join(", ");
-function textToUnits(s: string) {
-  const out: Record<string, number> = {};
-  for (const part of s.split(",")) {
-    const [k, v] = part.split("=").map((x) => x.trim());
-    if (k && v && !Number.isNaN(Number(v))) out[fold(k)] = Number(v);
-  }
-  return out;
-}
 
 function Row({ ing, categories }: { ing: Ingredient; categories: Term[] }) {
   const [msg, setMsg] = useState("");

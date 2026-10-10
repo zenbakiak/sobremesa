@@ -2,9 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Markdown from "react-markdown";
-import type { Note, Recipe } from "@sobremesa/shared";
-import { fileUrl, serverPb } from "@/lib/pb";
+import { fileUrl } from "@/lib/pb";
 import { label, t } from "@/lib/i18n";
+import { jsonLdScript, recipeDescription, recipeJsonLd } from "@/lib/seo";
+import { getNotes, getRecipe, recipeUrl, shareImage } from "@/lib/recipes";
+import { siteOpenGraph } from "@/lib/site-meta";
 import LiveRefresh from "@/components/LiveRefresh";
 import NutritionTable from "@/components/NutritionTable";
 
@@ -12,32 +14,49 @@ export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ slug: string }> };
 
-async function load(slug: string) {
-  const pb = serverPb();
-  try {
-    // The API rules only expose published recipes to anonymous visitors.
-    const recipe = await pb.collection("recipes").getFirstListItem<Recipe>(pb.filter("slug = {:slug}", { slug }), { expand: "terms,author" });
-    const notes = await pb.collection("notes").getFullList<Note>({ filter: pb.filter("recipe = {:id}", { id: recipe.id }), sort: "sort,created" });
-    return { recipe, notes };
-  } catch {
-    return null;
-  }
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const data = await load((await params).slug);
-  return data ? { title: data.recipe.title, description: data.recipe.summary } : {};
+  const r = await getRecipe((await params).slug);
+  if (!r) return { title: t("recipe.notFound"), robots: { index: false } };
+  const description = recipeDescription(r);
+  const image = { url: shareImage(r), width: 1200, height: 630, alt: r.title };
+  const tags = [...(r.expand?.terms?.map((x) => label(x.name)) ?? []), ...(r.tags ?? [])];
+  return {
+    title: r.title,
+    description,
+    alternates: { canonical: recipeUrl(r) },
+    openGraph: {
+      ...siteOpenGraph,
+      type: "article",
+      url: recipeUrl(r),
+      title: r.title,
+      description,
+      images: [image],
+      publishedTime: r.published_at || undefined,
+      modifiedTime: r.updated,
+      authors: r.expand?.author?.name ? [r.expand.author.name] : undefined,
+      tags,
+    },
+    twitter: { card: "summary_large_image", title: r.title, description, images: [image] },
+  };
 }
 
 export default async function RecipePage({ params }: Props) {
-  const data = await load((await params).slug);
-  if (!data) notFound();
-  const { recipe: r, notes } = data;
+  const recipe = await getRecipe((await params).slug);
+  if (!recipe) notFound();
+  const r = recipe;
+  const notes = await getNotes(r.id);
+  const jsonLd = recipeJsonLd(r, {
+    url: recipeUrl(r),
+    image: shareImage(r),
+    terms: r.expand?.terms,
+    taxonomyOf: (x) => (x as { expand?: { taxonomy?: { key: string } } }).expand?.taxonomy?.key ?? "",
+  });
   const lines = r.ingredient_lines ?? [];
   const groups = [...new Set(lines.map((l) => l.group ?? ""))];
 
   return (
     <article>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
       <LiveRefresh subs={[{ collection: "recipes", topic: r.id }, { collection: "notes", filter: `recipe = "${r.id}"` }]} />
       <div className="recipe-head">
         <div>

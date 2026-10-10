@@ -9,7 +9,7 @@
   "scripts": {
     "dev:web": "pnpm --filter @sobremesa/web dev",
     "dev:worker": "pnpm --filter @sobremesa/worker dev",
-    "test": "node --test 'packages/*/src/**/*.test.ts' 'worker/src/**/*.test.ts'",
+    "test": "node --test 'packages/*/src/**/*.test.ts' 'worker/src/**/*.test.ts' 'apps/web/lib/**/*.test.ts'",
     "typecheck": "pnpm -r typecheck"
   },
   "pnpm": {

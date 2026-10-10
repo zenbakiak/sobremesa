@@ -523,6 +523,23 @@ flowchart LR
 - **Presentación**: tabla simple con la leyenda *"Valores aproximados, solo como referencia"*. "Por 100 g" se
   calcula sobre los ingredientes antes de cocinar. **Sin** sellos NOM-051, que son para productos envasados.
 
+## 10c. Enlaces compartidos y SEO
+
+Los enlaces del home y de cada receta se comparten por WhatsApp, Facebook, X, Telegram, etc. Cada página pública
+lleva sus meta tags completos **en el `<head>`**:
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Open Graph + Twitter Card | `app/layout.tsx` (base), `app/page.tsx`, `app/recetas/[slug]/page.tsx` | Título, descripción (≤ 160 caracteres, del resumen o la historia), `og:url` canónica, `og:type` (`website` / `article`), `es_MX`, autor, fechas y etiquetas |
+| `og:image` 1200×630 | Receta con foto: recorte JPEG de la portada (`?thumb=1200x630`, migración 3). Sin foto: tarjeta generada en `/recetas/[slug]/og`. Home: `/og` | Imágenes de 30–55 KB, muy por debajo del límite de WhatsApp (~300 KB) |
+| `htmlLimitedBots: /.*/` | `next.config.ts` | Next 16 envía los metadatos en streaming salvo para una lista de bots en la que no están Telegram, Signal ni Mastodon. Con esto, **todos** los reciben en el `<head>` |
+| JSON-LD | Receta: schema.org `Recipe` (ingredientes, pasos, tiempos ISO 8601, rendimiento, categoría, cocina y región, nutrición). Home: `WebSite` con `SearchAction` | Resultados enriquecidos en Google |
+| `robots.txt`, `sitemap.xml` | `app/robots.ts`, `app/sitemap.ts` | El sitemap lista solo recetas publicadas. Las secciones privadas se excluyen y llevan `noindex` |
+
+`NEXT_PUBLIC_SITE_URL` (`PUBLIC_SITE_URL` en `.env`) **debe ser el dominio real**: las URLs de `og:url`, la
+canónica y las tarjetas se construyen con él. Las fotos de portada se sirven desde `PUBLIC_PB_URL`, que también
+debe ser accesible desde internet. Los borradores no tienen vista previa: tanto la página como su `/og` responden 404.
+
 ## 11. Almacenamiento de archivos configurable
 
 PocketBase guarda los archivos en disco (`pb_data/storage`) o en **cualquier servicio compatible con S3**. El
