@@ -19,9 +19,10 @@ export const getRecipe = cache(async (slug: string): Promise<PublicRecipe | null
   }
 });
 
+/** Published notes about a recipe (the API rules hide the rest from the anonymous client). */
 export const getNotes = cache(async (recipeId: string) => {
   const pb = serverPb();
-  return pb.collection("notes").getFullList<Note>({ filter: pb.filter("recipe = {:id}", { id: recipeId }), sort: "sort,created" });
+  return pb.collection("notes").getFullList<Note>({ filter: pb.filter("recipe = {:id}", { id: recipeId }), sort: "sort,-published_at" });
 });
 
 export const recipeUrl = (r: Pick<Recipe, "slug">) => `${SITE_URL}/recetas/${r.slug}`;

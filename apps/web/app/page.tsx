@@ -4,6 +4,8 @@ import { search, taxonomies } from "@/lib/catalog";
 import { label, t } from "@/lib/i18n";
 import RecipeCard from "@/components/RecipeCard";
 import LiveRefresh from "@/components/LiveRefresh";
+import { StatsScope } from "@/components/Stats";
+import { recipeTarget } from "@/lib/stats";
 import type { Metadata } from "next";
 import { jsonLdScript, SITE_URL } from "@/lib/seo";
 import { siteOpenGraph } from "@/lib/site-meta";
@@ -48,9 +50,11 @@ export default async function Home() {
       </div>
 
       <h2>{t("home.latest")}</h2>
-      <div className="grid">
-        {latest.items.map((r) => <RecipeCard key={r.id} recipe={r} />)}
-      </div>
+      <StatsScope targets={latest.items.map((r) => recipeTarget(r))} impression>
+        <div className="grid">
+          {latest.items.map((r) => <RecipeCard key={r.id} recipe={r} />)}
+        </div>
+      </StatsScope>
     </>
   );
 }

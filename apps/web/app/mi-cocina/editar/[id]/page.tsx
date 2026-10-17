@@ -2,7 +2,8 @@
 
 import { use, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { NUTRIENTS, type Ingredient, type Note, type NoteKind, type Recipe, type RecipeStatus, type User } from "@sobremesa/shared";
+import { useRouter } from "next/navigation";
+import { NUTRIENTS, type Ingredient, type Note, type Recipe, type RecipeStatus, type User } from "@sobremesa/shared";
 import { fileUrl, pb } from "@/lib/pb";
 import { editedNutrition, fromLines, toLines } from "@/lib/forms";
 import { useLive } from "@/lib/live";
@@ -10,8 +11,9 @@ import { taxonomies, type TaxonomyWithTerms } from "@/lib/catalog";
 import { label, t } from "@/lib/i18n";
 import RequireUser from "@/components/RequireUser";
 import { NutritionStatus, nutrientUnit } from "@/components/NutritionTable";
+import { DailyStatsTable } from "@/components/Stats";
+import { recipeTarget } from "@/lib/stats";
 
-const NOTE_KINDS: NoteKind[] = ["story", "poem", "memory", "photo", "audio", "video"];
 // Shown in the editor; "ingredient_category" classifies ingredients, not recipes.
 const RECIPE_TAXONOMIES = (tx: TaxonomyWithTerms) => tx.key !== "ingredient_category";
 
@@ -20,6 +22,7 @@ function Editor({ id, user }: { id: string; user: User }) {
   const [taxs, setTaxs] = useState<TaxonomyWithTerms[]>([]);
   const [catalog, setCatalog] = useState<Ingredient[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
+  const router = useRouter();
   const [msg, setMsg] = useState("");
   // Realtime: someone else (another tab, an editor) changed the recipe. We never overwrite the form
   // under the user's hands; we offer to reload instead.
@@ -33,7 +36,7 @@ function Editor({ id, user }: { id: string; user: User }) {
     setRecipe(r);
   });
   const loadNotes = () => pb().collection("notes")
-    .getFullList<Note>({ filter: pb().filter("recipe = {:id}", { id }), sort: "sort,created" }).then(setNotes);
+    .getFullList<Note>({ filter: pb().filter("recipe = {:id}", { id }), sort: "sort,-updated" }).then(setNotes);
 
   useEffect(() => {
     loadRecipe();
@@ -85,18 +88,9 @@ function Editor({ id, user }: { id: string; user: User }) {
     }
   }
 
-  async function addNote(form: FormData) {
-    const media = form.getAll("media").filter((f) => (f as File).size);
-    const note = await pb().collection("notes").create<Note>({
-      recipe: id, author: user.id, kind: form.get("kind"), title: form.get("title"), body: form.get("body"),
-      video_url: form.get("video_url"), media, sort: notes.length,
-    });
-    setNotes([...notes, note]);
-  }
-
-  async function deleteNote(noteId: string) {
-    await pb().collection("notes").delete(noteId);
-    setNotes(notes.filter((n) => n.id !== noteId));
+  async function newNote() {
+    const n = await pb().collection("notes").create({ title: t("kitchen.untitledNote"), author: user.id, recipe: id });
+    router.push(`/mi-cocina/notas/${n.id}`);
   }
 
   const r = recipe;
@@ -176,22 +170,19 @@ function Editor({ id, user }: { id: string; user: User }) {
       <h2>{t("recipe.notes")}</h2>
       {notes.map((n) => (
         <div key={n.id} className="list-item">
-          <span><span className="badge">{t(`note.${n.kind}`)}</span> {n.title || n.body.slice(0, 60)}</span>
-          <button className="secondary" onClick={() => deleteNote(n.id)}>{t("notes.delete")}</button>
+          <span>
+            <Link href={`/mi-cocina/notas/${n.id}`}>{n.title}</Link>{" "}
+            {n.status === "published" && <Link href={`/notas/${n.slug}`} className="muted">{t("editor.view")}</Link>}
+          </span>
+          <span className="badge">{t(`status.${n.status}`)}</span>
         </div>
       ))}
-      <form action={addNote}>
-        <div className="row">
-          <label>{t("notes.kind")}
-            <select name="kind">{NOTE_KINDS.map((k) => <option key={k} value={k}>{t(`note.${k}`)}</option>)}</select>
-          </label>
-          <label>{t("notes.title")}<input type="text" name="title" /></label>
-        </div>
-        <label>{t("notes.body")}<textarea name="body" /></label>
-        <label>{t("notes.media")}<input type="file" name="media" multiple accept="image/*,audio/*" /></label>
-        <label>{t("notes.video")}<input type="url" name="video_url" /></label>
-        <button>{t("notes.add")}</button>
-      </form>
+      <p><button className="secondary" onClick={newNote}>{t("noteEditor.newForRecipe")}</button></p>
+
+      <DailyStatsTable targets={[
+        { target: recipeTarget(r), label: r.title },
+        ...(r.gallery ?? []).map((f) => ({ target: recipeTarget(r, f), label: f })),
+      ]} />
     </>
   );
 }

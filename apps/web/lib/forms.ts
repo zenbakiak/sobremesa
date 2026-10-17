@@ -51,3 +51,21 @@ export function textToUnits(s: string): Record<string, number> {
   }
   return out;
 }
+
+/** "a, b ,, c" -> ["a", "b", "c"]; split on `sep` (comma for tags, newline for embed links). */
+export const splitList = (s: unknown, sep: string | RegExp = ",") =>
+  String(s ?? "").split(sep).map((x) => x.trim()).filter(Boolean);
+
+/** Note editor form -> notes record fields (cover and status are handled by the page). */
+export function noteFromForm(form: FormData) {
+  return {
+    title: String(form.get("title") ?? ""),
+    kind: String(form.get("kind") ?? ""),
+    summary: String(form.get("summary") ?? ""),
+    body: String(form.get("body") ?? ""),
+    recipe: String(form.get("recipe") ?? ""),
+    embeds: splitList(form.get("embeds"), /\r?\n/),
+    terms: form.getAll("terms").map(String),
+    tags: splitList(form.get("tags")),
+  };
+}
