@@ -44,8 +44,22 @@ no lo reporta, se cuenta como 0), `units` (gramos por unidad casera: `{"taza": 1
 | `nutrition_manual` | bool | `true` = la persona ajustó la tabla; el servidor ya no la recalcula |
 
 ### `notes`
-`kind` (`story` | `poem` | `memory` | `photo` | `audio` | `video`), `title`, `body` (Markdown), `media`
-(hasta 10 imágenes o audios de 50 MB), `video_url` y `sort`. Si se borra la receta, se borran sus notas.
+Artículos independientes (memorias, poemas, historias) que pueden pertenecer a **una** receta (`recipe`, opcional; una
+receta tiene muchas notas). Si se borra la receta, la nota queda sin receta. Campos: `title`, `slug` (lo genera el
+servidor), `kind` (`story` | `poem` | `memory`, opcional), `summary`, `body` (Markdown), `cover`, `embeds`, `terms`,
+`tags`, y el flujo editorial de las recetas (`status`, `review_note`, `published_at`).
+`embeds` es `[{url, provider, src}]`: el cliente manda solo los enlaces y el servidor (`server/embeds`) acepta YouTube,
+Vimeo, Instagram, TikTok, Facebook, Spotify, SoundCloud y X, y construye `src` (el URL del iframe) sin llamadas externas.
+
+### `media`
+Cada foto, audio, video o PDF de una nota es un registro: `note`, `file` (hasta 200 MB), `title`, `description`, `tags`
+y `sort`. Ser registro le da su propio id para corazones y vistas. Se borra con su nota.
+
+### `stats`, `stats_daily`, `likes` (internas) y tabla `stats_seen`
+Impresiones, vistas y corazones por `target`: `recipes/<id>`, `recipes/<id>/<archivo de la galería>`, `notes/<id>` o
+`media/<id>`. `stats` guarda los totales, `stats_daily` un renglón por target y día (hora de Monterrey) y `likes` quién
+dio corazón (`u:<id de usuario>` o `v:<sha256 del id anónimo del navegador>`). `stats_seen` evita contar dos veces a la
+misma persona el mismo día y se limpia a diario. Sin API rules: solo las escribe y lee `server/stats.go`.
 
 ### `imports`
 `file` (protegido), `status` (`pending` → `processing` → `done` | `failed`), `recipe` (borrador creado),

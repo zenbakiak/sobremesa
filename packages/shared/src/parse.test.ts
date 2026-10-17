@@ -86,3 +86,25 @@ Tiempo de cocción: 1/2 hora
   assert.ok(r.confident);
   assert.equal(parseRecipeText("una receta sin estructura").confident, false);
 });
+
+test("two-column PDF: headings together, ingredients among the steps, wrapped step", () => {
+  const r = parseRecipeText(`La tradicional machaca norteña se prepara así
+Ingredientes
+Preparación
+Si no has tenido la oportunidad de desayunar unos huevos con machaca,
+¡nosotros tenemos la receta! En 1928 se construía la carretera a Laredo.
+½ cebolla picada
+3 jitomates picados
+1 taza de machaca
+- 1.5 kg de frijoles
+4 cdas. de aceite
+1. Sofríe la cebolla con el aceite, integra la machaca. Unos minutos después añade
+los huevos y cuece; luego salpimenta.
+2. Acompaña con tortillas.`);
+  assert.equal(r.title, "La tradicional machaca norteña se prepara así");
+  assert.match(r.summary, /^Si no has tenido .* carretera a Laredo\.$/);
+  assert.deepEqual(r.ingredient_lines.map((l) => l.name), ["cebolla picada", "jitomates picados", "machaca", "frijoles", "aceite"]);
+  assert.equal(r.instructions,
+    "1. Sofríe la cebolla con el aceite, integra la machaca. Unos minutos después añade los huevos y cuece; luego salpimenta.\n2. Acompaña con tortillas.");
+  assert.ok(r.confident);
+});

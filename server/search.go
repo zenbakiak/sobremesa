@@ -255,7 +255,7 @@ func ftsSearch(app core.App, q string, n int) []string {
 // ---------------------------------------------------------------------------
 // GET /api/sobremesa/search
 //   q            free text (hybrid: FTS + vectors)
-//   terms        taxonomy:key list, all required — "dish_type:soup,diet:vegetarian"
+//   terms        taxonomy:key list; any value of a taxonomy, every taxonomy — "dish_type:soup,dish_type:stew,diet:vegetarian"
 //   ingredients  ingredient keys, all required — "pollo,papa,espinaca"
 //   difficulty   easy | intermediate | advanced
 //   page, perPage
@@ -270,15 +270,28 @@ func searchHandler(e *core.RequestEvent) error {
 
 	filter := []string{`status = "published"`}
 	params := dbx.Params{}
+	// Terms: OR inside a taxonomy, AND between taxonomies — (soup || dessert) && navidad.
 	// `rel ~ id` (not `rel.id ?= id`): ANDed `?=` on one relation all match the SAME related row.
+	// Unknown values are dropped; a taxonomy with no known value matches nothing.
+	groups := map[string][]string{}
+	order := []string{}
 	for i, tk := range splitList(qp.Get("terms")) {
 		tax, key, _ := strings.Cut(tk, ":")
+		if _, seen := groups[tax]; !seen {
+			groups[tax], order = []string{}, append(order, tax)
+		}
 		t, err := app.FindFirstRecordByFilter("terms", "taxonomy.key = {:tax} && key = {:key}", dbx.Params{"tax": tax, "key": key})
 		if err != nil {
-			return e.JSON(http.StatusOK, emptyPage(page, perPage))
+			continue
 		}
 		p := "t" + strconv.Itoa(i)
-		filter, params[p] = append(filter, "terms ~ {:"+p+"}"), t.Id
+		groups[tax], params[p] = append(groups[tax], "terms ~ {:"+p+"}"), t.Id
+	}
+	for _, tax := range order {
+		if len(groups[tax]) == 0 {
+			return e.JSON(http.StatusOK, emptyPage(page, perPage))
+		}
+		filter = append(filter, "("+strings.Join(groups[tax], " || ")+")")
 	}
 	for i, key := range splitList(qp.Get("ingredients")) {
 		ing, err := app.FindFirstRecordByData("ingredients", "key", key)

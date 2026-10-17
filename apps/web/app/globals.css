@@ -118,3 +118,29 @@ label { display: block; margin: .75rem 0; }
 .ing-grid label { margin: .4rem 0; font-size: .85rem; }
 details.ing { border-bottom: 1px solid var(--line); padding: .5rem 0; }
 details.ing summary { cursor: pointer; display: flex; justify-content: space-between; gap: 1rem; }
+
+/* Notes, media and stats */
+.note-page { max-width: 760px; margin: 0 auto; }
+.note-page .lead { font-size: 1.15rem; color: var(--muted); }
+.note-page .cover { border-radius: var(--radius); margin: 1rem 0; }
+.note-page.poem .body { font-family: var(--serif); font-style: italic; white-space: pre-line; }
+.embed { display: block; width: 100%; border: 0; border-radius: var(--radius); margin: 1rem 0; background: #fff; }
+.embed.youtube, .embed.vimeo, .embed.facebook.video { aspect-ratio: 16 / 9; }
+.embed.facebook:not(.video) { height: 560px; }
+.media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; margin: 1rem 0; }
+.media-item { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.media-item img { aspect-ratio: 3 / 2; width: 100%; object-fit: cover; }
+.media-item audio, .media-item video { width: 100%; display: block; }
+.media-item .file-link { display: block; padding: 2rem 1rem; text-align: center; background: var(--accent-soft); }
+.media-item figcaption { padding: .5rem .75rem .75rem; font-size: .9rem; }
+.media-item figcaption p { margin: .25rem 0; color: var(--muted); }
+.media-edit img { width: 120px; border-radius: 6px; }
+.media-edit > div { flex: 1; display: grid; gap: .3rem; }
+.heart { background: transparent; color: var(--accent); border: 1px solid var(--line); padding: .2rem .7rem; border-radius: 999px; }
+.heart.on { background: var(--accent-soft); border-color: var(--accent); }
+.count { display: block; margin-top: .35rem; font-size: .8rem; color: var(--muted); }
+.daily-stats { margin-top: 2rem; }
+.daily-stats summary { cursor: pointer; display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.daily-stats table { width: 100%; max-width: 520px; border-collapse: collapse; margin: .5rem 0 1rem; font-variant-numeric: tabular-nums; }
+.daily-stats th, .daily-stats td { padding: .25rem .5rem; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; }
+.daily-stats th:first-child { text-align: left; }

@@ -24,6 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Link href="/" className="brand">{t("site.name")}</Link>
           <nav>
             <Link href="/buscar">{t("nav.recipes")}</Link>
+            <Link href="/notas">{t("nav.notes")}</Link>
             <Link href="/grafo">{t("nav.graph")}</Link>
             <UserMenu />
           </nav>

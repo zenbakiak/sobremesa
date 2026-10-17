@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { editedNutrition, fromLines, textToUnits, toLines, unitsToText } from "./forms.ts";
+import { editedNutrition, fromLines, noteFromForm, splitList, textToUnits, toLines, unitsToText } from "./forms.ts";
 
 const catalog = [
   { id: "ing_harina", key: "harina_de_trigo", name: { es: "Harina de trigo" }, aliases: ["harina"] },
@@ -55,4 +55,23 @@ test("unit equivalences text <-> object", () => {
   assert.equal(unitsToText({ taza: 125, ml: 1.03 }), "taza=125, ml=1.03");
   assert.deepEqual(textToUnits(unitsToText({ taza: 125, ml: 1.03 })), { taza: 125, ml: 1.03 });
   assert.equal(unitsToText(null), "");
+});
+
+test("splitList trims and drops empties", () => {
+  assert.deepEqual(splitList(" cabrito, , Navidad ,"), ["cabrito", "Navidad"]);
+  assert.deepEqual(splitList(null), []);
+});
+
+test("noteFromForm: one embed link per line, tags by comma", () => {
+  const f = new FormData();
+  f.set("title", "La abuela");
+  f.set("embeds", "https://youtu.be/dQw4w9WgXcQ\r\n\n https://vimeo.com/1 ");
+  f.set("tags", "familia, linares");
+  f.append("terms", "t1");
+  f.append("terms", "t2");
+  const n = noteFromForm(f);
+  assert.deepEqual(n.embeds, ["https://youtu.be/dQw4w9WgXcQ", "https://vimeo.com/1"]);
+  assert.deepEqual(n.tags, ["familia", "linares"]);
+  assert.deepEqual(n.terms, ["t1", "t2"]);
+  assert.equal(n.recipe, "");
 });

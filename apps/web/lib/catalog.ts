@@ -12,6 +12,9 @@ export async function taxonomies(pb: PocketBase): Promise<TaxonomyWithTerms[]> {
   return taxs.map((tx) => ({ ...tx, terms: terms.filter((t) => t.taxonomy === tx.id) }));
 }
 
+/** Taxonomies worth showing as a picker or facet: at least one active value. */
+export const withOptions = (txs: TaxonomyWithTerms[]) => txs.filter((tx) => tx.terms.length > 0);
+
 export type SearchParams = { q?: string; terms?: string[]; ingredients?: string; difficulty?: string; page?: number };
 
 export function search(pb: PocketBase, p: SearchParams): Promise<SearchPage> {

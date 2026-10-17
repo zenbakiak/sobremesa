@@ -268,13 +268,15 @@ matchIngredient("papas", catalogo);  // { key: "papa", … }
 |---|---|---|
 | `/` | SSR público | Buscador, temporadas y recetas recientes |
 | `/buscar` | SSR público | Búsqueda híbrida con facetas de taxonomía e ingredientes (formulario GET, sin JS) |
-| `/recetas/[slug]` | SSR público | Receta, notas multimedia y metadatos para SEO |
+| `/recetas/[slug]` | SSR público | Receta, sus notas publicadas, corazones y metadatos para SEO |
+| `/notas`, `/notas/[slug]` | SSR público | Notas publicadas: portada, texto, videos incrustados, fotos/audios/videos/PDF con título y descripción, corazones |
 | `/grafo` | SSR + cliente (d3-force) | Grafo de recetas unidas a sus clasificaciones (un color por clasificación, se pueden activar o desactivar) y entre sí por similitud de contenido; clic en una clasificación → `/buscar` filtrado |
 | `/entrar` | Cliente | Login o registro con correo, y Google OAuth |
-| `/mi-cocina` | Cliente | Recetas propias con su estado |
-| `/mi-cocina/editar/[id]` | Cliente | Editor: ingredientes en texto libre (se parsean al guardar), taxonomía, foto, notas y envío a revisión |
+| `/mi-cocina` | Cliente | Recetas y notas propias con su estado |
+| `/mi-cocina/notas/[id]` | Cliente | Editor de notas: receta opcional, enlaces incrustados, taxonomía, portada, archivos y estadísticas por día |
+| `/mi-cocina/editar/[id]` | Cliente | Editor: ingredientes en texto libre (se parsean al guardar), taxonomía, foto, envío a revisión y estadísticas por día |
 | `/mi-cocina/importar` | Cliente | Subir un documento y seguir su estado |
-| `/revision` | Cliente (editor) | Publicar o devolver con nota |
+| `/revision` | Cliente (editor) | Publicar o devolver con nota recetas y notas |
 | `/admin/taxonomia` | Cliente (admin) | Crear y editar clasificaciones y valores |
 | `/admin/ingredientes` | Cliente (editor) | Catálogo: nombres, alias, valores nutrimentales por 100 g y equivalencias |
 
@@ -313,7 +315,9 @@ erDiagram
     recipes }o--o{ terms : "terms"
     recipes }o--o{ ingredients : "ingredients (derivado)"
     recipes |o--o{ recipes : "variant_of"
-    recipes ||--o{ notes : "recipe"
+    recipes |o--o{ notes : "recipe (opcional)"
+    notes ||--o{ media : "note"
+    notes }o--o{ terms : "terms"
     recipes ||--|| recipe_index : "recipe"
     imports |o--o| recipes : "recipe"
 
@@ -322,7 +326,9 @@ erDiagram
     terms { text key; json name; relation parent; json meta; bool active }
     ingredients { text key; json name; relation category; json aliases }
     recipes { text title; text slug; text instructions; json ingredient_lines; select status; select difficulty; file cover; file gallery }
-    notes { select kind; text body; file media; url video_url }
+    notes { text title; text slug; select kind; text body; file cover; json embeds; select status }
+    media { file file; text title; text description; json tags }
+    stats { text target; number impressions; number views; number likes }
     imports { file file; select status; bool used_llm; text error }
     recipe_index { text text; text hash; json vector; text model }
 ```
@@ -342,7 +348,7 @@ Decisiones clave (detalle en [modelo-de-datos.md](modelo-de-datos.md)):
 
 | Acción | Anónimo | `reader` | `author` (rol por defecto al registrarse) | `editor` | `admin` |
 |---|:-:|:-:|:-:|:-:|:-:|
-| Ver recetas publicadas y sus notas | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Ver recetas y notas publicadas, dar corazones (también anónimo) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Ver borradores y recetas en revisión | — | — | solo las propias | todas | todas |
 | Crear recetas, notas e importaciones | — | — | ✅ | ✅ | ✅ |
 | Enviar a revisión o regresar a borrador | — | — | las propias | ✅ | ✅ |
@@ -359,6 +365,8 @@ stateDiagram-v2
     published --> archived: author o editor
     archived --> draft: author reabre
 ```
+
+Las **notas** siguen la misma máquina de estados (`canTransition`), y solo `editor` y `admin` las publican.
 
 Dónde se hace cumplir cada cosa:
 - **API rules** (`collections.json`): visibilidad por estado y por autor, propiedad de los registros, y acceso de
@@ -434,10 +442,14 @@ sequenceDiagram
   aristas "pertenece a" salen de `recipes.terms`/`ingredients`, y las de "contenido similar" del mismo índice
   vectorial (3 vecinos por receta, umbral `GRAPH_MIN_SIMILARITY`, más estricto que el de búsqueda).
 - **Filtros sin texto** (`?terms=…` o `?ingredients=…` sin `q`) ordenan por fecha de publicación.
+- **`terms`**: O dentro de una clasificación, Y entre clasificaciones (`(sopa || guiso) && cuaresma`).
+  **`ingredients`**: todos deben estar en la receta.
 
 ```bash
 # "Sopas vegetarianas de Cuaresma"
 curl 'https://api.sobremesa.mx/api/sobremesa/search?terms=dish_type:soup,diet:vegetarian,season:cuaresma_mx'
+# "Sopas o postres de Navidad"
+curl 'https://api.sobremesa.mx/api/sobremesa/search?terms=dish_type:soup,dish_type:dessert,season:navidad_mx'
 # "¿Qué preparo con pollo, papa y espinaca?"
 curl 'https://api.sobremesa.mx/api/sobremesa/search?ingredients=pollo,papa,espinaca'
 # Semántica: encuentra "Glorias de Linares" aunque no diga "postre"
@@ -610,7 +622,7 @@ user+recipe), comentarios, colecciones o "recetarios" de usuario, menús de temp
 - **Expo / React Native + SDK `pocketbase`** con `AsyncAuthStore`, que guarda la sesión en AsyncStorage.
 - Reutiliza `@sobremesa/shared` (tipos y parser) tal cual, porque es TypeScript sin dependencias de Node.
 - Misma API y mismas reglas: la app no necesita backend propio.
-- Funciones donde la app aporta más: **grabar audios de la abuela** directamente en una nota (`notes.media`),
+- Funciones donde la app aporta más: **grabar audios de la abuela** directamente en una nota (colección `media`),
   fotos con la cámara, modo cocina (pantalla encendida y pasos grandes) y caché offline de recetas guardadas.
 - Notificaciones (receta publicada o devuelta) mediante un hook que llame a Expo Push. Queda fuera de la fase 1.
 

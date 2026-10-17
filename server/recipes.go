@@ -8,7 +8,6 @@ import (
 	"unicode"
 
 	"github.com/labnl/sobremesa/server/nutrition"
-	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
 	"golang.org/x/text/unicode/norm"
@@ -85,13 +84,14 @@ func slugify(s string) string {
 	return strings.TrimSuffix(b.String(), "-")
 }
 
-func uniqueSlug(app core.App, base, selfId string) string {
+// uniqueSlug: base, or base-2, base-3… if another record of the collection has it.
+func uniqueSlug(app core.App, collection, base, fallback, selfId string) string {
 	if base == "" {
-		base = "receta"
+		base = fallback
 	}
 	slug := base
 	for i := 2; ; i++ {
-		r, err := app.FindFirstRecordByData("recipes", "slug", slug)
+		r, err := app.FindFirstRecordByData(collection, "slug", slug)
 		if err != nil || r.Id == selfId {
 			return slug
 		}
@@ -142,7 +142,7 @@ func registerRecipeHooks(app core.App) {
 	derive := func(e *core.RecordEvent) error {
 		r := e.Record
 		if r.GetString("slug") == "" {
-			r.Set("slug", uniqueSlug(e.App, slugify(r.GetString("title")), r.Id))
+			r.Set("slug", uniqueSlug(e.App, "recipes", slugify(r.GetString("title")), "receta", r.Id))
 		}
 		var lines []IngredientLine
 		if err := r.UnmarshalJSONField("ingredient_lines", &lines); err == nil {
@@ -159,23 +159,33 @@ func registerRecipeHooks(app core.App) {
 	app.OnRecordCreate("recipes").BindFunc(derive)
 	app.OnRecordUpdate("recipes").BindFunc(derive)
 
-	// An editor fixed an ingredient's values or units: refresh the automatic estimates that use it.
-	app.OnRecordAfterUpdateSuccess("ingredients").BindFunc(func(e *core.RecordEvent) error {
+	// An editor added an ingredient or fixed its names, values or units: link the lines it now names
+	// ("machaca" once it's an alias) and refresh the automatic estimates that use it.
+	// ponytail: scans every recipe per catalog edit; fine for thousands, filter by text first past that.
+	refreshCatalog := func(e *core.RecordEvent) error {
 		if err := e.Next(); err != nil {
 			return err
 		}
-		recipes, err := e.App.FindRecordsByFilter("recipes", "ingredients ~ {:id} && nutrition_manual = false", "", 0, 0,
-			dbx.Params{"id": e.Record.Id})
+		m, err := nutrition.CatalogMatcher(e.App)
+		if err != nil {
+			return err
+		}
+		recipes, err := e.App.FindAllRecords("recipes")
 		if err != nil {
 			return err
 		}
 		for _, r := range recipes {
-			if err := e.App.Save(r); err != nil { // the derive hook recomputes
-				e.App.Logger().Error("nutrition refresh failed", "recipe", r.Id, "error", err)
+			uses := slices.Contains(r.GetStringSlice("ingredients"), e.Record.Id) && !r.GetBool("nutrition_manual")
+			if nutrition.LinkLines(r, m) || uses {
+				if err := e.App.Save(r); err != nil { // the derive hook recomputes
+					e.App.Logger().Error("nutrition refresh failed", "recipe", r.Id, "error", err)
+				}
 			}
 		}
 		return nil
-	})
+	}
+	app.OnRecordAfterCreateSuccess("ingredients").BindFunc(refreshCatalog)
+	app.OnRecordAfterUpdateSuccess("ingredients").BindFunc(refreshCatalog)
 
 	app.OnRecordCreate("imports").BindFunc(func(e *core.RecordEvent) error {
 		e.Record.Set("status", "pending")

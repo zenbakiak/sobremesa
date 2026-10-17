@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Markdown from "react-markdown";
@@ -9,6 +8,10 @@ import { getNotes, getRecipe, recipeUrl, shareImage } from "@/lib/recipes";
 import { siteOpenGraph } from "@/lib/site-meta";
 import LiveRefresh from "@/components/LiveRefresh";
 import NutritionTable from "@/components/NutritionTable";
+import NoteCard from "@/components/NoteCard";
+import MediaItem from "@/components/MediaItem";
+import { Heart, StatsScope } from "@/components/Stats";
+import { noteTarget, recipeTarget } from "@/lib/stats";
 
 export const dynamic = "force-dynamic";
 
@@ -53,11 +56,14 @@ export default async function RecipePage({ params }: Props) {
   });
   const lines = r.ingredient_lines ?? [];
   const groups = [...new Set(lines.map((l) => l.group ?? ""))];
+  const target = recipeTarget(r);
+  const gallery = r.gallery ?? [];
 
   return (
     <article>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
       <LiveRefresh subs={[{ collection: "recipes", topic: r.id }, { collection: "notes", filter: `recipe = "${r.id}"` }]} />
+      <StatsScope targets={[target, ...gallery.map((f) => recipeTarget(r, f)), ...notes.map(noteTarget)]} view={target}>
       <div className="recipe-head">
         <div>
           <h1>{r.title}</h1>
@@ -74,6 +80,7 @@ export default async function RecipePage({ params }: Props) {
           </div>
           {r.expand?.author && <p className="muted">{t("recipe.by", { name: r.expand.author.name || "—" })}</p>}
           {r.source && <p className="muted">{t("recipe.source", { source: r.source })}</p>}
+          <Heart target={target} />
         </div>
         {r.cover && <img src={fileUrl(r, r.cover, "1200x800")} alt={r.title} />}
       </div>
@@ -105,28 +112,21 @@ export default async function RecipePage({ params }: Props) {
 
       <NutritionTable facts={r.nutrition} manual={r.nutrition_manual} />
 
-      {r.gallery?.length > 0 && (
-        <div className="grid">{r.gallery.map((f) => <img key={f} src={fileUrl(r, f, "600x400")} alt="" loading="lazy" />)}</div>
+      {gallery.length > 0 && (
+        <div className="media-grid">
+          {gallery.map((f) => (
+            <MediaItem key={f} target={recipeTarget(r, f)} file={f} url={fileUrl(r, f)} thumb={fileUrl(r, f, "600x400")} />
+          ))}
+        </div>
       )}
 
       {notes.length > 0 && (
         <section>
           <h2>{t("recipe.notes")}</h2>
-          {notes.map((n) => (
-            <div key={n.id} className={`note ${n.kind}`}>
-              <span className="badge">{t(`note.${n.kind}`)}</span>
-              {n.title && <h3>{n.title}</h3>}
-              {n.body && <div className="body"><Markdown>{n.body}</Markdown></div>}
-              {n.media.map((m) =>
-                /\.(mp3|m4a|ogg|webm|wav)$/i.test(m)
-                  ? <audio key={m} controls src={fileUrl(n, m)} />
-                  : <img key={m} src={fileUrl(n, m, "600x400")} alt="" loading="lazy" />,
-              )}
-              {n.video_url && <p><Link href={n.video_url} target="_blank" rel="noopener">{n.video_url}</Link></p>}
-            </div>
-          ))}
+          <div className="grid">{notes.map((n) => <NoteCard key={n.id} note={n} />)}</div>
         </section>
       )}
+      </StatsScope>
     </article>
   );
 }

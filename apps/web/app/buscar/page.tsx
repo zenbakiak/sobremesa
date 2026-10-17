@@ -1,10 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { serverPb } from "@/lib/pb";
-import { search, taxonomies } from "@/lib/catalog";
+import { search, taxonomies, withOptions } from "@/lib/catalog";
 import { label, t } from "@/lib/i18n";
 import RecipeCard from "@/components/RecipeCard";
 import LiveRefresh from "@/components/LiveRefresh";
+import { StatsScope } from "@/components/Stats";
+import { recipeTarget } from "@/lib/stats";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: t("search.title") };
@@ -39,7 +41,7 @@ export default async function SearchPage({ searchParams }: Props) {
       <LiveRefresh subs={[{ collection: "recipes" }, { collection: "terms" }]} />
       <aside>
         <label>{t("search.ingredients")}<input type="text" name="ingredients" defaultValue={params.ingredients} placeholder="pollo,papa" /></label>
-        {taxs.filter((tx) => FACETS.includes(tx.key)).map((tx) => (
+        {withOptions(taxs).filter((tx) => FACETS.includes(tx.key)).map((tx) => (
           <fieldset key={tx.id}>
             <legend>{label(tx.name)}</legend>
             {tx.terms.map((term) => {
@@ -59,7 +61,9 @@ export default async function SearchPage({ searchParams }: Props) {
           <button>{t("search.submit")}</button>
         </div>
         {results.items.length === 0 && <p className="muted">{t("search.empty")}</p>}
-        <div className="grid">{results.items.map((r) => <RecipeCard key={r.id} recipe={r} />)}</div>
+        <StatsScope targets={results.items.map((r) => recipeTarget(r))} impression>
+          <div className="grid">{results.items.map((r) => <RecipeCard key={r.id} recipe={r} />)}</div>
+        </StatsScope>
         {results.hasMore && <p><Link href={`/buscar?${next}`}>{t("search.more")} →</Link></p>}
       </section>
     </form>

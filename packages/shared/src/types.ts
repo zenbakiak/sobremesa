@@ -4,7 +4,7 @@
 export type Role = "reader" | "author" | "editor" | "admin";
 export type RecipeStatus = "draft" | "in_review" | "published" | "archived";
 export type Difficulty = "easy" | "intermediate" | "advanced";
-export type NoteKind = "story" | "poem" | "memory" | "photo" | "audio" | "video";
+export type NoteKind = "story" | "poem" | "memory";
 export type I18nText = { es: string; en?: string; [locale: string]: string | undefined };
 
 interface Base {
@@ -110,16 +110,59 @@ export interface Recipe extends Base {
   expand?: { terms?: Term[]; author?: User; ingredients?: Ingredient[] };
 }
 
+/** One item of notes.embeds; the server builds `src` (the iframe URL) from the pasted `url`. */
+export interface Embed {
+  url: string;
+  provider: "youtube" | "vimeo" | "instagram" | "tiktok" | "facebook" | "spotify" | "soundcloud" | "x";
+  src: string;
+}
+
+/** A standalone article (memory, poem, story), optionally about one recipe. Same workflow as recipes. */
 export interface Note extends Base {
   recipe: string;
   author: string;
-  kind: NoteKind;
+  kind: NoteKind | "";
   title: string;
+  slug: string;
+  summary: string;
   body: string; // markdown
-  media: string[];
-  video_url: string;
+  cover: string;
+  embeds: Embed[] | null;
+  terms: string[];
+  tags: string[] | null;
+  status: RecipeStatus;
+  review_note: string;
+  published_at: string;
   sort: number;
   created: string;
+  updated: string;
+  expand?: { author?: User; recipe?: Recipe; terms?: Term[] };
+}
+
+/** A photo, audio, video or PDF of a note, with its own title, description and tags. */
+export interface Media extends Base {
+  note: string;
+  file: string;
+  title: string;
+  description: string;
+  tags: string[] | null;
+  sort: number;
+  created: string;
+  updated: string;
+}
+
+/** GET /api/sobremesa/stats: public totals per target, plus whether the caller gave a heart. */
+export interface Stats {
+  impressions: number;
+  views: number;
+  likes: number;
+  liked: boolean;
+}
+
+/** GET /api/sobremesa/stats/daily, per target (author, editors and admins only). */
+export interface DailyStats {
+  total: Omit<Stats, "liked">;
+  days: (Omit<Stats, "liked"> & { day: string })[];
 }
 
 export interface Import extends Base {

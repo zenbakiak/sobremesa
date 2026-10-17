@@ -104,6 +104,12 @@ func (r res) titles() []string {
 // do sends a request as `as` ("" = anonymous). body: nil, a map (JSON) or *multipart form.
 func (e *env) do(as, method, url string, body any) res {
 	e.t.Helper()
+	return e.doWith(as, nil, method, url, body)
+}
+
+// doWith is do with extra request headers (X-Visitor, User-Agent…).
+func (e *env) doWith(as string, headers map[string]string, method, url string, body any) res {
+	e.t.Helper()
 	var rd io.Reader
 	ctype := ""
 	switch b := body.(type) {
@@ -117,6 +123,9 @@ func (e *env) do(as, method, url string, body any) res {
 	req := httptest.NewRequest(method, url, rd)
 	if ctype != "" {
 		req.Header.Set("Content-Type", ctype)
+	}
+	for k, v := range headers {
+		req.Header.Set(k, v)
 	}
 	if tok := e.tok[as]; tok != "" {
 		req.Header.Set("Authorization", tok)
@@ -189,6 +198,20 @@ func (e *env) recipe(author string, fields map[string]any) *core.Record {
 		e.t.Fatal(err)
 	}
 	return r
+}
+
+// note creates a note directly (no API rules), as `author`, with the given fields.
+func (e *env) note(author string, fields map[string]any) *core.Record {
+	e.t.Helper()
+	col, _ := e.app.FindCollectionByNameOrId("notes")
+	n := core.NewRecord(col)
+	n.Set("author", e.users[author].Id)
+	n.Set("status", "draft")
+	n.Load(fields)
+	if err := e.app.Save(n); err != nil {
+		e.t.Fatal(err)
+	}
+	return n
 }
 
 func (e *env) reload(r *core.Record) *core.Record {

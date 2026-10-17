@@ -61,10 +61,16 @@ func TestSearchFilters(t *testing.T) {
 		want  []string
 	}{
 		{url.Values{"terms": {"dish_type:soup"}}, []string{"Caldo de pollo"}},
-		{url.Values{"terms": {"dish_type:soup,cuisine:mexican"}}, []string{"Caldo de pollo"}}, // AND across values
+		{url.Values{"terms": {"dish_type:soup,cuisine:mexican"}}, []string{"Caldo de pollo"}}, // AND across taxonomies
 		{url.Values{"terms": {"dish_type:soup,cuisine:italian"}}, []string{}},
 		{url.Values{"terms": {"dish_type:dessert,season:navidad_mx"}}, []string{"Glorias de Linares"}},
 		{url.Values{"terms": {"season:no_existe"}}, []string{}},
+		// OR inside a taxonomy, AND between taxonomies
+		{url.Values{"terms": {"dish_type:soup,dish_type:dessert"}}, []string{"Glorias de Linares", "Caldo de pollo"}},
+		{url.Values{"terms": {"dish_type:soup,dish_type:dessert,season:navidad_mx"}}, []string{"Glorias de Linares"}},
+		{url.Values{"terms": {"dish_type:soup,dish_type:dessert,cuisine:mexican"}}, []string{"Caldo de pollo"}},
+		{url.Values{"terms": {"dish_type:soup,dish_type:no_existe"}}, []string{"Caldo de pollo"}}, // unknown values are dropped
+		{url.Values{"terms": {"dish_type:soup,season:no_existe"}}, []string{}},                    // …but a taxonomy with none known matches nothing
 		{url.Values{"ingredients": {"pollo"}}, []string{"Caldo de pollo"}},
 		{url.Values{"ingredients": {"pollo,papa"}}, []string{"Caldo de pollo"}},
 		{url.Values{"ingredients": {"pollo,espinaca"}}, []string{}}, // all ingredients required
