@@ -27,9 +27,20 @@ cp .env.example .env
 make setup && make dev-server     # en otra terminal: make dev-worker y make dev-web
 ```
 
-Guías: [desarrollo](docs/desarrollo.md) · [despliegue](docs/despliegue.md) · [arquitectura](docs/arquitectura.md) · [API](docs/api.md).
+Guías: [presentación (para no técnicos)](docs/presentacion.md) · [desarrollo](docs/desarrollo.md) · [despliegue](docs/despliegue.md) · [arquitectura](docs/arquitectura.md) · [API](docs/api.md).
+
+## Autor
+
+**JC Mercado**: arquitectura y desarrollo de la base de código.
+
+- GitHub: [@zenbakiak](https://github.com/zenbakiak)
+- X/Twitter: [@zenbakiak](https://x.com/zenbakiak)
+- LinkedIn: [jcmalpizar](https://www.linkedin.com/in/jcmalpizar)
+- Correo: [zenbakiak@icloud.com](mailto:zenbakiak@icloud.com)
 
 ## Licencia
+
+Copyright (C) 2026 JC Mercado.
 
 Código bajo [AGPL-3.0](LICENSE). Puedes usarlo, estudiarlo, modificarlo y distribuirlo. Si ofreces una versión
 modificada como servicio en red, debes publicar su código.

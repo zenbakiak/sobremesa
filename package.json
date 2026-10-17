@@ -2,6 +2,7 @@
   "name": "sobremesa",
   "private": true,
   "license": "AGPL-3.0-only",
+  "author": "JC Mercado <zenbakiak@icloud.com> (https://github.com/zenbakiak)",
   "packageManager": "pnpm@10.15.0",
   "engines": {
     "node": ">=24"
