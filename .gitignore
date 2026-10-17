@@ -30,3 +30,7 @@ models/
 *.log
 .idea/
 .vscode/
+
+# Editor swap files
+*.swp
+*.swo
