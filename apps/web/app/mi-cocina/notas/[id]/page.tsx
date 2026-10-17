@@ -7,7 +7,7 @@ import { fileUrl, pb } from "@/lib/pb";
 import { noteFromForm, splitList } from "@/lib/forms";
 import { useLive } from "@/lib/live";
 import { mediaTarget, mediaType, noteTarget } from "@/lib/stats";
-import { taxonomies, type TaxonomyWithTerms } from "@/lib/catalog";
+import { taxonomies, withOptions, type TaxonomyWithTerms } from "@/lib/catalog";
 import { label, t } from "@/lib/i18n";
 import RequireUser from "@/components/RequireUser";
 import { DailyStatsTable } from "@/components/Stats";
@@ -143,7 +143,7 @@ function NoteEditor({ id, user }: { id: string; user: User }) {
         <label>{t("noteEditor.embeds")}
           <textarea name="embeds" rows={4} defaultValue={(n.embeds ?? []).map((e) => e.url).join("\n")} placeholder="https://www.youtube.com/watch?v=…" />
         </label>
-        {taxs.filter(NOTE_TAXONOMIES).map((tx) => (
+        {withOptions(taxs).filter(NOTE_TAXONOMIES).map((tx) => (
           <fieldset key={tx.id}>
             <legend>{label(tx.name)}</legend>
             <div className="chips">

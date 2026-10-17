@@ -29,12 +29,12 @@ func TestTrackCountsOncePerVisitorPerDay(t *testing.T) {
 	}
 
 	track(visitorHdr("ana"), "view", target)
-	track(visitorHdr("ana"), "view", target)      // same visitor, same day
-	track(visitorHdr("beto"), "view", target)     // another visitor
+	track(visitorHdr("ana"), "view", target)  // same visitor, same day
+	track(visitorHdr("beto"), "view", target) // another visitor
 	e.must(e.doWith("author2", nil, "POST", "/api/sobremesa/track", map[string]any{"event": "view", "targets": []string{target}}), 204)
 	track(map[string]string{"User-Agent": "Googlebot/2.1"}, "view", target) // bots don't count
-	track(visitorHdr("ana"), "view", "recipes/"+draft.Id)                  // unpublished: ignored
-	track(visitorHdr("ana"), "impression", target, target, "recipes/nope") // duplicates and unknown ignored
+	track(visitorHdr("ana"), "view", "recipes/"+draft.Id)                   // unpublished: ignored
+	track(visitorHdr("ana"), "impression", target, target, "recipes/nope")  // duplicates and unknown ignored
 
 	got := e.counts(target)
 	if got["views"] != 3.0 || got["impressions"] != 1.0 || got["likes"] != 0.0 {
