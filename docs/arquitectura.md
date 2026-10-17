@@ -442,10 +442,14 @@ sequenceDiagram
   aristas "pertenece a" salen de `recipes.terms`/`ingredients`, y las de "contenido similar" del mismo índice
   vectorial (3 vecinos por receta, umbral `GRAPH_MIN_SIMILARITY`, más estricto que el de búsqueda).
 - **Filtros sin texto** (`?terms=…` o `?ingredients=…` sin `q`) ordenan por fecha de publicación.
+- **`terms`**: O dentro de una clasificación, Y entre clasificaciones (`(sopa || guiso) && cuaresma`).
+  **`ingredients`**: todos deben estar en la receta.
 
 ```bash
 # "Sopas vegetarianas de Cuaresma"
 curl 'https://api.sobremesa.mx/api/sobremesa/search?terms=dish_type:soup,diet:vegetarian,season:cuaresma_mx'
+# "Sopas o postres de Navidad"
+curl 'https://api.sobremesa.mx/api/sobremesa/search?terms=dish_type:soup,dish_type:dessert,season:navidad_mx'
 # "¿Qué preparo con pollo, papa y espinaca?"
 curl 'https://api.sobremesa.mx/api/sobremesa/search?ingredients=pollo,papa,espinaca'
 # Semántica: encuentra "Glorias de Linares" aunque no diga "postre"

@@ -16,7 +16,7 @@ func TestWhoCanCreateNotes(t *testing.T) {
 	}
 	e.must(e.do("", "POST", notesURL, body("author", "")), 400)
 	e.must(e.do("reader", "POST", notesURL, body("reader", "")), 400)
-	e.must(e.do("author", "POST", notesURL, body("author2", "")), 400)       // impersonation
+	e.must(e.do("author", "POST", notesURL, body("author2", "")), 400)        // impersonation
 	e.must(e.do("author2", "POST", notesURL, body("author2", draft.Id)), 400) // someone else's draft recipe
 
 	r := e.must(e.do("author", "POST", notesURL, body("author", "")), 200) // standalone

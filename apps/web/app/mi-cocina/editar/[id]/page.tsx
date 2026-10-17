@@ -7,7 +7,7 @@ import { NUTRIENTS, type Ingredient, type Note, type Recipe, type RecipeStatus, 
 import { fileUrl, pb } from "@/lib/pb";
 import { editedNutrition, fromLines, toLines } from "@/lib/forms";
 import { useLive } from "@/lib/live";
-import { taxonomies, type TaxonomyWithTerms } from "@/lib/catalog";
+import { taxonomies, withOptions, type TaxonomyWithTerms } from "@/lib/catalog";
 import { label, t } from "@/lib/i18n";
 import RequireUser from "@/components/RequireUser";
 import { NutritionStatus, nutrientUnit } from "@/components/NutritionTable";
@@ -124,7 +124,7 @@ function Editor({ id, user }: { id: string; user: User }) {
         <label>{t("editor.ingredients")}<textarea name="ingredients" rows={10} defaultValue={fromLines(r.ingredient_lines)} /></label>
         <label>{t("editor.instructions")}<textarea name="instructions" rows={10} defaultValue={r.instructions} /></label>
         <label>{t("editor.story")}<textarea name="story" defaultValue={r.story} /></label>
-        {taxs.filter(RECIPE_TAXONOMIES).map((tx) => (
+        {withOptions(taxs).filter(RECIPE_TAXONOMIES).map((tx) => (
           <fieldset key={tx.id}>
             <legend>{label(tx.name)}</legend>
             <div className="chips">

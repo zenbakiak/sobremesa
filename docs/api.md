@@ -31,7 +31,7 @@ Búsqueda híbrida sobre las recetas **publicadas**. No requiere sesión.
 | Parámetro | Ejemplo | Significado |
 |---|---|---|
 | `q` | `cabrito al pastor` | Texto libre: FTS5 sin acentos + similitud semántica, fusionados con RRF |
-| `terms` | `dish_type:soup,season:cuaresma_mx` | `taxonomía:valor`, separados por coma. **Todos** deben cumplirse |
+| `terms` | `dish_type:soup,dish_type:stew,season:cuaresma_mx` | `taxonomía:valor`, separados por coma. Dentro de una misma clasificación basta **uno** (O); entre clasificaciones deben cumplirse **todas** (Y). Los valores que no existen se ignoran; si ninguno de una clasificación existe, no hay resultados |
 | `ingredients` | `pollo,papa,espinaca` | Claves de ingredientes canónicos. **Todos** deben estar en la receta |
 | `difficulty` | `easy` | `easy` · `intermediate` · `advanced` |
 | `page`, `perPage` | `2`, `24` | Paginación (`perPage` ≤ 60) |
