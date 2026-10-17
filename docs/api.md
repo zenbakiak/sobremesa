@@ -70,6 +70,21 @@ receta ↔ receta por similitud de contenido (las 3 más cercanas con similitud 
 
 Los ingredientes llevan el prefijo `ing:` en su id para no chocar con los de `terms`.
 
+### Impresiones, vistas y corazones
+
+Un *target* es `recipes/<id>`, `recipes/<id>/<archivo de la galería>`, `notes/<id>` o `media/<id>`. Solo cuenta el
+contenido publicado. Sin sesión, el navegador manda un id aleatorio propio en `X-Visitor` (16–64 caracteres
+`[A-Za-z0-9_-]`); el servidor solo guarda su hash. Los bots (por User-Agent) no cuentan.
+
+| Ruta | Quién | Qué hace |
+|---|---|---|
+| `POST /api/sobremesa/track` `{"event": "impression" \| "view", "targets": [...]}` | cualquiera | Hasta 100 targets. Una vez por persona, evento, target y día. `204` |
+| `POST /api/sobremesa/like` `{"target", "liked": true \| false}` | sesión o `X-Visitor` | Pone o quita el corazón (idempotente). `{"likes": 3, "liked": true}` |
+| `GET /api/sobremesa/stats?targets=a,b` | cualquiera | Totales públicos: `{"a": {"impressions", "views", "likes", "liked"}}`. `liked` es de quien pregunta |
+| `GET /api/sobremesa/stats/daily?targets=a,b&days=30` | autor del contenido, `editor`, `admin` | `{"a": {"total": {…}, "days": [{"day": "2026-10-16", "impressions", "views", "likes"}]}}`. `404` si algún target no es tuyo |
+
+`likes` por día es neto (corazones dados menos retirados ese día).
+
 ### `GET /api/sobremesa/health`
 
 `{"status":"ok"}`, para monitoreo.
@@ -82,7 +97,9 @@ Los ingredientes llevan el prefijo `ing:` en su id para no chocar con los de `te
 | `taxonomies`, `terms` | ✅ | `admin` | La taxonomía editable |
 | `ingredients` | ✅ | `editor`, `admin` | Catálogo canónico con `aliases` |
 | `recipes` | solo `published` | autor; `editor`/`admin` | El estado se valida con la máquina de estados del servidor |
-| `notes` | si la receta está publicada | autor de la receta | Multimedia: `media` (imágenes y audio), `video_url` |
+| `notes` | solo `published` | autor; `editor`/`admin` | Receta opcional (propia o publicada), `embeds`, mismo flujo editorial que las recetas |
+| `media` | si la nota está publicada | autor de la nota; `editor`/`admin` editan | Un archivo (foto, audio, video, PDF; 200 MB) con `title`, `description`, `tags` |
+| `stats`, `stats_daily`, `likes` | ❌ | ❌ | Internas; se leen con `/api/sobremesa/stats` |
 | `imports` | solo el dueño | crear (dueño) | El archivo es **protegido** (se descarga con token) |
 | `recipe_index` | ❌ | ❌ (solo superusuario o worker) | Interno: texto indexado y vector |
 
@@ -101,8 +118,13 @@ const r = await pb.collection("recipes").create({
 // Enviar a revisión (author: draft → in_review). Publicar solo lo puede hacer un editor.
 await pb.collection("recipes").update(r.id, { status: "in_review" });
 
-// Agregar un audio de la abuela
-await pb.collection("notes").create({ recipe: r.id, author: userId, kind: "audio", title: "Así lo hacía mi abuela", media: [audioFile] });
+// Una nota sobre la receta, con un video y un audio de la abuela
+const n = await pb.collection("notes").create({
+  recipe: r.id, author: userId, kind: "memory", title: "Así lo hacía mi abuela",
+  embeds: ["https://www.youtube.com/watch?v=dQw4w9WgXcQ"], // el servidor guarda {url, provider, src}
+});
+await pb.collection("media").create({ note: n.id, file: audioFile, title: "La abuela Chela", description: "Linares, 1987" });
+await pb.collection("notes").update(n.id, { status: "in_review" }); // un editor la publica
 
 // Importar un documento
 await pb.collection("imports").create({ user: userId, file: pdfFile }); // el worker lo procesa
