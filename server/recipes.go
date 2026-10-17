@@ -84,13 +84,14 @@ func slugify(s string) string {
 	return strings.TrimSuffix(b.String(), "-")
 }
 
-func uniqueSlug(app core.App, base, selfId string) string {
+// uniqueSlug: base, or base-2, base-3… if another record of the collection has it.
+func uniqueSlug(app core.App, collection, base, fallback, selfId string) string {
 	if base == "" {
-		base = "receta"
+		base = fallback
 	}
 	slug := base
 	for i := 2; ; i++ {
-		r, err := app.FindFirstRecordByData("recipes", "slug", slug)
+		r, err := app.FindFirstRecordByData(collection, "slug", slug)
 		if err != nil || r.Id == selfId {
 			return slug
 		}
@@ -141,7 +142,7 @@ func registerRecipeHooks(app core.App) {
 	derive := func(e *core.RecordEvent) error {
 		r := e.Record
 		if r.GetString("slug") == "" {
-			r.Set("slug", uniqueSlug(e.App, slugify(r.GetString("title")), r.Id))
+			r.Set("slug", uniqueSlug(e.App, "recipes", slugify(r.GetString("title")), "receta", r.Id))
 		}
 		var lines []IngredientLine
 		if err := r.UnmarshalJSONField("ingredient_lines", &lines); err == nil {

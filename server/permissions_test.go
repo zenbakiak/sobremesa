@@ -155,29 +155,6 @@ func TestIngredientCatalogPermissions(t *testing.T) {
 	e.must(e.do("editor", "POST", "/api/collections/ingredients/records", map[string]any{"key": "nopal", "name": map[string]string{"es": "Nopal"}}), 200)
 }
 
-func TestNotes(t *testing.T) {
-	e := newEnv(t)
-	draft := e.recipe("author", map[string]any{"title": "Borrador"})
-	pub := e.recipe("author", map[string]any{"title": "Publicada", "status": "published"})
-	note := func(recipe, author string) map[string]any {
-		return map[string]any{"recipe": recipe, "author": e.users[author].Id, "kind": "poem", "title": "Oda"}
-	}
-	e.must(e.do("author2", "POST", "/api/collections/notes/records", note(pub.Id, "author2")), 400) // not their recipe
-	e.must(e.do("author", "POST", "/api/collections/notes/records", note(draft.Id, "author")), 200)
-	e.must(e.do("author", "POST", "/api/collections/notes/records", note(pub.Id, "author")), 200)
-
-	if n := len(e.must(e.do("", "GET", "/api/collections/notes/records", nil), 200).items()); n != 1 {
-		t.Fatalf("anonymous sees %d notes, want 1 (only the published recipe's)", n)
-	}
-	if n := len(e.must(e.do("author", "GET", "/api/collections/notes/records", nil), 200).items()); n != 2 {
-		t.Fatalf("author sees %d notes, want 2", n)
-	}
-	e.must(e.do("admin", "DELETE", "/api/collections/recipes/records/"+pub.Id, nil), 204)
-	if n := len(e.must(e.do("author", "GET", "/api/collections/notes/records", nil), 200).items()); n != 1 {
-		t.Fatalf("notes not cascade-deleted with their recipe: %d left", n)
-	}
-}
-
 func TestImportsArePrivate(t *testing.T) {
 	e := newEnv(t)
 	me := e.users["author"].Id

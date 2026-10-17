@@ -66,10 +66,16 @@ func main() {
 func register(app core.App) {
 	registerRecipeHooks(app)
 	registerSearchHooks(app)
+	registerNoteHooks(app)
+	registerStats(app)
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.Router.GET("/api/sobremesa/search", searchHandler)
 		se.Router.GET("/api/sobremesa/graph", graphHandler)
+		se.Router.POST("/api/sobremesa/track", trackHandler)
+		se.Router.POST("/api/sobremesa/like", likeHandler)
+		se.Router.GET("/api/sobremesa/stats", statsHandler)
+		se.Router.GET("/api/sobremesa/stats/daily", dailyStatsHandler)
 		se.Router.GET("/api/sobremesa/health", func(e *core.RequestEvent) error {
 			return e.JSON(200, map[string]string{"status": "ok"})
 		})
