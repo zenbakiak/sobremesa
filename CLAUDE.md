@@ -42,5 +42,11 @@ Arquitectura completa en `docs/arquitectura.md`; decisiones en `docs/adr/`.
 
 ## Agentes
 
-`.claude/agents/`: `orquestador` (planea y reparte), `desarrollador` (implementa), `qa` (verifica).
-Flujo: orquestador → desarrollador → qa → (si falla) desarrollador → qa. El orquestador cierra.
+Punto de entrada: `/orquestar <pedido>` (`.claude/skills/orquestar`). Corre en el hilo principal porque los subagentes no pueden lanzar subagentes.
+Subagentes (`.claude/agents/`): `ingeniero-api` (server, worker, shared), `ingeniero-frontend` (apps/web), `qa` (verifica, no edita).
+Flujo por tarea: ingeniero → qa → (si RECHAZADO) ingeniero → qa, máximo 3 vueltas. El orquestador cierra con `make check`.
+
+Calidad: `.claude/rules/` (se cargan por capa) y hooks en `.claude/hooks/`, registrados en `.claude/settings.json`:
+- `guard.sh` (antes de editar): niega migraciones versionadas, `collections.json`/`seed_*.json`, `.env*` y `pb_data/`.
+- `lint.sh` (después de editar): `gofmt`, JSON válido, sintaxis borrable e imports `.ts` en worker/shared, LLM solo en `worker/src/llm.ts`.
+- `gate.sh` (al terminar un turno o un ingeniero): si hay cambios de código, `make test` + `pnpm typecheck` deben pasar.
