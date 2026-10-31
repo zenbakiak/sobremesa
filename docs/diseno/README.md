@@ -14,7 +14,7 @@ No cuentan `whoami`, `create_new_file` ni `add_code_connect_map`.
 
 | Mes | Lecturas usadas | Qué se leyó |
 |---|---|---|
-| 2026-10 | 16 | `get_metadata` ×4, 3 capturas; PRD-01: contexto de Tipografías, HomeLarge (disperso), NavBar (disperso), cabecera, cenefa, pie; PRD-02: hero, carrusel de recetas, origen del sazón |
+| 2026-10 | 17 | `get_metadata` ×4, 3 capturas; PRD-01: contexto de Tipografías, HomeLarge (disperso), NavBar (disperso), cabecera, cenefa, pie; PRD-02: hero, carrusel de recetas, origen del sazón; PRD-03: búsqueda (falló, nodo borrado) |
 
 ## Páginas del archivo
 
@@ -38,7 +38,7 @@ No cuentan `whoami`, `create_new_file` ni `add_code_connect_map`.
 | Pie | `337:5843` | `capturas/337-5843-footer.png` | `contexto/337-5843-footer.md` |
 | Home (cabecera) | `372:7` | — | pendiente |
 | Menú de cuenta | `357:3947` | `capturas/357-3947-menu-cuenta.png` | pendiente |
-| Búsqueda | `346:3792` | — | pendiente |
+| Búsqueda | `346:3792` (ya no existe en Figma) | `capturas/346-3792-busqueda.png` (exportada a mano) | `contexto/346-3792-busqueda.md` (solo estructura, del metadata guardado) |
 | Tipografías | `346:3267` | `capturas/346-3267-tipografias.png` | `contexto/346-3267-tipografias.md` |
 | Home v2–v5 | `222:82898`, `245:45012`, `245:68639`, `245:29412` | — | versiones anteriores; no leer |
 
