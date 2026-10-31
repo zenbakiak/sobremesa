@@ -1,6 +1,26 @@
+import { readFile } from "node:fs/promises";
+import type PocketBase from "pocketbase";
 import { adminPb, clean, seed } from "./seed";
 
-/** Creates a published recipe, a draft recipe and a published memory for the home page flows. */
+/** The id of a seeded term named "taxonomía:valor". */
+async function termId(pb: PocketBase, ref: string) {
+  const [taxonomy, key] = ref.split(":");
+  const term = await pb
+    .collection("terms")
+    .getFirstListItem(pb.filter("key = {:key} && taxonomy.key = {:taxonomy}", { key, taxonomy }));
+  return term.id;
+}
+
+async function ingredientId(pb: PocketBase, key: string) {
+  return (await pb.collection("ingredients").getFirstListItem(pb.filter("key = {:key}", { key }))).id;
+}
+
+const photo = async (name: string, type: string) =>
+  new File([await readFile(new URL(`../public/${name}`, import.meta.url))], name, { type });
+
+/** Creates the records of the home, recipe and search flows: published, draft and in-review recipes, a complete
+ *  recipe with a memory about it, a recipe of another region and a published memory. The newest published recipe
+ *  and memory are the home's. */
 export default async function globalSetup() {
   const pb = await adminPb();
   await clean(pb);
@@ -12,9 +32,70 @@ export default async function globalSetup() {
     throw new Error("e2e: no hay usuarios en PocketBase; corre `make setup` para crear la cuenta admin.");
 
   const now = new Date().toISOString();
-  await pb.collection("recipes").create({ ...seed.recipe, status: "published", author: author.id });
+  const { full } = seed;
+  const form = new FormData();
+  const fields = {
+    slug: full.slug,
+    title: full.title,
+    status: "published",
+    author: author.id,
+    summary: "Una receta de prueba con todos sus datos.",
+    story: "Mi **abuela** la hacía los viernes de Cuaresma.",
+    instructions: `1. ${full.step}\n2. Hornear 30 minutos.`,
+    source: "Doña Lupe, Linares, 1960",
+    prep_minutes: 20,
+    cook_minutes: 30,
+    servings: 4,
+    difficulty: "easy",
+    ingredient_lines: JSON.stringify([
+      {
+        group: "Masa",
+        quantity: 500,
+        unit: "g",
+        ingredient: await ingredientId(pb, "harina_de_trigo"),
+        text: full.ingredient,
+      },
+      {
+        group: "Masa",
+        quantity: 2,
+        unit: "pieza",
+        ingredient: await ingredientId(pb, "huevo"),
+        text: "2 huevos",
+      },
+      { group: "Relleno", quantity: 1, unit: "pizca", text: full.unknownIngredient },
+    ]),
+  };
+  for (const [k, v] of Object.entries(fields)) form.append(k, String(v));
+  for (const ref of full.terms) form.append("terms", await termId(pb, ref));
+  form.append("cover", await photo("inicio-hero.webp", "image/webp"));
+  form.append("gallery", await photo("talavera-mesa.png", "image/png"));
+  const recipe = await pb.collection("recipes").create(form);
+  await pb.collection("notes").create({
+    ...seed.fullMemory,
+    recipe: recipe.id,
+    kind: "memory",
+    status: "published",
+    published_at: now,
+    author: author.id,
+  });
+
+  const { otherRegion } = seed;
+  await pb.collection("recipes").create({
+    slug: otherRegion.slug,
+    title: otherRegion.title,
+    status: "published",
+    author: author.id,
+    terms: await Promise.all(otherRegion.terms.map((ref) => termId(pb, ref))),
+  });
+
   await pb.collection("recipes").create({ ...seed.draft, status: "draft", author: author.id });
-  await pb
-    .collection("notes")
-    .create({ ...seed.memory, kind: "memory", status: "published", published_at: now, author: author.id });
+  await pb.collection("recipes").create({ ...seed.review, status: "in_review", author: author.id });
+  await pb.collection("recipes").create({ ...seed.recipe, status: "published", author: author.id });
+  await pb.collection("notes").create({
+    ...seed.memory,
+    kind: "memory",
+    status: "published",
+    published_at: new Date().toISOString(),
+    author: author.id,
+  });
 }

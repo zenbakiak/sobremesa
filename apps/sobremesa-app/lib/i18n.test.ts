@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { label, t } from "./i18n";
+import { label, t, tn } from "./i18n";
 
 describe("t", () => {
   it("returns the Spanish text for a key", () => {
@@ -29,5 +29,13 @@ describe("label", () => {
   it("returns an empty string for a missing field", () => {
     expect(label(null)).toBe("");
     expect(label(undefined)).toBe("");
+  });
+});
+
+describe("tn", () => {
+  it("agrees with the number", () => {
+    expect(tn("recipes.selected", 1)).toBe("1 elegido");
+    expect(tn("recipes.selected", 2)).toBe("2 elegidos");
+    expect(tn("recipes.selected", 0)).toBe("0 elegidos");
   });
 });

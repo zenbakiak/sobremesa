@@ -1,9 +1,9 @@
+import { cache } from "react";
 import type PocketBase from "pocketbase";
-import type { Recipe, Term, User } from "@sobremesa/shared";
+import { ClientResponseError } from "pocketbase";
+import type { Recipe } from "@sobremesa/shared";
+import type { RecipeCardData } from "@/components/RecipeCard";
 import { serverPb } from "@/lib/pb";
-
-/** A recipe as the cards show it: author and classification terms expanded. */
-export type RecipeCardData = Recipe & { expand?: { author?: User; terms?: Term[] } };
 
 export const LATEST_RECIPES_LIMIT = 7;
 
@@ -26,6 +26,80 @@ export async function getLatestRecipes(pb: PocketBase = serverPb()): Promise<Rec
     return res.items;
   } catch (err) {
     console.error("home: could not list the latest recipes", err);
+    return [];
+  }
+}
+
+export const RECIPES_PER_PAGE = 24;
+
+/** PocketBase filter for published recipes with every term in `termIds`. Each term is its own `terms ~ id`, joined
+ *  with &&: `terms.id ?= a && terms.id ?= b` would test both on the same related term and never match (CLAUDE.md). */
+export function publishedWithTerms(termIds: string[]) {
+  return ['status = "published"', ...termIds.map((id) => `terms ~ ${JSON.stringify(id)}`)].join(" && ");
+}
+
+/** List options for one page of /recetas, newest first. */
+export function recipeListQuery({ page, termIds }: { page: number; termIds: string[] }) {
+  return {
+    page,
+    perPage: RECIPES_PER_PAGE,
+    options: { filter: publishedWithTerms(termIds), sort: "-published_at,-created", expand: "author,terms" },
+  };
+}
+
+export type RecipePage = { items: RecipeCardData[]; page: number; totalPages: number; totalItems: number };
+
+/** One page of published recipes. A PocketBase error yields an empty page (the list shows its empty state). */
+export async function getRecipeList(
+  params: { page: number; termIds: string[] },
+  pb: PocketBase = serverPb(),
+): Promise<RecipePage> {
+  const { page, perPage, options } = recipeListQuery(params);
+  try {
+    const res = await pb.collection("recipes").getList<RecipeCardData>(page, perPage, options);
+    return { items: res.items, page: res.page, totalPages: res.totalPages, totalItems: res.totalItems };
+  } catch (err) {
+    console.error("recipes: could not list recipes", err);
+    return { items: [], page, totalPages: 0, totalItems: 0 };
+  }
+}
+
+/** A recipe as its page shows it: the card's data, with each term's taxonomy expanded too (for links and JSON-LD). */
+export type RecipeDetail = RecipeCardData;
+
+/** A published recipe by slug, or null. Memoized per request: metadata and page share one fetch. A PocketBase error
+ *  other than "not found" is logged and also yields null (the visitor sees a 404 instead of a broken page). */
+export const getRecipe = cache(async (slug: string): Promise<RecipeDetail | null> => {
+  const pb = serverPb();
+  try {
+    return await pb
+      .collection("recipes")
+      .getFirstListItem<RecipeDetail>(pb.filter('slug = {:slug} && status = "published"', { slug }), {
+        expand: "author,terms,terms.taxonomy",
+      });
+  } catch (err) {
+    if (!(err instanceof ClientResponseError && err.status === 404))
+      console.error("recipes: could not load", slug, err);
+    return null;
+  }
+});
+
+/** Published versions of the same recipe: the one it is a variant of and the ones that are variants of it. */
+export async function getVariants(
+  r: Pick<Recipe, "id" | "variant_of">,
+  pb: PocketBase = serverPb(),
+): Promise<RecipeCardData[]> {
+  try {
+    return await pb.collection("recipes").getFullList<RecipeCardData>({
+      filter: pb.filter('status = "published" && (variant_of = {:id} || id = {:parent})', {
+        id: r.id,
+        parent: r.variant_of,
+      }),
+      sort: "-published_at",
+      expand: "author,terms",
+    });
+  } catch (err) {
+    console.error("recipes: could not list the variants of", r.id, err);
     return [];
   }
 }

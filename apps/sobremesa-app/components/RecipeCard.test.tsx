@@ -2,8 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Term } from "@sobremesa/shared";
 import es from "@/messages/es.json";
-import type { RecipeCardData } from "../queries";
-import { RecipeCard } from "./RecipeCard";
+import { RecipeCard, type RecipeCardData } from "./RecipeCard";
 
 const term = (id: string, name: string) => ({ id, name: { es: name } }) as Term;
 

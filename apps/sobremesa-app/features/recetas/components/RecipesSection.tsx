@@ -1,6 +1,6 @@
 import { SectionHeading } from "@/components/SectionHeading";
 import { t } from "@/lib/i18n";
-import type { RecipeCardData } from "../queries";
+import type { RecipeCardData } from "@/components/RecipeCard";
 import { RecipeCarousel } from "./RecipeCarousel";
 
 /** "Sabores que cuentan historias" (Figma 247:115816): heading and recipe coverflow, or an empty state. */

@@ -10,7 +10,26 @@ const rootEnv = fileURLToPath(new URL("../../../.env", import.meta.url));
 export const seed = {
   recipe: { slug: "e2e-receta-portada", title: "e2e Receta de portada" },
   draft: { slug: "e2e-receta-borrador", title: "e2e Receta en borrador" },
+  review: { slug: "e2e-receta-en-revision", title: "e2e Receta en revisión" },
   memory: { slug: "e2e-memoria-portada", title: "e2e Memoria de portada" },
+  // A recipe with everything its page shows, classified with two terms of the seeded taxonomy
+  // (server/migrations/seed_taxonomy.json), and a memory about it.
+  full: {
+    slug: "e2e-receta-completa",
+    title: "e2e Receta completa",
+    terms: ["region:sur_nl", "season:cuaresma_mx"],
+    termName: "Región Sur (Altiplano)",
+    ingredient: "500 g de harina de trigo",
+    unknownIngredient: "1 pizca de polvo de estrellas",
+    step: "Amasar la harina con los huevos.",
+  },
+  fullMemory: { slug: "e2e-memoria-de-receta", title: "e2e Memoria de la receta completa" },
+  // Same season as `full`, another region: tells apart OR within a taxonomy from AND between taxonomies (/buscar).
+  otherRegion: {
+    slug: "e2e-receta-otra-region",
+    title: "e2e Receta de otra región",
+    terms: ["region:norte_nl", "season:cuaresma_mx"],
+  },
 };
 
 export async function adminPb() {

@@ -30,10 +30,16 @@ export function useLive(subs: LiveSub[], onChange: (e: RecordSubscription) => vo
       timer = setTimeout(() => notify(e), delay); // one save can emit several events
     };
     const list: LiveSub[] = JSON.parse(key);
+    let client: ReturnType<typeof pb>;
+    try {
+      client = pb();
+    } catch {
+      return; // realtime is a nicety: without a client the page still works, it just doesn't refresh itself
+    }
     const unsubs = Promise.all(
       list.map(
         (s) =>
-          pb()
+          client
             .collection(s.collection)
             .subscribe(s.topic ?? "*", fire, s.filter ? { filter: s.filter } : undefined)
             .catch(() => async () => {}), // realtime is a nicety: the page still works without it

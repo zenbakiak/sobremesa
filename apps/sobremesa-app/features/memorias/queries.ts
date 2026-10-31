@@ -28,3 +28,20 @@ export async function getLatestMemories(pb: PocketBase = serverPb()): Promise<Me
     return [];
   }
 }
+
+/** Published notes about one recipe, in the order its authors set, for the recipe page. */
+export async function getRecipeMemories(
+  recipeId: string,
+  pb: PocketBase = serverPb(),
+): Promise<MemoryCardData[]> {
+  try {
+    return await pb.collection("notes").getFullList<MemoryCardData>({
+      filter: pb.filter('status = "published" && recipe = {:id}', { id: recipeId }),
+      sort: "sort,-published_at",
+      expand: "author,terms",
+    });
+  } catch (err) {
+    console.error("recipe page: could not list the memories of", recipeId, err);
+    return [];
+  }
+}

@@ -1,6 +1,7 @@
 import { Cenefa } from "@/components/layout/Cenefa";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SearchPanel } from "@/features/busqueda/components/SearchPanel";
 import { t } from "@/lib/i18n";
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -12,7 +13,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       >
         {t("layout.skip")}
       </a>
-      <SiteHeader />
+      <SiteHeader search={<SearchPanel />} />
       <Cenefa />
       <main id="contenido" tabIndex={-1} className="flex-1">
         {children}

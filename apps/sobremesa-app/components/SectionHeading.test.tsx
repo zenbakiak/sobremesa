@@ -14,4 +14,9 @@ describe("SectionHeading", () => {
     expect(screen.getByText("Subtítulo")).toHaveClass("font-medium");
     expect(screen.getByText("Subtítulo")).not.toHaveClass("font-normal");
   });
+
+  it("can be the page's h1", () => {
+    render(<SectionHeading as="h1" id="s" title="Recetas" subtitle="Subtítulo" />);
+    expect(screen.getByRole("heading", { level: 1, name: "Recetas" })).toHaveAttribute("id", "s");
+  });
 });

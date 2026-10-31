@@ -14,3 +14,10 @@ export function t(key: string, vars: Record<string, string | number> = {}) {
 export function label(text: I18nText | null | undefined) {
   return text?.[locale] ?? text?.es ?? "";
 }
+
+const plural = new Intl.PluralRules(locale);
+
+/** Text that agrees with `n`: `key.one` or `key.other` ("1 elegido", "3 elegidos"), with `{n}` filled in. */
+export function tn(key: string, n: number, vars: Record<string, string | number> = {}) {
+  return t(`${key}.${plural.select(n) === "one" ? "one" : "other"}`, { ...vars, n });
+}

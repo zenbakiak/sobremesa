@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { moveActive, slidePosition } from "../coverflow";
-import type { RecipeCardData } from "../queries";
-import { RecipeCard } from "./RecipeCard";
+import { RecipeCard, type RecipeCardData } from "@/components/RecipeCard";
 
 const VEILS = { 1: "light", 2: "dark" } as const;
 

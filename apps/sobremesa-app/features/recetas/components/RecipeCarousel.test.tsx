@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import es from "@/messages/es.json";
-import type { RecipeCardData } from "../queries";
+import type { RecipeCardData } from "@/components/RecipeCard";
 import { RecipeCarousel } from "./RecipeCarousel";
 
 const recipes = ["Caldo", "Cabrito", "Machacado"].map(

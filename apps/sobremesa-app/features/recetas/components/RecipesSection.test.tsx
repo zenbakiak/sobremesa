@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import es from "@/messages/es.json";
-import type { RecipeCardData } from "../queries";
+import type { RecipeCardData } from "@/components/RecipeCard";
 import { RecipesSection } from "./RecipesSection";
 
 describe("RecipesSection", () => {

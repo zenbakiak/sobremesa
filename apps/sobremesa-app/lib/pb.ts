@@ -1,4 +1,4 @@
-import PocketBase from "pocketbase";
+import PocketBase, { BaseAuthStore } from "pocketbase";
 
 export const PB_URL = process.env.NEXT_PUBLIC_PB_URL ?? "http://127.0.0.1:8090";
 
@@ -12,9 +12,17 @@ export function serverPb() {
 
 let browserPb: PocketBase | undefined;
 
-/** Browser singleton; the session lives in localStorage (PocketBase LocalAuthStore). */
+/** Browser singleton; the session lives in localStorage (PocketBase LocalAuthStore). Where the browser denies
+ *  localStorage (cookies blocked) building that store throws, so the session lives in memory instead: it is lost
+ *  on reload, but every page still works. */
 export function pb() {
-  browserPb ??= new PocketBase(PB_URL);
+  if (!browserPb) {
+    try {
+      browserPb = new PocketBase(PB_URL);
+    } catch {
+      browserPb = new PocketBase(PB_URL, new BaseAuthStore());
+    }
+  }
   return browserPb;
 }
 
