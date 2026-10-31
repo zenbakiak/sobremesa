@@ -1,0 +1,35 @@
+import Link from "next/link";
+import { SearchIcon } from "lucide-react";
+import { t } from "@/lib/i18n";
+import { WEB_URL } from "@/lib/site-config";
+import { RecetarioIcon } from "./RecetarioIcon";
+import { SiteMenu } from "./SiteMenu";
+
+// Figma 247:92274. On phones only the logo, search and menu remain; the rest lives in the menu.
+export function SiteHeader() {
+  return (
+    <header className="flex items-center justify-between bg-cabecera px-5 py-6 md:px-20 md:py-8">
+      <Link href="/" className="font-logo text-5xl leading-none md:text-logo">
+        {t("site.name")}
+      </Link>
+      <nav aria-label={t("nav.label")} className="flex items-center gap-5 md:gap-9">
+        <Link href="/memorias" className="hidden text-2xl font-medium italic hover:underline md:inline">
+          {t("nav.memories")}
+        </Link>
+        <Link
+          href="/nuestra-historia"
+          className="hidden text-2xl font-medium italic hover:underline md:inline"
+        >
+          {t("nav.about")}
+        </Link>
+        <Link href="/buscar" aria-label={t("nav.search")} className="rounded-sm">
+          <SearchIcon className="size-8" aria-hidden />
+        </Link>
+        <a href={`${WEB_URL}/mi-cocina`} aria-label={t("nav.write")} className="hidden rounded-sm md:inline">
+          <RecetarioIcon className="h-9.5 w-11.75" />
+        </a>
+        <SiteMenu />
+      </nav>
+    </header>
+  );
+}

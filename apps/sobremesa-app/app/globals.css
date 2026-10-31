@@ -1,0 +1,85 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* The only place with raw color values (ADR-0009). Palette from docs/diseno/README.md (Figma "Palette" 218:92 and
+   measured colors). Components use the semantic shadcn tokens below; the palette names are for decorative use. */
+@theme {
+  --color-crema: #fcf9e9;
+  --color-tinta: #2c2a29;
+  --color-cafe: #5f4e3a;
+  --color-calendula: #e6511b;
+  --color-cobalto: #1e4282;
+  --color-cielo: #6392d4;
+  --color-hueso: #ede8e2;
+  --color-cabecera: rgba(253, 251, 247, 0.47);
+}
+
+/* WCAG contrast (normal text needs 4.5:1; large text and UI parts 3:1):
+   foreground/background tinta on crema 13.51 · secondary crema on cobalto 9.21 · muted café on hueso 6.54 ·
+   café on crema 7.53 · ring cobalto on crema 9.21.
+   primary crema on caléndula 3.57 (tinta 3.78, white 3.78): passes AA only for large text (≥ 24 px, or ≥ 18.66 px
+   bold) and non-text UI. Caléndula is not a color for small text or small-text buttons. */
+:root {
+  --radius: 0.625rem;
+  --background: var(--color-crema);
+  --foreground: var(--color-tinta);
+  --card: var(--color-crema);
+  --card-foreground: var(--color-tinta);
+  --popover: var(--color-crema);
+  --popover-foreground: var(--color-tinta);
+  --primary: var(--color-calendula);
+  --primary-foreground: var(--color-crema);
+  --secondary: var(--color-cobalto);
+  --secondary-foreground: var(--color-crema);
+  --muted: var(--color-hueso);
+  --muted-foreground: var(--color-cafe);
+  --accent: var(--color-hueso);
+  --accent-foreground: var(--color-tinta);
+  --destructive: var(--color-calendula);
+  --border: color-mix(in oklab, var(--color-cafe) 25%, transparent);
+  --input: color-mix(in oklab, var(--color-cafe) 35%, transparent);
+  --ring: var(--color-cobalto);
+}
+
+@theme inline {
+  --font-logo: var(--font-reenie-beanie);
+  --font-serif: var(--font-playfair-display);
+  /* Logo "Sobremesa" in Reenie Beanie: 56 px in the header, 64 px in the footer (Figma 247:92274, 337:5843). */
+  --text-logo: 3.5rem;
+  --text-logo--line-height: 1;
+  --text-logo-lg: 4rem;
+  --text-logo-lg--line-height: 1;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-serif text-foreground;
+  }
+}
