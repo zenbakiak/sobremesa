@@ -1,9 +1,10 @@
 # The harness contract: agents and humans use these targets, nothing else.
-.PHONY: setup dev-server dev-worker dev-web test check build
+.PHONY: setup dev-server dev-worker dev-web dev-app test check build
 
 # Local accounts created by `make setup`:
 #   dashboard http://127.0.0.1:8090/_/  superuser  admin@sobremesa.local / sobremesa123
 #   web       http://127.0.0.1:3000/entrar  admin   admin@sobremesa.local / sobremesa123
+#   app       http://127.0.0.1:3001/entrar  (same users as web)
 #   worker    superuser from PB_SUPERUSER_EMAIL / PB_SUPERUSER_PASSWORD in .env
 -include .env
 
@@ -23,13 +24,20 @@ dev-worker:       ## embeddings + imports (reads ../.env)
 dev-web:          ## Next.js on :3000
 	pnpm dev:web
 
+dev-app:          ## new web (apps/sobremesa-app) on :3001
+	pnpm dev:app
+
 test:             ## all tests: Go (unit + API against a real in-memory server) and node:test
 	cd server && go vet ./... && go test -cover ./...
 	pnpm test
+	pnpm --filter @sobremesa/app --if-present test
 
-check: test       ## what CI runs: tests + typecheck + web build
+check: test       ## what CI runs: tests + typecheck + lint + builds of both webs
 	pnpm typecheck
+	pnpm --filter @sobremesa/app --if-present lint
+	pnpm --filter @sobremesa/app --if-present format:check
 	pnpm --filter @sobremesa/web build
+	pnpm --filter @sobremesa/app --if-present build
 
 build:
 	docker compose build

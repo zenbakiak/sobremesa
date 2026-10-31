@@ -1,0 +1,51 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { LiveRefresh } from "@/components/LiveRefresh";
+import { TrackView } from "@/components/TrackView";
+import { RecipeMemories } from "@/features/memorias/components/RecipeMemories";
+import { getRecipeMemories } from "@/features/memorias/queries";
+import { NutritionTable } from "@/features/recetas/components/NutritionTable";
+import { RecipeBody } from "@/features/recetas/components/RecipeBody";
+import { RecipeGallery } from "@/features/recetas/components/RecipeGallery";
+import { RecipeHeader } from "@/features/recetas/components/RecipeHeader";
+import { RecipeVariants } from "@/features/recetas/components/RecipeVariants";
+import { recipeLd, recipeMetadata, recipeNotFoundMetadata } from "@/features/recetas/meta";
+import { getRecipe, getVariants } from "@/features/recetas/queries";
+import { jsonLdScript } from "@/lib/seo";
+import { recipeTarget } from "@/lib/stats";
+
+type Props = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const recipe = await getRecipe((await params).slug);
+  return recipe ? recipeMetadata(recipe) : recipeNotFoundMetadata;
+}
+
+export default async function RecipePage({ params }: Props) {
+  await connection(); // published content changes: render per request, never at build time
+  const recipe = await getRecipe((await params).slug);
+  if (!recipe) notFound();
+  const [memories, variants] = await Promise.all([getRecipeMemories(recipe.id), getVariants(recipe)]);
+  return (
+    <article className="mx-auto flex max-w-6xl flex-col gap-14 px-5 pt-12 pb-20 md:px-15">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(recipeLd(recipe)) }}
+      />
+      <LiveRefresh
+        subs={[
+          { collection: "recipes", topic: recipe.id },
+          { collection: "notes", filter: `recipe = "${recipe.id}"` },
+        ]}
+      />
+      <TrackView target={recipeTarget(recipe)} />
+      <RecipeHeader recipe={recipe} />
+      <RecipeBody recipe={recipe} />
+      <NutritionTable facts={recipe.nutrition} manual={recipe.nutrition_manual} />
+      <RecipeGallery recipe={recipe} />
+      <RecipeMemories memories={memories} />
+      <RecipeVariants variants={variants} />
+    </article>
+  );
+}

@@ -1,0 +1,15 @@
+# Build context for the root-context images (worker, web, app). Keeps local installs, builds and data out.
+**/node_modules
+**/.next
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+server/pb_data
+models
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+.git

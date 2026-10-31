@@ -10,7 +10,7 @@ agent=$(jq -r '.agent_type // empty' <<<"$input")
 
 cd "$CLAUDE_PROJECT_DIR" || exit 0
 # Sin cambios de código sin commit, nada que verificar.
-git status --porcelain -- server worker packages apps/web | grep -qvE '\.md$' || exit 0
+git status --porcelain -- server worker packages apps/web apps/sobremesa-app | grep -qvE '\.md$' || exit 0
 
 out=$(make test 2>&1 && pnpm typecheck 2>&1) && exit 0
 printf 'make test / pnpm typecheck fallan. Corrígelo antes de terminar (o explica por qué no es tuyo):\n%s\n' \
