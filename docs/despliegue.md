@@ -12,7 +12,10 @@ docker compose exec server sobremesa admin upsert tu@correo.mx 'contraseña-larg
 docker compose restart worker
 ```
 
-- `server` → `:8090` (API y dashboard `/_/`), `web` → `:3000`. El `worker` no expone puertos al host.
+- `server` → `:8090` (API y dashboard `/_/`), `web` → `:3000`, `app` (nueva web, `apps/sobremesa-app`) → `:3002`.
+  El `worker` no expone puertos al host. `web` y `app` corren en paralelo contra la misma API para compararlas (ADR-0008);
+  `PUBLIC_APP_URL` es el dominio de la nueva y su enlace "Escribir receta" lleva a `PUBLIC_SITE_URL` (la web anterior).
+- Solo la nueva web: `docker compose up -d --build app` (no reconstruye ni reinicia los demás servicios).
 - Pon un proxy con TLS al frente. Ejemplo de `Caddyfile`:
 
 ```caddyfile
@@ -22,9 +25,13 @@ sobremesa.mx {
 api.sobremesa.mx {
     reverse_proxy 127.0.0.1:8090
 }
+nueva.sobremesa.mx {
+    reverse_proxy 127.0.0.1:3002
+}
 ```
 
-- `PUBLIC_PB_URL` se integra en el build de la web: si lo cambias, reconstruye (`docker compose up -d --build web`).
+- `PUBLIC_PB_URL` se integra en el build de las dos webs (en `app` también define el host permitido de imágenes): si lo cambias,
+  reconstruye (`docker compose up -d --build web app`).
 
 ## Opción B — Solo el binario (autohospedaje mínimo)
 
