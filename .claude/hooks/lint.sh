@@ -22,6 +22,17 @@ case $rel in
 esac
 
 case $rel in
+  apps/sobremesa-app/*.ts|apps/sobremesa-app/*.tsx)
+    # ponytail: solo si la app ya tiene dependencias instaladas; antes del scaffold no hay nada que correr.
+    bin=apps/sobremesa-app/node_modules/.bin
+    if [ -x "$bin/eslint" ]; then
+      "$bin/prettier" --write --log-level warn "$f" >/dev/null 2>&1
+      err=$(cd apps/sobremesa-app && ./node_modules/.bin/eslint --fix "${f#"$PWD/apps/sobremesa-app/"}" 2>&1) ||
+        flag "eslint encontró problemas que no pudo corregir solo" "$err"
+    fi ;;
+esac
+
+case $rel in
   worker/src/llm.ts|worker/src/llm.test.ts) ;;
   *.ts|*.tsx|*.go)
     hits=$(grep -nE 'api\.anthropic\.com|api\.openai\.com|generativelanguage\.googleapis|@anthropic-ai/|["'\'']openai["'\'']' "$f") &&

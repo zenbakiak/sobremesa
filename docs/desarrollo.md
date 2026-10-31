@@ -8,6 +8,7 @@ make setup                    # crea .env, instala dependencias y las cuentas lo
 make dev-server               # http://127.0.0.1:8090  (dashboard: /_/)
 make dev-worker               # descarga el modelo de embeddings la primera vez (~120 MB)
 make dev-web                  # http://127.0.0.1:3000
+make dev-app                  # http://127.0.0.1:3001  (nueva web, ver docs/guia-sobremesa-app.md)
 ```
 
 El worker lee el `.env` de la raíz. La web (`NEXT_PUBLIC_PB_URL`) y el worker (`PB_URL`) apuntan por defecto a
