@@ -4,7 +4,7 @@
 |---|---|---|
 | [00](00-sobremesa-app.md) | Visión, alcance, preguntas abiertas | aprobado |
 | [01](01-fundamentos.md) | Estructura, tokens, layout, calidad | terminado 2026-10-30 |
-| [02](02-inicio.md) | Inicio | pendiente |
+| [02](02-inicio.md) | Inicio | terminado 2026-10-30 |
 | [03](03-recetas-y-busqueda.md) | Recetas y búsqueda | pendiente |
 | [04](04-memorias.md) | Memorias | pendiente |
 | [05](05-paginas-institucionales.md) | Historia, nuestras recetas, blog, FAQ, contacto | bloqueado (preguntas de PRD-00) |

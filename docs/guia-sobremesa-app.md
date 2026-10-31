@@ -81,6 +81,13 @@ pnpm --filter @sobremesa/app e2e      # Playwright (con dev-server arriba)
 make check                            # lo que corre CI
 ```
 
+El e2e necesita `make dev-server` arriba (si no, falla al inicio con "PocketBase no responde") y arranca la app solo.
+Antes de correr, `e2e/global-setup.ts` siembra registros con prefijo `e2e-` (una receta publicada, una en borrador y una
+memoria) usando el superusuario de `PB_SUPERUSER_EMAIL` / `PB_SUPERUSER_PASSWORD` (del entorno o del `.env` de la raíz,
+que crea `make setup`); `e2e/global-teardown.ts` los borra al terminar, y una corrida interrumpida se limpia en la siguiente.
+
+La foto del inicio se genera desde `docs/diseno/assets/inicio/hero.png` con `node scripts/hero.ts` (dentro de la app).
+
 El reporte final de `qa` incluye qué verificó y las diferencias visuales con la captura de Figma. Para guardar:
 *"haz commit"* (mensajes en inglés, en imperativo).
 

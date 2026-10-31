@@ -3,8 +3,11 @@ import { defineConfig, devices } from "@playwright/test";
 const baseURL = "http://127.0.0.1:3001";
 
 // Flows that read data also need `make dev-server` running (ADR-0012); the app itself starts here.
+// globalSetup seeds "e2e-" records with the superuser of the repo's .env; globalTeardown deletes them.
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: "./e2e/global-setup.ts",
+  globalTeardown: "./e2e/global-teardown.ts",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   use: { baseURL, trace: "on-first-retry" },

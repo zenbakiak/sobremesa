@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+const pb = new URL(process.env.NEXT_PUBLIC_PB_URL ?? "http://127.0.0.1:8090");
+
 const config: NextConfig = {
   output: "standalone",
   transpilePackages: ["@sobremesa/shared"],
@@ -8,6 +10,20 @@ const config: NextConfig = {
   htmlLimitedBots: /.*/,
   // `make dev-app` and Playwright open the dev server at 127.0.0.1, which Next only allows when listed.
   allowedDevOrigins: ["127.0.0.1"],
+  images: {
+    // Covers come from PocketBase's file API (lib/pb.ts fileUrl). An object, not a URL: a URL pins the query
+    // string to empty and would reject thumbnails (?thumb=600x400).
+    remotePatterns: [
+      {
+        protocol: pb.protocol === "https:" ? "https" : "http",
+        hostname: pb.hostname,
+        port: pb.port,
+        pathname: `${pb.pathname.replace(/\/$/, "")}/api/files/**`,
+      },
+    ],
+    // The local PocketBase lives on 127.0.0.1, which the optimizer refuses by default (SSRF guard); only in dev.
+    dangerouslyAllowLocalIP: process.env.NODE_ENV === "development",
+  },
 };
 
 export default config;

@@ -1,0 +1,20 @@
+import { PhotoCard } from "@/components/PhotoCard";
+import { label } from "@/lib/i18n";
+import { fileUrl } from "@/lib/pb";
+import type { MemoryCardData } from "../queries";
+
+/** Memory card of "El origen del sazón" (Figma 247:115827): 571 × 375, sage band, 20 % veil. */
+export function MemoryCard({ memory }: { memory: MemoryCardData }) {
+  return (
+    <PhotoCard
+      href={`/memorias/${memory.slug}`}
+      title={memory.title}
+      author={memory.expand?.author?.name}
+      meta={(memory.expand?.terms ?? []).map((term) => label(term.name))}
+      image={memory.cover ? fileUrl(memory, memory.cover, "1200x800") : null}
+      sizes="(min-width: 48rem) 571px, 85vw"
+      veil="light"
+      className="rounded-2xl"
+    />
+  );
+}

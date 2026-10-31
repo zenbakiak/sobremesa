@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Reenie_Beanie } from "next/font/google";
+import { Playfair, Playfair_Display, Reenie_Beanie } from "next/font/google";
 import { t } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/site-config";
 import { siteOpenGraph, siteTwitter } from "@/lib/site-meta";
@@ -13,6 +13,13 @@ const playfairDisplay = Playfair_Display({
   subsets: ["latin"],
   variable: "--font-playfair-display",
 });
+// Hero, section titles and cards: the variable Playfair with its optical-size axis (set to 12 in globals.css).
+const playfair = Playfair({
+  style: ["normal", "italic"],
+  subsets: ["latin"],
+  axes: ["opsz"],
+  variable: "--font-playfair",
+});
 
 export const metadata: Metadata = {
   title: { default: `${t("site.name")} · ${t("site.tagline")}`, template: `%s · ${t("site.name")}` },
@@ -24,7 +31,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${reenieBeanie.variable} ${playfairDisplay.variable}`}>
+    <html lang="es" className={`${reenieBeanie.variable} ${playfairDisplay.variable} ${playfair.variable}`}>
       <body>
         <Providers>{children}</Providers>
       </body>
