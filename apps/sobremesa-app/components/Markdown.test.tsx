@@ -1,0 +1,55 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { Markdown } from "./Markdown";
+
+describe("Markdown", () => {
+  it("renders numbered steps as an ordered list", () => {
+    render(<Markdown>{"1. Hervir la leche.\n2. Agregar **nuez**."}</Markdown>);
+    const items = screen.getAllByRole("listitem");
+    expect(items.map((li) => li.textContent)).toEqual(["Hervir la leche.", "Agregar nuez."]);
+    expect(items[0].closest("ol")).not.toBeNull();
+  });
+
+  it("drops raw HTML tags together with what they enclose", () => {
+    const { container } = render(
+      <Markdown>
+        {"Hola <script>alert(1)</script> <b>negrita</b> mundo\n\n<style>p{}</style>\n\n<div>\nbloque\n</div>"}
+      </Markdown>,
+    );
+    // The only div is the component's own wrapper.
+    expect(container.firstElementChild?.querySelector("script, b, style, div")).toBeNull();
+    expect(container.textContent).not.toMatch(/alert|negrita|p\{\}|bloque/);
+    expect(container.textContent).toContain("Hola");
+    expect(container.textContent).toContain("mundo");
+  });
+
+  it("keeps the paragraphs after an unclosed block tag", () => {
+    const { container } = render(
+      <Markdown>
+        {
+          "Parrafo siguiente al no cerrado FIN4.\n\n<div>\n\nDentro de div FIN5.\n\nParrafo legitimo final FIN6."
+        }
+      </Markdown>,
+    );
+    expect(container.firstElementChild?.querySelector("div")).toBeNull();
+    for (const text of ["FIN4", "FIN5", "FIN6"]) expect(container.textContent).toContain(text);
+  });
+
+  it("keeps the text after a void or self-closing tag", () => {
+    const { container } = render(
+      <Markdown>{'Antes <img src=x onerror="alert(1)"> después<br/> fin'}</Markdown>,
+    );
+    expect(container.querySelector("img, br")).toBeNull();
+    expect(container.textContent).toMatch(/Antes\s+después\s+fin/);
+  });
+
+  it("shows a link with an unsafe URL as plain text", () => {
+    render(<Markdown>{"[clic](javascript:alert(1)) y [receta](https://sobremesa.mx/recetas/x)"}</Markdown>);
+    expect(screen.getByText(/clic/)).toBeInTheDocument();
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "receta" })).toHaveAttribute(
+      "href",
+      "https://sobremesa.mx/recetas/x",
+    );
+  });
+});

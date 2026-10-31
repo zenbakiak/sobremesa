@@ -34,3 +34,7 @@ models/
 # Editor swap files
 *.swp
 *.swo
+
+# Playwright
+test-results/
+playwright-report/
