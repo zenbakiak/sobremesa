@@ -66,5 +66,5 @@ printf '# Machacado con huevo\n\n## Ingredientes\n- 100 g de machacado\n- 4 huev
 
 ## Convenciones
 
-Ver `CLAUDE.md`. En resumen: permisos en el servidor, esquema por migraciones, taxonomía como datos,
+Ver `AGENTS.md`. En resumen: permisos en el servidor, esquema por migraciones, taxonomía como datos,
 textos de UI en `messages/es.json` y LLM solo en `worker/src/llm.ts`.

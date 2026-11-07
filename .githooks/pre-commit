@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Activado por `make setup` (git config core.hooksPath .githooks). Vale para personas y para cualquier agente.
+files=()
+while IFS= read -r f; do files+=("$f"); done < <(git diff --cached --name-only)
+[ ${#files[@]} -eq 0 ] || exec scripts/agentes/guard.sh "${files[@]}"

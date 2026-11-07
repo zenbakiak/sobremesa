@@ -1,10 +1,6 @@
----
-paths:
-  - "worker/**"
-  - "packages/**"
----
-
 # worker/ y packages/ (TypeScript ejecutado por Node, sin build)
+
+Además de `AGENTS.md` de la raíz (⚙ = lo revisa `make verificar`):
 
 - ⚙ Solo sintaxis borrable: sin `enum`, sin `namespace`, sin parameter properties en constructores.
 - ⚙ Imports relativos con extensión `.ts`.
