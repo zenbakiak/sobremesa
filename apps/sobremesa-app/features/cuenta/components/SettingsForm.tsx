@@ -5,24 +5,19 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
-import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import { t } from "@/lib/i18n";
 import { type Account, accountQuery, updateSettings } from "../queries";
-import { LOCALES, settingsSchema, type SettingsValues } from "../schemas";
+import { settingsSchema, type SettingsValues } from "../schemas";
 import { showServerErrors } from "../server-errors";
 import { FormMessage } from "./FormMessage";
 import { StaleNotice } from "./StaleNotice";
 import { useAccountLive } from "./useAccountLive";
 
-/** A stored locale outside the offered ones (or none yet) shows as Spanish. */
-const valuesOf = (a: Account): SettingsValues => ({
-  emailVisibility: a.emailVisibility,
-  locale: LOCALES.find((l) => l === a.locale) ?? "es",
-});
+const valuesOf = (a: Account): SettingsValues => ({ emailVisibility: a.emailVisibility });
 
-/** Email visibility and interface language. */
+/** Email visibility. Accounts stay in Spanish (the server sets `locale`), so the stored one is never sent. */
 export function SettingsForm({ account: initial }: { account: Account }) {
   const queryClient = useQueryClient();
   const [account, setAccount] = useState(initial);
@@ -78,26 +73,6 @@ export function SettingsForm({ account: initial }: { account: Account }) {
           </Field>
         )}
       />
-      <Field>
-        <FieldLabel htmlFor="locale" className="text-base">
-          {t("settings.locale")}
-        </FieldLabel>
-        <NativeSelect
-          id="locale"
-          aria-describedby="locale-hint"
-          aria-invalid={!!errors.locale}
-          className="h-11 text-base"
-          {...form.register("locale")}
-        >
-          {LOCALES.map((l) => (
-            <NativeSelectOption key={l} value={l}>
-              {t(`settings.locale.${l}`)}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-        <FieldDescription id="locale-hint">{t("settings.localeHint")}</FieldDescription>
-        {errors.locale && <FieldError>{errors.locale.message}</FieldError>}
-      </Field>
       <FormMessage error={errors.root?.message} success={saved && !isDirty ? t("form.saved") : undefined} />
       <Button
         type="submit"

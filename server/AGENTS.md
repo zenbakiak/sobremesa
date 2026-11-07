@@ -1,9 +1,6 @@
----
-paths:
-  - "server/**"
----
-
 # server/ (Go + PocketBase v0.40)
+
+Además de `AGENTS.md` de la raíz:
 
 - Hooks con `app.OnRecord...(...).BindFunc(func(e) error { ...; return e.Next() })`; nunca olvides `e.Next()`.
 - Errores al cliente con los helpers del evento (`e.BadRequestError`, `e.NotFoundError`, `e.InternalServerError`)

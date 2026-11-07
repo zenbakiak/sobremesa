@@ -42,7 +42,7 @@ Abre Claude Code en la raíz del repo y escribe:
 ```
 
 Qué hace el orquestador:
-1. Lee `CLAUDE.md`, el PRD y los ADR 0008–0012. Si el PRD tiene **preguntas abiertas**, te las hace antes de seguir.
+1. Lee `AGENTS.md`, el PRD y los ADR 0008–0012. Si el PRD tiene **preguntas abiertas**, te las hace antes de seguir.
 2. Revisa `docs/diseno/`. Si falta una pantalla del PRD, la lee de Figma **una vez** y la guarda (contexto + captura + presupuesto).
 3. Divide el PRD en tareas por capa con criterio de aceptación: `ingeniero-api` si hace falta esquema o rutas
    (p. ej. blog o contacto en PRD-05), `ingeniero-app` para la web.
@@ -98,7 +98,7 @@ El reporte final de `qa` incluye qué verificó y las diferencias visuales con l
 | Alcance y criterios de aceptación | `docs/prd/` |
 | Decisiones técnicas | `docs/adr/0008`–`0012` |
 | Copia del diseño y presupuesto de Figma | `docs/diseno/` |
-| Orquestador | `.claude/skills/orquestar/SKILL.md` |
-| Agentes | `.claude/agents/ingeniero-app.md`, `qa.md`, `ingeniero-api.md` |
-| Reglas de la capa | `.claude/rules/sobremesa-app.md` |
-| Hooks (Prettier/ESLint al guardar, pruebas al terminar) | `.claude/hooks/` |
+| Orquestador | `docs/agentes/orquestar.md` (en Claude Code, `/orquestar`; en Cursor, `/orquestar`; en otros agentes, "sigue `docs/agentes/orquestar.md` para …") |
+| Agentes | `docs/agentes/ingeniero-app.md`, `qa.md`, `ingeniero-api.md` |
+| Reglas de la capa | `apps/sobremesa-app/AGENTS.md` |
+| Revisión de cambios (guard, Prettier/ESLint, pruebas) | `make verificar` (`scripts/agentes/`); en Claude Code corre sola vía `.claude/hooks/` |

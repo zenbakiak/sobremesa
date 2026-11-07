@@ -83,9 +83,9 @@ describe("profileSchema", () => {
 });
 
 describe("settingsSchema", () => {
-  it("offers Spanish and English only", () => {
-    expect(settingsSchema.safeParse({ emailVisibility: true, locale: "en" }).success).toBe(true);
-    expect(settingsSchema.safeParse({ emailVisibility: false, locale: "fr" }).success).toBe(false);
+  it("keeps only the email visibility, so saving never sends a locale", () => {
+    expect(settingsSchema.parse({ emailVisibility: true, locale: "en" })).toEqual({ emailVisibility: true });
+    expect(settingsSchema.safeParse({ emailVisibility: "sí" }).success).toBe(false);
   });
 });
 

@@ -458,7 +458,7 @@ curl 'https://api.sobremesa.mx/api/sobremesa/search?q=postre+tradicional+con+lec
 
 > Lección de la implementación: en PocketBase, `terms.id ?= a && terms.id ?= b` evalúa **ambas condiciones
 > sobre el mismo registro relacionado**, así que nunca es verdadero para dos valores distintos. Para exigir todos,
-> se encadena `terms ~ a && terms ~ b`. Está cubierto en `search.go` y en `CLAUDE.md`.
+> se encadena `terms ~ a && terms ~ b`. Está cubierto en `search.go` y en `AGENTS.md`.
 
 ---
 
@@ -632,16 +632,15 @@ Ver `apps/mobile/README.md`.
 
 ## 16. Arnés de desarrollo y agentes
 
-El repositorio está preparado para trabajar con Claude Code (o humanos) con un contrato explícito:
+El repositorio está preparado para trabajar con cualquier agente (Codex, Cursor, Claude Code…) o con humanos con un contrato explícito:
 
 | Pieza | Para qué |
 |---|---|
-| `CLAUDE.md` | Mapa del repo, comandos y reglas no negociables (permisos en el servidor, migraciones, LLM mínimo, i18n) |
-| `Makefile` | El contrato: `make setup`, `make dev-*`, `make test`, `make check` (lo mismo que CI) |
-| `.claude/agents/orquestador.md` | Planea, divide por capa (esquema → servidor → shared → worker → web), delega y cierra solo con `make check` verde y QA aprobado |
-| `.claude/agents/desarrollador.md` | Implementa una tarea con su prueba; reporta con evidencia |
-| `.claude/agents/qa.md` | Verifica de forma independiente: pruebas, matriz de permisos con `curl`, búsqueda con y sin worker, build web y regresión de costo LLM |
-| `.claude/settings.json` | Permite sin confirmación los comandos de prueba seguros |
+| `AGENTS.md` (raíz y uno por capa) | Fuente única: mapa del repo, comandos y reglas no negociables (permisos en el servidor, migraciones, LLM mínimo, i18n) |
+| `Makefile` | El contrato: `make setup`, `make dev-*`, `make test`, `make verificar` (antes de terminar un turno), `make check` (lo mismo que CI) |
+| `docs/agentes/` | Roles: `orquestar.md` (planea por capa, delega y cierra con `make check` verde y QA aprobado), `ingeniero-*.md` (implementa con su prueba), `qa.md` (verifica de forma independiente) |
+| `scripts/agentes/` + `.githooks/pre-commit` | Hacen cumplir las reglas ⚙ (migraciones versionadas, `.env`, `pb_data/`, formato, LLM solo en el worker) para cualquier agente o persona |
+| `CLAUDE.md`, `.claude/`, `.cursor/` | Adaptadores por herramienta que apuntan a lo anterior (subagentes, skill `/orquestar`, hooks, permisos) |
 | `.github/workflows/ci.yml` | `make check` en cada push y PR |
 
 ```mermaid

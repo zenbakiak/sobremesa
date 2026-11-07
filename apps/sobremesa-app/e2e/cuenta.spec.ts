@@ -65,6 +65,8 @@ test.describe("cuenta", () => {
     await sheet.getByRole("link", { name: es["account.settings"] }).click();
     await expect(page).toHaveURL("/cuenta/configuracion");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(es["settings.title"]);
+    await expect(page.getByLabel(es["settings.emailVisibility"])).toBeVisible();
+    await expect(page.getByText("Idioma")).toHaveCount(0); // accounts stay in Spanish
   });
 
   test("/cuenta/perfil sin sesión manda a entrar y, tras entrar, regresa", async ({ page }) => {

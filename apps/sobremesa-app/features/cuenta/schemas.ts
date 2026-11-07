@@ -9,8 +9,6 @@ export const NAME_MAX = 255;
 export const BIO_MAX = 2000;
 /** PocketBase's default limit for a file field without maxSize. */
 export const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
-/** Interface languages offered for now (the `locale` field accepts any short code). */
-export const LOCALES = ["es", "en"] as const;
 
 const email = z.email(t("form.emailInvalid"));
 const newPassword = z.string().min(PASSWORD_MIN, t("form.passwordMin", { n: PASSWORD_MIN }));
@@ -42,7 +40,7 @@ export const profileSchema = z.object({
     .optional(),
 });
 
-export const settingsSchema = z.object({ emailVisibility: z.boolean(), locale: z.enum(LOCALES) });
+export const settingsSchema = z.object({ emailVisibility: z.boolean() });
 
 export const passwordSchema = z
   .object({ oldPassword: required, password: newPassword, passwordConfirm: z.string() })
