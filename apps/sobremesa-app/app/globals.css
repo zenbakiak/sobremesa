@@ -125,6 +125,9 @@
   /* The stage is as tall as the active card; the slides are positioned over it. */
   .coverflow-stage {
     position: relative;
+    /* Sideways drags are the carousel's (useCoverflowGestures); vertical ones still scroll the page. */
+    touch-action: pan-y;
+    user-select: none;
   }
   .coverflow-stage::before {
     content: "";
