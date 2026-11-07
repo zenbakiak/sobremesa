@@ -25,6 +25,13 @@
   --color-vino-patron: #7c3e36;
   --color-papel: #faf6f0;
 
+  /* Cenefa relief (not in Figma, asked by the user): a light edge along its bottom, a tight contact shadow and a soft
+     one, so the strip reads as raised a little over the content. */
+  --shadow-cenefa:
+    inset 0 -1px 0 color-mix(in oklab, var(--color-papel) 55%, transparent),
+    0 1px 1px color-mix(in oklab, var(--color-cafe) 35%, transparent),
+    0 3px 6px -1px color-mix(in oklab, var(--color-cafe) 30%, transparent);
+
   /* Content width = the 1440 px desktop frame of Figma; backgrounds and bands still bleed edge to edge. */
   --container-contenido: 90rem;
 
