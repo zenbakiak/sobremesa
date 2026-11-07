@@ -17,6 +17,24 @@ func TestSignupIsAlwaysAuthor(t *testing.T) {
 	}
 }
 
+func TestSignupDefaultsLocaleToSpanish(t *testing.T) {
+	e := newEnv(t)
+	for email, want := range map[string]string{"sin@test.mx": "es", "con@test.mx": "en"} {
+		body := map[string]any{"email": email, "password": "secreto123", "passwordConfirm": "secreto123", "name": "Nueva"}
+		if want == "en" {
+			body["locale"] = "en"
+		}
+		e.must(e.do("", "POST", "/api/collections/users/records", body), 200)
+		u, err := e.app.FindAuthRecordByEmail("users", email)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := u.GetString("locale"); got != want {
+			t.Fatalf("%s: locale = %q, want %q", email, got, want)
+		}
+	}
+}
+
 func TestOnlyAdminChangesRoles(t *testing.T) {
 	e := newEnv(t)
 	author := e.users["author"].Id

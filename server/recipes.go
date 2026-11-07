@@ -101,9 +101,13 @@ func uniqueSlug(app core.App, collection, base, fallback, selfId string) string 
 
 func registerRecipeHooks(app core.App) {
 	// Users: everyone who signs up is an author; only admins change roles.
+	// The site is Spanish-only, so new accounts default to "es".
 	app.OnRecordCreate("users").BindFunc(func(e *core.RecordEvent) error {
 		if e.Record.GetString("role") == "" {
 			e.Record.Set("role", "author")
+		}
+		if e.Record.GetString("locale") == "" {
+			e.Record.Set("locale", "es")
 		}
 		return e.Next()
 	})
