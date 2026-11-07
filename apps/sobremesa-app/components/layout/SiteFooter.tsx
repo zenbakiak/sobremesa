@@ -4,11 +4,11 @@ import { t } from "@/lib/i18n";
 import { footerColumns } from "@/lib/site-config";
 
 // Figma 337:5843. The table illustration (scripts/talavera-mesa.ts) fills the bottom; its empty top-left corner
-// sits under the text on wide screens.
+// sits under the text on wide screens, so it lets clicks through to the links it overlaps.
 export function SiteFooter() {
   return (
     <footer className="flex flex-col text-muted-foreground">
-      <div className="flex flex-col items-center gap-12 px-5 pt-16 lg:flex-row lg:items-start lg:gap-46.75 lg:pt-28 lg:pl-32">
+      <div className="mx-auto flex w-full max-w-contenido flex-col items-center gap-12 px-5 pt-16 lg:flex-row lg:items-start lg:gap-46.75 lg:pt-28 lg:pl-32">
         <div className="flex w-60.5 flex-col items-center gap-8 text-center">
           <Link href="/" className="font-logo text-logo-lg">
             {t("site.name")}
@@ -41,7 +41,7 @@ export function SiteFooter() {
         height={653}
         alt=""
         sizes="100vw"
-        className="mt-8 h-auto w-full lg:-mt-24"
+        className="pointer-events-none mt-8 h-auto w-full lg:-mt-24"
       />
     </footer>
   );

@@ -25,6 +25,9 @@
   --color-vino-patron: #7c3e36;
   --color-papel: #faf6f0;
 
+  /* Content width = the 1440 px desktop frame of Figma; backgrounds and bands still bleed edge to edge. */
+  --container-contenido: 90rem;
+
   /* Home (Figma 247:99755, 247:115816, 247:115827). */
   --text-logo-hero: 8rem;
   --text-logo-hero--line-height: 1;

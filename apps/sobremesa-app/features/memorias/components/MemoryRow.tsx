@@ -6,7 +6,10 @@ import { MemoryCard } from "./MemoryCard";
 /** "El origen del sazón" (Figma 247:115827): a horizontally scrolling row of memories that runs off the right edge. */
 export function MemoryRow({ memories }: { memories: MemoryCardData[] }) {
   return (
-    <section aria-labelledby="inicio-memorias" className="flex flex-col gap-6.25 pt-10 pb-20 pl-5 md:pl-15">
+    <section
+      aria-labelledby="inicio-memorias"
+      className="mx-auto flex w-full max-w-contenido flex-col gap-6.25 pt-10 pb-20 pl-5 md:pl-15"
+    >
       <SectionHeading
         id="inicio-memorias"
         title={t("home.memoriesTitle")}

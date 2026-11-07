@@ -42,7 +42,7 @@ export default async function RecipePage({ params }: Props) {
       />
       <TrackView target={recipeTarget(recipe)} />
       <RecipeHeader recipe={recipe} />
-      <div className="mx-auto flex max-w-360 flex-col gap-14 px-5 pt-12 pb-20 md:px-17.5">
+      <div className="mx-auto flex w-full max-w-contenido flex-col gap-14 px-5 pt-12 pb-20 md:px-17.5">
         <RecipeBody recipe={recipe} />
         <Heart target={recipeTarget(recipe)} />
         <NutritionTable facts={recipe.nutrition} manual={recipe.nutrition_manual} />

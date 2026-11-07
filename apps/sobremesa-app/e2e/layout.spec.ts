@@ -33,3 +33,20 @@ test("el enlace para saltar al contenido lleva a main", async ({ page }) => {
   await skip.press("Enter");
   await expect(page.locator("main")).toBeFocused();
 });
+
+test("a 1920 px el contenido se centra en 1440 px y los fondos llegan al borde", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  await page.goto("/recetas");
+  const box = async (locator: ReturnType<typeof page.locator>) => {
+    const b = await locator.boundingBox();
+    if (!b) throw new Error("sin caja");
+    return { left: Math.round(b.x), right: Math.round(b.x + b.width) };
+  };
+  const header = page.getByRole("banner");
+  expect(await box(header)).toEqual({ left: 0, right: 1920 });
+  expect(await box(page.locator("footer > img"))).toEqual({ left: 0, right: 1920 });
+  // The 1440 px band starts at 240: the header logo keeps its 80 px padding and the list its 60 px one.
+  expect((await box(header.getByRole("link", { name: es["site.name"] }))).left).toBe(320);
+  expect(await box(page.getByRole("heading", { level: 1 }))).toEqual({ left: 300, right: 1620 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1920);
+});
