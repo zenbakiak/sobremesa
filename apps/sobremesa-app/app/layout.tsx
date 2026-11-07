@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Playfair, Playfair_Display, Reenie_Beanie, Source_Serif_4 } from "next/font/google";
+import { Playfair, Playfair_Display, Poppins, Reenie_Beanie, Source_Serif_4 } from "next/font/google";
 import { t } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/site-config";
 import { siteOpenGraph, siteTwitter } from "@/lib/site-meta";
@@ -27,6 +27,9 @@ const sourceSerif = Source_Serif_4({
   variable: "--font-source-serif",
 });
 
+// Account menu (Figma 357:3947; token --font-cuenta in globals.css).
+const poppins = Poppins({ weight: ["400", "600"], subsets: ["latin"], variable: "--font-poppins" });
+
 export const metadata: Metadata = {
   title: { default: `${t("site.name")} · ${t("site.tagline")}`, template: `%s · ${t("site.name")}` },
   description: t("site.description"),
@@ -39,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="es"
-      className={`${reenieBeanie.variable} ${playfairDisplay.variable} ${playfair.variable} ${sourceSerif.variable}`}
+      className={`${reenieBeanie.variable} ${playfairDisplay.variable} ${playfair.variable} ${sourceSerif.variable} ${poppins.variable}`}
     >
       <body>
         <Providers>{children}</Providers>

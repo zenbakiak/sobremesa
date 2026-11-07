@@ -1,7 +1,7 @@
 import { SectionHeading } from "@/components/SectionHeading";
 import { t } from "@/lib/i18n";
 import type { MemoryCardData } from "../queries";
-import { MemoryCard } from "./MemoryCard";
+import { MemoryCard } from "@/components/MemoryCard";
 
 /** "El origen del sazón" (Figma 247:115827): a horizontally scrolling row of memories that runs off the right edge. */
 export function MemoryRow({ memories }: { memories: MemoryCardData[] }) {

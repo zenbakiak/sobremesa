@@ -15,6 +15,7 @@ No cuentan `whoami`, `create_new_file` ni `add_code_connect_map`.
 | Mes | Lecturas usadas | Qué se leyó |
 |---|---|---|
 | 2026-10 | 17 | `get_metadata` ×4, 3 capturas; PRD-01: contexto de Tipografías, HomeLarge (disperso), NavBar (disperso), cabecera, cenefa, pie; PRD-02: hero, carrusel de recetas, origen del sazón; PRD-03: búsqueda (falló, nodo borrado) |
+| 2026-11 | 3 | PRD-06: menú de cuenta, login escritorio y login móvil (los dos de login, vacíos) |
 
 ## Páginas del archivo
 
@@ -37,7 +38,8 @@ No cuentan `whoami`, `create_new_file` ni `add_code_connect_map`.
 | Cenefa | `247:92284` | `capturas/247-92284-cenefa.png` | `contexto/247-92284-cenefa.md` |
 | Pie | `337:5843` | `capturas/337-5843-footer.png` | `contexto/337-5843-footer.md` |
 | Home (cabecera) | `372:7` | — | pendiente |
-| Menú de cuenta | `357:3947` | `capturas/357-3947-menu-cuenta.png` | pendiente |
+| Menú de cuenta | `357:3947` | `capturas/357-3947-menu-cuenta.png` | `contexto/357-3947-menu-cuenta.md` |
+| Login | `306:23671`, `306:23673` | — | frames vacíos en Figma (2026-11-07); ver nota en `contexto/357-3947-menu-cuenta.md` |
 | Búsqueda | `346:3792` (ya no existe en Figma) | `capturas/346-3792-busqueda.png` (exportada a mano) | `contexto/346-3792-busqueda.md` (solo estructura, del metadata guardado) |
 | Detalle de receta | sin nodo (PDF `Recipe Show.pdf` exportado por diseño) | `capturas/recipe-show.png` | `contexto/recipe-show.md` (leído de la imagen; sin costo de lecturas) |
 | Tipografías | `346:3267` | `capturas/346-3267-tipografias.png` | `contexto/346-3267-tipografias.md` |
@@ -51,7 +53,7 @@ Enlace a un nodo: `https://www.figma.com/design/CA2dcYBkrDW7WEd1mvuwbQ/Sobremesa
   blanco hueso `#EDE8E2`. El fondo de las pantallas es crema claro (verificar el valor exacto al leer HomeLarge).
 - **Colores medidos**: fondo crema `#fcf9e9`, texto de cabecera `#2c2a29`, texto del pie café `#5f4e3a`,
   fondo de cabecera `rgba(253,251,247,0.47)`.
-- **Tipografía**: logotipo **Reenie Beanie**; navegación y pie **Playfair Display**; hero, títulos de sección y tarjetas **Playfair** (variable, opsz 12); menú de cuenta sans tipo Poppins (confirmar en PRD-06).
+- **Tipografía**: logotipo **Reenie Beanie**; navegación y pie **Playfair Display**; hero, títulos de sección y tarjetas **Playfair** (variable, opsz 12); menú de cuenta **Poppins** (confirmado en `357:3947`).
 - **Home**: cabecera (logo, Memorias, Nosotros, buscar, recetario, menú), cenefa de talavera, hero con foto
   ("Las recetas no se escriben, se heredan."), carrusel "Sabores que cuentan historias", fila "El origen del sazón",
   pie con "Sobre nosotros" (Nuestra historia, Nuestras recetas, Blog) y "Dudas y soporte" (Preguntas frecuentes, Contáctanos).

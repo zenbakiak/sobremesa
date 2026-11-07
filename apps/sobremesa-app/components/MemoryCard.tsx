@@ -1,7 +1,10 @@
-import { PhotoCard } from "@/components/PhotoCard";
+import type { Note, Term, User } from "@sobremesa/shared";
 import { label } from "@/lib/i18n";
 import { fileUrl } from "@/lib/pb";
-import type { MemoryCardData } from "../queries";
+import { PhotoCard } from "./PhotoCard";
+
+/** A memory (note) as the cards show it: author and classification terms expanded. */
+export type MemoryCardData = Note & { expand?: { author?: User; terms?: Term[] } };
 
 /** Memory card of "El origen del sazón" (Figma 247:115827): 571 × 375, sage band, 20 % veil. */
 export function MemoryCard({ memory }: { memory: MemoryCardData }) {
