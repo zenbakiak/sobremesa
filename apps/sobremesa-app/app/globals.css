@@ -74,6 +74,8 @@
   --font-titulo--font-variation-settings: "opsz" 12;
   /* Recipe hero and body. Identified by eye from the "Recipe Show" export (not confirmed by design): change it here. */
   --font-receta: var(--font-source-serif);
+  /* Account menu (Figma 357:3947). */
+  --font-cuenta: var(--font-poppins);
   /* Logo "Sobremesa" in Reenie Beanie: 56 px in the header, 64 px in the footer (Figma 247:92274, 337:5843). */
   --text-logo: 3.5rem;
   --text-logo--line-height: 1;

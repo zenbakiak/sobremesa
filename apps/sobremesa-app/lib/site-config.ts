@@ -17,8 +17,13 @@ export const menuLinks: NavLink[] = [
   { href: "/blog", label: "nav.blog" },
   { href: "/preguntas-frecuentes", label: "nav.faq" },
   { href: "/contacto", label: "nav.contact" },
-  { href: "/entrar", label: "nav.signIn" },
 ];
+
+/** Pages of the account menu (Figma 357:3947); "Mis eventos" and "Calendario" are out of scope (PRD-00). */
+export const accountLinks = {
+  profile: { href: "/cuenta/perfil", label: "account.profile" },
+  settings: { href: "/cuenta/configuracion", label: "account.settings" },
+} satisfies Record<string, NavLink>;
 
 export const footerColumns: { title: string; links: NavLink[] }[] = [
   {

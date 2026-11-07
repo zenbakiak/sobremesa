@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { t } from "@/lib/i18n";
 import { WEB_URL } from "@/lib/site-config";
+import { AccountMenu } from "./AccountMenu";
 import { RecetarioIcon } from "./RecetarioIcon";
 import { SiteMenu } from "./SiteMenu";
 
@@ -32,6 +33,7 @@ export function SiteHeader({ search }: { search: React.ReactNode }) {
           >
             <RecetarioIcon className="h-9.5 w-11.75" />
           </a>
+          <AccountMenu />
           <SiteMenu />
         </nav>
       </div>

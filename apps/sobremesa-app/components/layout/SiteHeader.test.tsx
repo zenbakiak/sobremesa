@@ -41,7 +41,6 @@ describe("SiteHeader", () => {
       [es["nav.blog"], "/blog"],
       [es["nav.faq"], "/preguntas-frecuentes"],
       [es["nav.contact"], "/contacto"],
-      [es["nav.signIn"], "/entrar"],
     ]);
   });
 });

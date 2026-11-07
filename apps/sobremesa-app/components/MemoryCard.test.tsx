@@ -2,8 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Term } from "@sobremesa/shared";
 import es from "@/messages/es.json";
-import type { MemoryCardData } from "../queries";
-import { MemoryCard } from "./MemoryCard";
+import { MemoryCard, type MemoryCardData } from "./MemoryCard";
 
 const memory = (over: Partial<MemoryCardData> = {}) =>
   ({
