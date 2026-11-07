@@ -3,7 +3,7 @@
 import type { IngredientLine, Nutrient, Recipe } from "@sobremesa/shared";
 import { t } from "@/lib/i18n";
 
-/** Minutes as people say them: "45 min", "1 h", "1 h 30 min". Empty for 0 or less. */
+/** Minutes as people say them: "45 min", "1 h", "1 h y 30 min". Empty for 0 or less. */
 export function formatMinutes(minutes: number): string {
   if (!minutes || minutes <= 0) return "";
   const h = Math.floor(minutes / 60);
@@ -12,23 +12,23 @@ export function formatMinutes(minutes: number): string {
   return m ? t("time.hoursMinutes", { h, m }) : t("time.hours", { h });
 }
 
-export type RecipeFact = { label: string; value: string };
+export type RecipeTime = { label: string; value: string };
 
-/** Times, servings/yield and difficulty that the recipe has, in reading order. */
-export function recipeFacts(
-  r: Pick<Recipe, "prep_minutes" | "cook_minutes" | "servings" | "yield" | "difficulty">,
-): RecipeFact[] {
-  const total = (r.prep_minutes || 0) + (r.cook_minutes || 0);
-  const facts: [string, string][] = [
-    ["recipe.prep", formatMinutes(r.prep_minutes)],
-    ["recipe.cook", formatMinutes(r.cook_minutes)],
-    // The total only says something new when both parts are known.
-    ["recipe.total", r.prep_minutes > 0 && r.cook_minutes > 0 ? formatMinutes(total) : ""],
-    ["recipe.servings", r.servings > 0 ? String(r.servings) : ""],
-    ["recipe.yield", r.yield],
-    ["recipe.difficulty", r.difficulty ? t(`difficulty.${r.difficulty}`) : ""],
+/** Preparation, cooking and their sum, only those the recipe has; no total when neither time is known. */
+export function recipeTimes(r: Pick<Recipe, "prep_minutes" | "cook_minutes">): RecipeTime[] {
+  const prep = Math.max(r.prep_minutes || 0, 0);
+  const cook = Math.max(r.cook_minutes || 0, 0);
+  const times: [string, string][] = [
+    ["recipe.prep", formatMinutes(prep)],
+    ["recipe.cook", formatMinutes(cook)],
+    ["recipe.total", formatMinutes(prep + cook)],
   ];
-  return facts.filter(([, value]) => value).map(([key, value]) => ({ label: t(key), value }));
+  return times.filter(([, value]) => value).map(([key, value]) => ({ label: t(key), value }));
+}
+
+/** "Dificultad Intermedia" for the hero chip; empty when the recipe has no difficulty. */
+export function difficultyChip(difficulty: Recipe["difficulty"]): string {
+  return difficulty ? t(`difficultyChip.${difficulty}`) : "";
 }
 
 export type IngredientGroup = { name: string; lines: IngredientLine[] };

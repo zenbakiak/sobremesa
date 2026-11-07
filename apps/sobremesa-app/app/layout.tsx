@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Playfair, Playfair_Display, Reenie_Beanie } from "next/font/google";
+import { Playfair, Playfair_Display, Reenie_Beanie, Source_Serif_4 } from "next/font/google";
 import { t } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/site-config";
 import { siteOpenGraph, siteTwitter } from "@/lib/site-meta";
@@ -20,6 +20,12 @@ const playfair = Playfair({
   axes: ["opsz"],
   variable: "--font-playfair",
 });
+// Recipe page hero and body (token --font-receta in globals.css).
+const sourceSerif = Source_Serif_4({
+  style: ["normal", "italic"],
+  subsets: ["latin"],
+  variable: "--font-source-serif",
+});
 
 export const metadata: Metadata = {
   title: { default: `${t("site.name")} · ${t("site.tagline")}`, template: `%s · ${t("site.name")}` },
@@ -31,7 +37,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${reenieBeanie.variable} ${playfairDisplay.variable} ${playfair.variable}`}>
+    <html
+      lang="es"
+      className={`${reenieBeanie.variable} ${playfairDisplay.variable} ${playfair.variable} ${sourceSerif.variable}`}
+    >
       <body>
         <Providers>{children}</Providers>
       </body>

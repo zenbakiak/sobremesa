@@ -32,7 +32,19 @@ describe("IngredientList", () => {
     );
     expect(screen.getByRole("heading", { level: 2, name: es["recipe.ingredients"] })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3, name: "Masa" })).toBeInTheDocument();
-    rerender(<IngredientList lines={null} />);
+    rerender(<IngredientList lines={null} servings={4} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("says how many people it serves and what it yields, only when the recipe has them", () => {
+    const lines = [{ text: "500 g de harina" }];
+    const { rerender } = render(<IngredientList lines={lines} servings={6} yield="12 gorditas" />);
+    expect(screen.getByText("6 personas")).toBeInTheDocument();
+    expect(screen.getByText("Rinde 12 gorditas")).toBeInTheDocument();
+    rerender(<IngredientList lines={lines} servings={1} />);
+    expect(screen.getByText("1 persona")).toBeInTheDocument();
+    expect(screen.queryByText(/Rinde/)).not.toBeInTheDocument();
+    rerender(<IngredientList lines={lines} />);
+    expect(screen.queryByText(/persona/)).not.toBeInTheDocument();
   });
 });

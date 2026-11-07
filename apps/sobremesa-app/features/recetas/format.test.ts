@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
 import type { Recipe } from "@sobremesa/shared";
-import { formatMinutes, formatNutrient, groupIngredients, lineNote, recipeFacts } from "./format";
+import {
+  difficultyChip,
+  formatMinutes,
+  formatNutrient,
+  groupIngredients,
+  lineNote,
+  recipeTimes,
+} from "./format";
 
 describe("formatMinutes", () => {
   it("writes minutes, hours or both", () => {
     expect(formatMinutes(45)).toBe("45 min");
     expect(formatMinutes(60)).toBe("1 h");
-    expect(formatMinutes(90)).toBe("1 h 30 min");
-    expect(formatMinutes(185)).toBe("3 h 5 min");
+    expect(formatMinutes(90)).toBe("1 h y 30 min");
+    expect(formatMinutes(185)).toBe("3 h y 5 min");
   });
 
   it("is empty without a time", () => {
@@ -16,35 +23,43 @@ describe("formatMinutes", () => {
   });
 });
 
-const facts = (over: Partial<Recipe>) =>
-  recipeFacts({ prep_minutes: 0, cook_minutes: 0, servings: 0, yield: "", difficulty: "", ...over });
+const times = (over: Partial<Recipe>) => recipeTimes({ prep_minutes: 0, cook_minutes: 0, ...over });
 
-describe("recipeFacts", () => {
-  it("lists the known times, servings, yield and difficulty", () => {
-    expect(
-      facts({
-        prep_minutes: 20,
-        cook_minutes: 70,
-        servings: 6,
-        yield: "12 gorditas",
-        difficulty: "intermediate",
-      }),
-    ).toEqual([
-      { label: "Preparación", value: "20 min" },
-      { label: "Cocción", value: "1 h 10 min" },
-      { label: "Tiempo total", value: "1 h 30 min" },
-      { label: "Porciones", value: "6" },
-      { label: "Rinde", value: "12 gorditas" },
-      { label: "Dificultad", value: "Intermedio" },
+describe("recipeTimes", () => {
+  it("adds preparation and cooking into the total", () => {
+    expect(times({ prep_minutes: 45, cook_minutes: 50 })).toEqual([
+      { label: "Preparación", value: "45 min" },
+      { label: "Cocción", value: "50 min" },
+      { label: "Tiempo total", value: "1 h y 35 min" },
     ]);
   });
 
-  it("leaves out what is missing, and the total when only one time is known", () => {
-    expect(facts({ cook_minutes: 30, difficulty: "easy" })).toEqual([
-      { label: "Cocción", value: "30 min" },
-      { label: "Dificultad", value: "Fácil" },
+  it("totals a single known time and leaves out the missing one", () => {
+    expect(times({ prep_minutes: 20 })).toEqual([
+      { label: "Preparación", value: "20 min" },
+      { label: "Tiempo total", value: "20 min" },
     ]);
-    expect(facts({})).toEqual([]);
+    expect(times({ cook_minutes: 90 })).toEqual([
+      { label: "Cocción", value: "1 h y 30 min" },
+      { label: "Tiempo total", value: "1 h y 30 min" },
+    ]);
+  });
+
+  it("shows nothing, not even a total, without times", () => {
+    expect(times({})).toEqual([]);
+    expect(times({ prep_minutes: -5 })).toEqual([]);
+  });
+});
+
+describe("difficultyChip", () => {
+  it("names each difficulty for the chip", () => {
+    expect(difficultyChip("easy")).toBe("Dificultad Fácil");
+    expect(difficultyChip("intermediate")).toBe("Dificultad Intermedia");
+    expect(difficultyChip("advanced")).toBe("Dificultad Avanzada");
+  });
+
+  it("is empty when the recipe has no difficulty", () => {
+    expect(difficultyChip("")).toBe("");
   });
 });
 
@@ -55,9 +70,10 @@ describe("groupIngredients", () => {
       { text: "Sal al gusto" },
       { group: "Relleno", text: "1 taza de nata" },
       { group: "Masa ", text: "2 huevos" },
+      { group: "  ", text: "Agua" },
     ];
     expect(groupIngredients(lines)).toEqual([
-      { name: "", lines: [{ text: "Sal al gusto" }] },
+      { name: "", lines: [{ text: "Sal al gusto" }, { group: "  ", text: "Agua" }] },
       {
         name: "Masa",
         lines: [

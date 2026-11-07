@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { Heart } from "@/components/Heart";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { TrackView } from "@/components/TrackView";
 import { RecipeMemories } from "@/features/memorias/components/RecipeMemories";
@@ -28,7 +29,7 @@ export default async function RecipePage({ params }: Props) {
   if (!recipe) notFound();
   const [memories, variants] = await Promise.all([getRecipeMemories(recipe.id), getVariants(recipe)]);
   return (
-    <article className="mx-auto flex max-w-6xl flex-col gap-14 px-5 pt-12 pb-20 md:px-15">
+    <article>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(recipeLd(recipe)) }}
@@ -41,11 +42,14 @@ export default async function RecipePage({ params }: Props) {
       />
       <TrackView target={recipeTarget(recipe)} />
       <RecipeHeader recipe={recipe} />
-      <RecipeBody recipe={recipe} />
-      <NutritionTable facts={recipe.nutrition} manual={recipe.nutrition_manual} />
-      <RecipeGallery recipe={recipe} />
-      <RecipeMemories memories={memories} />
-      <RecipeVariants variants={variants} />
+      <div className="mx-auto flex max-w-360 flex-col gap-14 px-5 pt-12 pb-20 md:px-17.5">
+        <RecipeBody recipe={recipe} />
+        <Heart target={recipeTarget(recipe)} />
+        <NutritionTable facts={recipe.nutrition} manual={recipe.nutrition_manual} />
+        <RecipeGallery recipe={recipe} />
+        <RecipeMemories memories={memories} />
+        <RecipeVariants variants={variants} />
+      </div>
     </article>
   );
 }
