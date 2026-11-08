@@ -72,6 +72,7 @@ func register(app core.App) {
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.Router.GET("/api/sobremesa/search", searchHandler)
 		se.Router.GET("/api/sobremesa/graph", graphHandler)
+		se.Router.GET("/api/sobremesa/recipes/{id}/related", relatedHandler)
 		se.Router.POST("/api/sobremesa/track", trackHandler)
 		se.Router.POST("/api/sobremesa/like", likeHandler)
 		se.Router.GET("/api/sobremesa/stats", statsHandler)

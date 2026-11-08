@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Recipe } from "@sobremesa/shared";
-import {
-  difficultyChip,
-  formatMinutes,
-  formatNutrient,
-  groupIngredients,
-  lineNote,
-  recipeTimes,
-} from "./format";
+import { formatMinutes, formatNutrient, groupIngredients, lineNote, recipeTimes } from "./format";
 
 describe("formatMinutes", () => {
   it("writes minutes, hours or both", () => {
@@ -28,38 +21,26 @@ const times = (over: Partial<Recipe>) => recipeTimes({ prep_minutes: 0, cook_min
 describe("recipeTimes", () => {
   it("adds preparation and cooking into the total", () => {
     expect(times({ prep_minutes: 45, cook_minutes: 50 })).toEqual([
-      { label: "Preparación", value: "45 min" },
-      { label: "Cocción", value: "50 min" },
-      { label: "Tiempo total", value: "1 h y 35 min" },
+      { key: "prep", label: "Preparación", value: "45 min" },
+      { key: "cook", label: "Cocción", value: "50 min" },
+      { key: "total", label: "Tiempo total", value: "1 h y 35 min" },
     ]);
   });
 
   it("totals a single known time and leaves out the missing one", () => {
     expect(times({ prep_minutes: 20 })).toEqual([
-      { label: "Preparación", value: "20 min" },
-      { label: "Tiempo total", value: "20 min" },
+      { key: "prep", label: "Preparación", value: "20 min" },
+      { key: "total", label: "Tiempo total", value: "20 min" },
     ]);
     expect(times({ cook_minutes: 90 })).toEqual([
-      { label: "Cocción", value: "1 h y 30 min" },
-      { label: "Tiempo total", value: "1 h y 30 min" },
+      { key: "cook", label: "Cocción", value: "1 h y 30 min" },
+      { key: "total", label: "Tiempo total", value: "1 h y 30 min" },
     ]);
   });
 
   it("shows nothing, not even a total, without times", () => {
     expect(times({})).toEqual([]);
     expect(times({ prep_minutes: -5 })).toEqual([]);
-  });
-});
-
-describe("difficultyChip", () => {
-  it("names each difficulty for the chip", () => {
-    expect(difficultyChip("easy")).toBe("Dificultad Fácil");
-    expect(difficultyChip("intermediate")).toBe("Dificultad Intermedia");
-    expect(difficultyChip("advanced")).toBe("Dificultad Avanzada");
-  });
-
-  it("is empty when the recipe has no difficulty", () => {
-    expect(difficultyChip("")).toBe("");
   });
 });
 

@@ -41,7 +41,9 @@ No cuentan `whoami`, `create_new_file` ni `add_code_connect_map`.
 | Menú de cuenta | `357:3947` | `capturas/357-3947-menu-cuenta.png` | `contexto/357-3947-menu-cuenta.md` |
 | Login | `306:23671`, `306:23673` | — | frames vacíos en Figma (2026-11-07); ver nota en `contexto/357-3947-menu-cuenta.md` |
 | Búsqueda | `346:3792` (ya no existe en Figma) | `capturas/346-3792-busqueda.png` (exportada a mano) | `contexto/346-3792-busqueda.md` (solo estructura, del metadata guardado) |
-| Detalle de receta | sin nodo (PDF `Recipe Show.pdf` exportado por diseño) | `capturas/recipe-show.png` | `contexto/recipe-show.md` (leído de la imagen; sin costo de lecturas) |
+| Detalle de receta (v1, reemplazado) | sin nodo (PDF `Recipe Show.pdf` exportado por diseño) | `capturas/recipe-show.png` | `contexto/recipe-show.md` (leído de la imagen; sin costo de lecturas) |
+| Detalle de receta v2 | sin nodo (PNG exportado por diseño) | `capturas/RecipeShowV2.png` | `contexto/recipe-show-v2.md` (leído de la imagen; sin costo de lecturas) |
+| Menú de cuenta con sesión | sin nodo (PNG exportado por diseño) | `capturas/HamburgerMenuSesión.png` | igual a `357:3947`: `contexto/357-3947-menu-cuenta.md` |
 | Tipografías | `346:3267` | `capturas/346-3267-tipografias.png` | `contexto/346-3267-tipografias.md` |
 | Home v2–v5 | `222:82898`, `245:45012`, `245:68639`, `245:29412` | — | versiones anteriores; no leer |
 
