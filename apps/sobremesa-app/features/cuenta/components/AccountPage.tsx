@@ -5,7 +5,8 @@ export function AccountPage({
   narrow = false,
   children,
 }: {
-  title: string;
+  /** Usually text; a client component when the heading follows the URL (the recipe stepper). */
+  title: React.ReactNode;
   intro?: string;
   narrow?: boolean;
   children: React.ReactNode;

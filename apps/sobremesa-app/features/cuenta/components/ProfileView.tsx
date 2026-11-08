@@ -4,10 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { t } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { accountQuery } from "../queries";
-import { MyPublished } from "./MyPublished";
 import { ProfileForm } from "./ProfileForm";
 
-/** /cuenta/perfil: the profile form over the person's published work. Rendered inside RequireSession. */
+/** /cuenta/perfil: the profile form (the person's recipes and memories live in /plataforma). Rendered inside
+ *  RequireSession. */
 export function ProfileView() {
   const session = useSession();
   const id = session?.id ?? "";
@@ -21,7 +21,6 @@ export function ProfileView() {
         </p>
       )}
       {account.data && <ProfileForm account={account.data} />}
-      <MyPublished authorId={session.id} />
     </>
   );
 }

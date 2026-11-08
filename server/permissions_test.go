@@ -105,9 +105,9 @@ func TestEditorialWorkflow(t *testing.T) {
 	e.must(e.do("author", "POST", "/api/collections/recipes/records",
 		map[string]any{"title": "Atajo", "author": me, "status": "published"}), 403)
 
-	id := e.must(e.do("author", "POST", "/api/collections/recipes/records",
-		map[string]any{"title": "Glorias", "author": me}), 200).str("id")
+	id := e.apiDraft("author", "Glorias")
 	url := "/api/collections/recipes/records/" + id
+	e.must(e.do("author", "PATCH", url, e.complete()), 200)
 
 	e.must(e.do("author", "PATCH", url, map[string]any{"status": "published"}), 403) // draft → published
 	e.must(e.do("author", "PATCH", url, map[string]any{"status": "in_review"}), 200)
@@ -119,9 +119,10 @@ func TestEditorialWorkflow(t *testing.T) {
 	if r.str("published_at") == "" {
 		t.Fatal("published_at not set")
 	}
-	e.must(e.do("author", "PATCH", url, map[string]any{"title": "Glorias de Linares"}), 200) // edit after publishing
-	e.must(e.do("author", "PATCH", url, map[string]any{"status": "draft"}), 403)             // published → draft
-	e.must(e.do("author", "PATCH", url, map[string]any{"status": "archived"}), 200)
+	e.must(e.do("author", "PATCH", url, map[string]any{"title": "Glorias de Linares"}), 403) // only drafts are edited
+	e.must(e.do("author", "PATCH", url, map[string]any{"status": "draft"}), 200)             // unpublish to edit
+	e.must(e.do("author", "PATCH", url, map[string]any{"title": "Glorias de Linares"}), 200)
+	e.must(e.do("author", "PATCH", url, map[string]any{"status": "archived"}), 200) // draft → archived
 	e.must(e.do("author", "PATCH", url, map[string]any{"status": "draft"}), 200)
 }
 

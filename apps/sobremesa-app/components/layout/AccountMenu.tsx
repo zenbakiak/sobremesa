@@ -20,5 +20,5 @@ export function AccountMenu() {
         <span className="sr-only">{t("nav.signIn")}</span>
       </Link>
     );
-  return <AccountSheet name={session.name} />;
+  return <AccountSheet name={session.name} role={session.role} />;
 }

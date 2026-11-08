@@ -26,7 +26,7 @@ test("filtrar por un término reduce la lista y queda en la URL", async ({ page 
   await filters.getByRole("checkbox", { name: seed.full.termName, exact: true }).check();
   await filters.getByRole("button", { name: es["recipes.apply"] }).click();
 
-  await expect(page).toHaveURL(/[?&]terms=region(:|%3A)sur_nl/);
+  await expect(page).toHaveURL(/[?&]terms=region(:|%3A)nuevo_leon/);
   await expect(card(page, seed.full.title)).toBeVisible();
   await expect(card(page, seed.recipe.title)).toHaveCount(0);
   await expect(page.getByRole("list", { name: es["recipes.active"] })).toContainText(seed.full.termName);

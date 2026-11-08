@@ -11,24 +11,28 @@ export const seed = {
   recipe: { slug: "e2e-receta-portada", title: "e2e Receta de portada" },
   draft: { slug: "e2e-receta-borrador", title: "e2e Receta en borrador" },
   review: { slug: "e2e-receta-en-revision", title: "e2e Receta en revisión" },
+  /** In review too, for the moderation flow (moderacion.spec.ts), which publishes it. */
+  moderation: { slug: "e2e-receta-para-moderar", title: "e2e Receta para moderar" },
   memory: { slug: "e2e-memoria-portada", title: "e2e Memoria de portada" },
   // A recipe with everything its page shows, classified with two terms of the seeded taxonomy
-  // (server/migrations/seed_taxonomy.json), and a memory about it.
+  // (server/migrations/seed_taxonomy.json and the states of 7_region_states.go), and a memory about it.
   full: {
     slug: "e2e-receta-completa",
     title: "e2e Receta completa",
-    terms: ["region:sur_nl", "season:cuaresma_mx"],
-    termName: "Región Sur (Altiplano)",
+    terms: ["region:nuevo_leon", "season:cuaresma_mx"],
+    termName: "Nuevo León",
     ingredient: "500 g de harina de trigo",
     unknownIngredient: "1 pizca de polvo de estrellas",
     step: "Amasar la harina con los huevos.",
   },
+  /** Fills the fields that ask for 100 to 1000 characters to send a recipe to review. */
+  longText: "Una historia de prueba para las pruebas de punta a punta. ".repeat(3),
   fullMemory: { slug: "e2e-memoria-de-receta", title: "e2e Memoria de la receta completa" },
   // Same season as `full`, another region: tells apart OR within a taxonomy from AND between taxonomies (/buscar).
   otherRegion: {
     slug: "e2e-receta-otra-region",
     title: "e2e Receta de otra región",
-    terms: ["region:norte_nl", "season:cuaresma_mx"],
+    terms: ["region:coahuila", "season:cuaresma_mx"],
   },
 };
 
@@ -56,10 +60,12 @@ export async function adminPb() {
   return pb;
 }
 
-/** Deletes every seeded record (slug starts with "e2e-"), including leftovers of an interrupted run. */
+/** Deletes every seeded record (slug starts with "e2e-"), including leftovers of an interrupted run. Recipes written
+ *  through the stepper have no slug while they are drafts: those go by their title ("e2e …"). */
 export async function clean(pb: PocketBase) {
   for (const name of ["notes", "recipes"]) {
-    const items = await pb.collection(name).getFullList({ filter: 'slug ~ "e2e-%"', fields: "id" });
+    const filter = name === "recipes" ? 'slug ~ "e2e-%" || title ~ "e2e %"' : 'slug ~ "e2e-%"';
+    const items = await pb.collection(name).getFullList({ filter, fields: "id" });
     await Promise.all(items.map((r) => pb.collection(name).delete(r.id)));
   }
 }

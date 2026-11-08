@@ -1,0 +1,113 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useFormContext, useWatch } from "react-hook-form";
+import { EyeIcon, HeadingIcon } from "lucide-react";
+import { Markdown } from "@/components/Markdown";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { t } from "@/lib/i18n";
+import { EditorField } from "./EditorField";
+
+/** The text fields of the recipe stepper and the memory form (`body`). */
+type TextField = "ingredients_text" | "instructions" | "summary" | "sharer_story" | "memory" | "body";
+
+/** `text` with a Markdown title ("#### ") at the start of the line where the cursor is (once). */
+export function withHeading(text: string, cursor: number) {
+  const start = text.lastIndexOf("\n", cursor - 1) + 1;
+  if (text.startsWith("#### ", start)) return { text, cursor };
+  return { text: `${text.slice(0, start)}#### ${text.slice(start)}`, cursor: cursor + 5 };
+}
+
+/**
+ * A textarea of the stepper or the memory form. With `preview`, it has a "Título" button (`####`, the only formatting PRD-07 asks
+ * for) and shows how the text will read; with `min`/`max`, a character count.
+ */
+export function MarkdownField({
+  name,
+  label,
+  hint,
+  preview,
+  min,
+  max,
+}: {
+  name: TextField;
+  label: string;
+  hint?: string;
+  preview?: (text: string) => string;
+  min?: number;
+  max?: number;
+}) {
+  const form = useFormContext<Record<TextField, string>>();
+  const value = useWatch({ control: form.control, name }) ?? "";
+  const error = form.formState.errors[name]?.message;
+  const [showPreview, setShowPreview] = useState(false);
+  const area = useRef<HTMLTextAreaElement | null>(null);
+  const { ref, ...field } = form.register(name);
+  const id = `recipe-${name}`;
+
+  const addHeading = () => {
+    const el = area.current;
+    const next = withHeading(value, el?.selectionStart ?? value.length);
+    form.setValue(name, next.text, { shouldDirty: true, shouldValidate: true });
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(next.cursor, next.cursor);
+    });
+  };
+
+  const length = [...value.trim()].length;
+  const count =
+    max === undefined
+      ? undefined
+      : min === undefined
+        ? t("recipeForm.count", { n: length, max })
+        : t("recipeForm.countRange", { n: length, min, max });
+
+  return (
+    <EditorField id={id} label={label} hint={hint} count={count} error={error}>
+      {(a11y) => (
+        <div className="flex flex-col gap-2">
+          {preview && (
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" onClick={addHeading} aria-controls={id}>
+                <HeadingIcon aria-hidden />
+                {t("recipeForm.heading")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                aria-pressed={showPreview}
+                onClick={() => setShowPreview((v) => !v)}
+              >
+                <EyeIcon aria-hidden />
+                {t("recipeForm.preview")}
+              </Button>
+            </div>
+          )}
+          <Textarea
+            {...field}
+            {...a11y}
+            ref={(el) => {
+              ref(el);
+              area.current = el;
+            }}
+            className="min-h-40 bg-background text-lg md:text-lg"
+          />
+          {preview && showPreview && (
+            <section
+              aria-label={t("recipeForm.previewOf", { label })}
+              className="rounded-md border bg-papel px-4 py-3"
+            >
+              {value.trim() ? (
+                <Markdown>{preview(value)}</Markdown>
+              ) : (
+                <p className="text-lg text-muted-foreground italic">{t("recipeForm.previewEmpty")}</p>
+              )}
+            </section>
+          )}
+        </div>
+      )}
+    </EditorField>
+  );
+}

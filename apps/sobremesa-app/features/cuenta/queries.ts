@@ -1,6 +1,4 @@
 import { queryOptions } from "@tanstack/react-query";
-import type { MemoryCardData } from "@/components/MemoryCard";
-import type { RecipeCardData } from "@/components/RecipeCard";
 import { pb } from "@/lib/pb";
 import type { Session } from "@/lib/session";
 import type { PasswordValues, ProfileValues, SettingsValues } from "./schemas";
@@ -12,38 +10,6 @@ export const accountQuery = (id: string) =>
   queryOptions({
     queryKey: ["users", id],
     queryFn: () => pb().collection("users").getOne<Account>(id, { requestKey: null }),
-  });
-
-const published = (authorId: string) =>
-  pb().filter('status = "published" && author = {:id}', { id: authorId });
-
-/** Recipes and memories the person has published, newest first, for their profile. */
-export const myRecipesQuery = (authorId: string) =>
-  queryOptions({
-    queryKey: ["recipes", "author", authorId],
-    queryFn: () =>
-      pb()
-        .collection("recipes")
-        .getFullList<RecipeCardData>({
-          filter: published(authorId),
-          sort: "-published_at",
-          expand: "author,terms",
-          requestKey: null,
-        }),
-  });
-
-export const myMemoriesQuery = (authorId: string) =>
-  queryOptions({
-    queryKey: ["notes", "author", authorId],
-    queryFn: () =>
-      pb()
-        .collection("notes")
-        .getFullList<MemoryCardData>({
-          filter: published(authorId),
-          sort: "-published_at",
-          expand: "author,terms",
-          requestKey: null,
-        }),
   });
 
 /** Saves the profile. The avatar goes only when a new file was picked (a FormData upload). Updating one's own record

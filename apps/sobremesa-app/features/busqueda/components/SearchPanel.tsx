@@ -9,7 +9,7 @@ import { t } from "@/lib/i18n";
 import { searchHref } from "../params";
 import { suggestionsQuery } from "../queries";
 import { addRecent, browserStore, matchRecent, readRecent, removeRecent } from "../recent";
-import { useDebounced } from "../use-debounced";
+import { useDebounced } from "@/lib/use-debounced";
 import { SearchOptions, type SearchOption } from "./SearchOptions";
 
 /** The header's magnifier and the panel it opens (Figma 346:3792): a combobox with recent searches and recipe

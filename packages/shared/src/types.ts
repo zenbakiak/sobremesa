@@ -107,6 +107,15 @@ export interface Recipe extends Base {
   published_at: string;
   nutrition: NutritionFacts | null;
   nutrition_manual: boolean;
+  // Author platform (PRD-07, migration 6_recipe_platform).
+  ingredients_text: string;
+  shared_by: string;
+  own_recipe: boolean;
+  sharer_story: string;
+  memory: string;
+  manuscript_photo: string;
+  family_photo: string;
+  wizard_step: number; // 0–3
   created: string;
   updated: string;
   expand?: { terms?: Term[]; author?: User; ingredients?: Ingredient[] };

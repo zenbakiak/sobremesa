@@ -3,9 +3,6 @@
 /** Public URL of this app, used for canonical links, robots and the sitemap. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://127.0.0.1:3001").replace(/\/$/, "");
 
-/** apps/web, which still hosts the recipe editor ("Mi cocina") until this app replaces it (ADR-0008). */
-export const WEB_URL = (process.env.NEXT_PUBLIC_WEB_URL ?? "http://127.0.0.1:3000").replace(/\/$/, "");
-
 /** A link whose `label` is a key of messages/es.json. */
 export type NavLink = { href: string; label: string };
 
@@ -19,8 +16,12 @@ export const menuLinks: NavLink[] = [
   { href: "/contacto", label: "nav.contact" },
 ];
 
-/** Pages of the account menu (Figma 357:3947); "Mis eventos" and "Calendario" are out of scope (PRD-00). */
+/** Pages of the account menu (Figma 357:3947 and PRD-07); "Mis eventos" and "Calendario" are out of scope (PRD-00).
+ *  `moderation` is only for editors and admins (lib/roles.ts). */
 export const accountLinks = {
+  recipes: { href: "/plataforma/recetas", label: "account.recipes" },
+  memories: { href: "/plataforma/memorias", label: "account.memories" },
+  moderation: { href: "/plataforma/moderacion", label: "account.moderation" },
   profile: { href: "/cuenta/perfil", label: "account.profile" },
   settings: { href: "/cuenta/configuracion", label: "account.settings" },
 } satisfies Record<string, NavLink>;

@@ -1,4 +1,5 @@
 import { pb } from "@/lib/pb";
+import type { Role } from "@sobremesa/shared";
 
 /** A JWT that PocketBase's auth store accepts as valid (it only reads `exp`); the signature is never checked here. */
 function fakeToken() {
@@ -7,7 +8,7 @@ function fakeToken() {
 }
 
 /** Signs the browser client in as a `users` record, without the network. */
-export function signInAs(record: { id: string; name: string; email?: string }) {
+export function signInAs(record: { id: string; name: string; email?: string; role?: Role }) {
   pb().authStore.save(fakeToken(), {
     collectionId: "_pb_users_auth_",
     collectionName: "users",

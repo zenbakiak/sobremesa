@@ -1,7 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { LogOutIcon, SettingsIcon, UserIcon } from "lucide-react";
+import {
+  BookOpenIcon,
+  LogOutIcon,
+  NotebookPenIcon,
+  SettingsIcon,
+  ShieldCheckIcon,
+  UserIcon,
+  type LucideIcon,
+} from "lucide-react";
+import type { Role } from "@sobremesa/shared";
 import {
   Sheet,
   SheetClose,
@@ -11,15 +20,28 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { t } from "@/lib/i18n";
+import { canModerate } from "@/lib/roles";
 import { useSignOut } from "@/lib/session";
-import { accountLinks } from "@/lib/site-config";
+import { accountLinks, type NavLink } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
 
 const option = "flex items-center gap-4 rounded-sm text-left text-2xl font-semibold [&_svg]:shrink-0";
 
-/** Account menu (Figma 357:3947): a side sheet, on phones and desktop alike, with the welcome, the name and the
- *  options between rules. */
-export function AccountSheet({ name, className }: { name: string; className?: string }) {
+function Option({ link, Icon }: { link: NavLink; Icon: LucideIcon }) {
+  return (
+    <SheetClose asChild>
+      <Link href={link.href} className={option}>
+        <Icon aria-hidden className="size-8" />
+        {t(link.label)}
+      </Link>
+    </SheetClose>
+  );
+}
+
+/** Account menu (Figma 357:3947, PRD-07): a side sheet, on phones and desktop alike, with the welcome, the name and
+ *  the options between rules: the person's recipes and memories (plus moderation for editors and admins), the
+ *  profile, then settings and signing out. */
+export function AccountSheet({ name, role, className }: { name: string; role: Role; className?: string }) {
   const signOut = useSignOut();
   return (
     <Sheet>
@@ -35,21 +57,16 @@ export function AccountSheet({ name, className }: { name: string; className?: st
           <p className="text-2xl font-semibold break-words">{name}</p>
         </div>
         <ul className="mx-4 flex flex-col border-b border-foreground/60 px-2 [&>li]:py-8">
+          <li className="flex flex-col gap-8 border-b border-foreground/60">
+            <Option link={accountLinks.recipes} Icon={BookOpenIcon} />
+            <Option link={accountLinks.memories} Icon={NotebookPenIcon} />
+            {canModerate(role) && <Option link={accountLinks.moderation} Icon={ShieldCheckIcon} />}
+          </li>
           <li className="border-b border-foreground/60">
-            <SheetClose asChild>
-              <Link href={accountLinks.profile.href} className={option}>
-                <UserIcon aria-hidden className="size-8" />
-                {t(accountLinks.profile.label)}
-              </Link>
-            </SheetClose>
+            <Option link={accountLinks.profile} Icon={UserIcon} />
           </li>
           <li className="flex flex-col gap-8">
-            <SheetClose asChild>
-              <Link href={accountLinks.settings.href} className={option}>
-                <SettingsIcon aria-hidden className="size-8" />
-                {t(accountLinks.settings.label)}
-              </Link>
-            </SheetClose>
+            <Option link={accountLinks.settings} Icon={SettingsIcon} />
             <SheetClose asChild>
               <button type="button" onClick={signOut} className={option}>
                 <LogOutIcon aria-hidden className="size-8" />
