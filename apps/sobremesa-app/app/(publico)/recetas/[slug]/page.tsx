@@ -11,8 +11,9 @@ import { RecipeBody } from "@/features/recetas/components/RecipeBody";
 import { RecipeGallery } from "@/features/recetas/components/RecipeGallery";
 import { RecipeHeader } from "@/features/recetas/components/RecipeHeader";
 import { RecipeVariants } from "@/features/recetas/components/RecipeVariants";
+import { RelatedRecipes } from "@/features/recetas/components/RelatedRecipes";
 import { recipeLd, recipeMetadata, recipeNotFoundMetadata } from "@/features/recetas/meta";
-import { getRecipe, getVariants } from "@/features/recetas/queries";
+import { getRecipe, getRelated, getVariants } from "@/features/recetas/queries";
 import { jsonLdScript } from "@/lib/seo";
 import { recipeTarget } from "@/lib/stats";
 
@@ -27,7 +28,11 @@ export default async function RecipePage({ params }: Props) {
   await connection(); // published content changes: render per request, never at build time
   const recipe = await getRecipe((await params).slug);
   if (!recipe) notFound();
-  const [memories, variants] = await Promise.all([getRecipeMemories(recipe.id), getVariants(recipe)]);
+  const [memories, variants, related] = await Promise.all([
+    getRecipeMemories(recipe.id),
+    getVariants(recipe),
+    getRelated(recipe.id),
+  ]);
   return (
     <article>
       <script
@@ -42,14 +47,17 @@ export default async function RecipePage({ params }: Props) {
       />
       <TrackView target={recipeTarget(recipe)} />
       <RecipeHeader recipe={recipe} />
-      <div className="mx-auto flex w-full max-w-contenido flex-col gap-14 px-5 pt-12 pb-20 md:px-17.5">
-        <RecipeBody recipe={recipe} />
-        <Heart target={recipeTarget(recipe)} />
-        <NutritionTable facts={recipe.nutrition} manual={recipe.nutrition_manual} />
-        <RecipeGallery recipe={recipe} />
-        <RecipeMemories memories={memories} />
-        <RecipeVariants variants={variants} />
+      <div className="receta-fondo">
+        <div className="mx-auto flex w-full max-w-contenido flex-col gap-14 px-5 pt-12 pb-20 md:px-7.5">
+          <RecipeBody recipe={recipe} />
+          <Heart target={recipeTarget(recipe)} />
+          <NutritionTable facts={recipe.nutrition} manual={recipe.nutrition_manual} />
+          <RecipeGallery recipe={recipe} />
+          <RecipeMemories memories={memories} />
+          <RecipeVariants variants={variants} />
+        </div>
       </div>
+      <RelatedRecipes recipes={related} />
     </article>
   );
 }

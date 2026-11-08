@@ -25,9 +25,13 @@ afterEach(() => {
 });
 
 describe("AccountMenu", () => {
-  it("offers «Entrar» to visitors", () => {
+  it("offers «Entrar» to visitors as an icon only: the text is for screen readers at every width", () => {
     renderMenu();
-    expect(screen.getByRole("link", { name: es["nav.signIn"] })).toHaveAttribute("href", "/entrar");
+    const link = screen.getByRole("link", { name: es["nav.signIn"] });
+    expect(link).toHaveAttribute("href", "/entrar");
+    const label = within(link).getByText(es["nav.signIn"]);
+    expect(label).toHaveClass("sr-only");
+    expect(label.className).not.toMatch(/not-sr-only/);
     expect(screen.queryByRole("button", { name: es["account.menu"] })).not.toBeInTheDocument();
   });
 
@@ -36,9 +40,7 @@ describe("AccountMenu", () => {
     renderMenu();
     expect(screen.queryByRole("link", { name: es["nav.signIn"] })).not.toBeInTheDocument();
 
-    // The phone sheet (the desktop dropdown has the same options; Radix menus need real pointer events).
-    const [, sheetTrigger] = screen.getAllByRole("button", { name: es["account.menu"] });
-    await userEvent.click(sheetTrigger!);
+    await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
     const menu = screen.getByRole("dialog", { name: es["account.menu"] });
     expect(within(menu).getByText(es["account.welcome"])).toBeInTheDocument();
     expect(within(menu).getByText("Dayla")).toBeInTheDocument();
@@ -54,28 +56,21 @@ describe("AccountMenu", () => {
     expect(within(menu).queryByText(/Mis eventos|Calendario/)).not.toBeInTheDocument();
   });
 
-  it("opens the same options in the desktop dropdown", async () => {
+  it("opens a side sheet at every width: one trigger, never a dropdown menu", async () => {
     signInAs({ id: "u1", name: "Dayla" });
     renderMenu();
-    const [dropdownTrigger] = screen.getAllByRole("button", { name: es["account.menu"] });
-    dropdownTrigger!.focus();
-    await userEvent.keyboard("{Enter}");
-    const menu = screen.getByRole("menu");
-    expect(within(menu).getByText(es["account.welcome"])).toBeInTheDocument();
-    expect(within(menu).getByText("Dayla")).toBeInTheDocument();
-    expect(
-      within(menu)
-        .getAllByRole("menuitem")
-        .map((i) => i.textContent),
-    ).toEqual([es["account.profile"], es["account.settings"], es["account.signOut"]]);
+    const trigger = screen.getByRole("button", { name: es["account.menu"] });
+    expect(trigger).not.toHaveClass("md:hidden");
+    await userEvent.click(trigger);
+    expect(screen.getByRole("dialog", { name: es["account.menu"] })).toBeInTheDocument();
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
   it("signs out: forgets the session, empties the cache, goes home and shows «Entrar» again", async () => {
     signInAs({ id: "u1", name: "Dayla" });
     const queryClient = renderMenu();
     queryClient.setQueryData(["users", "u1"], { bio: "privada" });
-    const [, sheetTrigger] = screen.getAllByRole("button", { name: es["account.menu"] });
-    await userEvent.click(sheetTrigger!);
+    await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
     await userEvent.click(screen.getByRole("button", { name: es["account.signOut"] }));
 
     expect(pb().authStore.isValid).toBe(false);

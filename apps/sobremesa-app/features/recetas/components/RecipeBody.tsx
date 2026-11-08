@@ -2,23 +2,31 @@ import { Markdown } from "@/components/Markdown";
 import { t } from "@/lib/i18n";
 import type { RecipeDetail } from "../queries";
 import { IngredientList } from "./IngredientList";
-import { RecipeTimes } from "./RecipeTimes";
+import { RecipeSteps } from "./RecipeSteps";
 
-/** Times and ingredients beside the steps on wide screens (stacked on phones, ingredients first), then the story. */
+/** Ingredients beside the steps on wide screens, split by a golden rule (stacked on phones, ingredients first),
+ *  then the story. */
 export function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
   return (
     <>
-      <div className="grid gap-14 font-receta text-cafe lg:grid-cols-[minmax(0,22.5rem)_minmax(0,1fr)] lg:gap-27">
-        <div className="flex flex-col gap-16">
-          <RecipeTimes recipe={recipe} />
-          <IngredientList lines={recipe.ingredient_lines} servings={recipe.servings} yield={recipe.yield} />
+      <div className="grid gap-14 font-receta text-cafe lg:grid-cols-[minmax(0,502fr)_minmax(0,817fr)] lg:gap-15">
+        <div className="border-receta-separador empty:border-0 lg:border-r">
+          <IngredientList
+            recipeId={recipe.id}
+            lines={recipe.ingredient_lines}
+            servings={recipe.servings}
+            yield={recipe.yield}
+          />
         </div>
         {recipe.instructions && (
-          <section aria-labelledby="receta-preparacion" className="flex flex-col gap-1">
-            <h2 id="receta-preparacion" className="text-xl font-semibold">
+          <section aria-labelledby="receta-preparacion" className="flex flex-col gap-8">
+            <h2
+              id="receta-preparacion"
+              className="border-b border-receta-linea pb-3 text-3xl font-semibold text-receta-acento italic md:text-4xl"
+            >
               {t("recipe.instructions")}
             </h2>
-            <Markdown className="md:text-justify md:leading-7.5">{recipe.instructions}</Markdown>
+            <RecipeSteps>{recipe.instructions}</RecipeSteps>
           </section>
         )}
       </div>

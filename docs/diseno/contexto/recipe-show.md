@@ -1,5 +1,7 @@
 # Detalle de receta ("Recipe Show")
 
+> **Reemplazado por `recipe-show-v2.md`** (2026-11-07). Se conserva como historial; implementa contra v2.
+
 Fuente: `Recipe Show.pdf`, exportado de Figma por diseño (no está en el archivo de Figma; sin nodo, no gasta lecturas).
 Captura: `../capturas/recipe-show.png` (1440 × 2597, escritorio). Imágenes incrustadas: `../assets/recipe-show/`
 (`img-002.jpg` es la foto de ejemplo del pozole; `img-000.jpg` es otra foto). No hay versión móvil.

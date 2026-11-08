@@ -12,23 +12,20 @@ export function formatMinutes(minutes: number): string {
   return m ? t("time.hoursMinutes", { h, m }) : t("time.hours", { h });
 }
 
-export type RecipeTime = { label: string; value: string };
+export type RecipeTime = { key: "prep" | "cook" | "total"; label: string; value: string };
 
 /** Preparation, cooking and their sum, only those the recipe has; no total when neither time is known. */
 export function recipeTimes(r: Pick<Recipe, "prep_minutes" | "cook_minutes">): RecipeTime[] {
   const prep = Math.max(r.prep_minutes || 0, 0);
   const cook = Math.max(r.cook_minutes || 0, 0);
-  const times: [string, string][] = [
-    ["recipe.prep", formatMinutes(prep)],
-    ["recipe.cook", formatMinutes(cook)],
-    ["recipe.total", formatMinutes(prep + cook)],
+  const times: [RecipeTime["key"], string][] = [
+    ["prep", formatMinutes(prep)],
+    ["cook", formatMinutes(cook)],
+    ["total", formatMinutes(prep + cook)],
   ];
-  return times.filter(([, value]) => value).map(([key, value]) => ({ label: t(key), value }));
-}
-
-/** "Dificultad Intermedia" for the hero chip; empty when the recipe has no difficulty. */
-export function difficultyChip(difficulty: Recipe["difficulty"]): string {
-  return difficulty ? t(`difficultyChip.${difficulty}`) : "";
+  return times
+    .filter(([, value]) => value)
+    .map(([key, value]) => ({ key, label: t(`recipe.${key}`), value }));
 }
 
 export type IngredientGroup = { name: string; lines: IngredientLine[] };

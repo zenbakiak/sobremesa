@@ -1,7 +1,7 @@
 import { cache } from "react";
 import type PocketBase from "pocketbase";
 import { ClientResponseError } from "pocketbase";
-import type { Recipe } from "@sobremesa/shared";
+import type { Recipe, Term } from "@sobremesa/shared";
 import type { RecipeCardData } from "@/components/RecipeCard";
 import { serverPb } from "@/lib/pb";
 
@@ -100,6 +100,49 @@ export async function getVariants(
     });
   } catch (err) {
     console.error("recipes: could not list the variants of", r.id, err);
+    return [];
+  }
+}
+
+/** A card of "Recetas relacionadas", as `GET /api/sobremesa/recipes/{id}/related` sends it (docs/api.md). `label` is
+ *  the recipe's dish type; its `color` ("#rrggbb" or "") paints the tag over the photo. */
+export type RelatedRecipe = Pick<Recipe, "id" | "collectionId" | "title" | "slug" | "cover"> & {
+  label: (Pick<Term, "key" | "name"> & { color: string }) | null;
+};
+
+export const RELATED_LIMIT = 3;
+
+const isText = (v: unknown): v is string => typeof v === "string";
+
+/** One item of the response, or null when it lacks what a card needs. A malformed label just drops the tag. */
+function toRelated(v: unknown): RelatedRecipe | null {
+  if (typeof v !== "object" || v === null) return null;
+  const r = v as Record<string, unknown>;
+  if (![r.id, r.collectionId, r.title, r.slug].every(isText) || !r.slug) return null;
+  const l = r.label as Record<string, unknown> | null | undefined;
+  const name = l && typeof l.name === "object" && l.name !== null ? (l.name as Term["name"]) : null;
+  return {
+    id: r.id as string,
+    collectionId: r.collectionId as string,
+    title: r.title as string,
+    slug: r.slug as string,
+    cover: isText(r.cover) ? r.cover : "",
+    label: l && isText(l.key) && name ? { key: l.key, name, color: isText(l.color) ? l.color : "" } : null,
+  };
+}
+
+/** Recipes like this one (content, region and occasion), at most RELATED_LIMIT. A server error or an unexpected
+ *  response yields none: the band is left out and the page still renders. */
+export async function getRelated(recipeId: string, pb: PocketBase = serverPb()): Promise<RelatedRecipe[]> {
+  try {
+    const body: unknown = await pb.send(`/api/sobremesa/recipes/${encodeURIComponent(recipeId)}/related`, {
+      query: { limit: RELATED_LIMIT },
+    });
+    const items = (body as { items?: unknown } | null)?.items;
+    if (!Array.isArray(items)) throw new Error("unexpected response (no items)");
+    return items.flatMap((item) => toRelated(item) ?? []).slice(0, RELATED_LIMIT);
+  } catch (err) {
+    console.error("recipes: could not list the recipes related to", recipeId, err);
     return [];
   }
 }

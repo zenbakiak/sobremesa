@@ -70,6 +70,25 @@ receta ↔ receta por similitud de contenido (las 3 más cercanas con similitud 
 
 Los ingredientes llevan el prefijo `ing:` en su id para no chocar con los de `terms`.
 
+### `GET /api/sobremesa/recipes/{id}/related`
+
+Recetas **publicadas** parecidas a `{id}` (la banda "Más recetas" de la receta). `{id}` debe estar publicada; si no
+existe o no lo está, 404. `limit` entre 1 y 12, 3 por defecto. No requiere sesión.
+
+Puntaje = similitud coseno de los embeddings (0 si alguna receta no tiene vector) + 0.1 por cada término compartido de
+`region` y de `occasion`. Orden descendente; empates (y recetas sin puntaje) por `published_at` más reciente, así la banda
+nunca queda vacía mientras haya otras recetas publicadas.
+
+```json
+{ "items": [{ "id": "…", "collectionId": "sm_recipes", "title": "Empanadas de calabaza", "slug": "empanadas-de-calabaza",
+              "cover": "portada_abc123.jpg",
+              "label": { "key": "dessert", "name": { "es": "Postre", "en": "Dessert" }, "color": "#983511" } }] }
+```
+
+`cover` es el nombre de archivo de la portada (`""` si no hay; URL: `/api/files/{collectionId}/{id}/{cover}`).
+`label` es el primer término `dish_type` de la receta con su `color` (`""` si no tiene), o `null` si no tiene ninguno.
+El `color` de los términos (`#rrggbb`, opcional) se edita en el dashboard `/_/`.
+
 ### Impresiones, vistas y corazones
 
 Un *target* es `recipes/<id>`, `recipes/<id>/<archivo de la galería>`, `notes/<id>` o `media/<id>`. Solo cuenta el

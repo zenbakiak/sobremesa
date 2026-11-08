@@ -55,11 +55,7 @@ func (x *vectorIndex) graphNeighbors(ids []string, k int, minSim float32) []simL
 			if b == a || !ok || len(vb) != len(va) {
 				continue
 			}
-			var s float32
-			for i := range va {
-				s += va[i] * vb[i]
-			}
-			if s >= minSim {
+			if s := dot(va, vb); s >= minSim {
 				hits = append(hits, simLink{a, b, s})
 			}
 		}
@@ -74,6 +70,27 @@ func (x *vectorIndex) graphNeighbors(ids []string, k int, minSim float32) []simL
 		}
 	}
 	return links
+}
+
+// similarity is the cosine similarity of two recipes' embeddings; 0 if either has none.
+func (x *vectorIndex) similarity(a, b string) float32 {
+	x.mu.RLock()
+	defer x.mu.RUnlock()
+	va, okA := x.v[a]
+	vb, okB := x.v[b]
+	if !okA || !okB || len(va) != len(vb) {
+		return 0
+	}
+	return dot(va, vb)
+}
+
+// dot of two normalized vectors of the same length = their cosine similarity.
+func dot(a, b []float32) float32 {
+	var s float32
+	for i := range a {
+		s += a[i] * b[i]
+	}
+	return s
 }
 
 // graphMinSimilarity is stricter than search: recipe texts share a lot of vocabulary, so most pairs

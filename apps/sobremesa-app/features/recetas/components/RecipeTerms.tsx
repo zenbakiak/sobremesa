@@ -5,7 +5,8 @@ import { termRef } from "@/lib/taxonomy";
 import { recipesHref } from "../filters";
 import type { Term } from "@sobremesa/shared";
 
-/** The recipe's classifications, each a link to the recipes that share it (white pills over the wine hero). */
+/** The recipe's classifications, each a link to the recipes that share it (white pills over the wine hero, spread
+ *  across the panel on wide screens). */
 export function RecipeTerms({ terms }: { terms: Term[] | undefined }) {
   const linked = (terms ?? []).flatMap((term) => {
     const ref = termRef(term, term.expand?.taxonomy?.key);
@@ -13,7 +14,7 @@ export function RecipeTerms({ terms }: { terms: Term[] | undefined }) {
   });
   if (linked.length === 0) return null;
   return (
-    <ul aria-label={t("recipe.terms")} className="flex flex-wrap gap-x-6 gap-y-3">
+    <ul aria-label={t("recipe.terms")} className="flex flex-wrap gap-x-6 gap-y-3 lg:justify-between">
       {linked.map((term) => (
         <li key={term.id}>
           <Badge

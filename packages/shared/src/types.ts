@@ -38,6 +38,8 @@ export interface Term extends Base {
   meta: Record<string, unknown> | null;
   sort: number;
   active: boolean;
+  /** Display colour, "#rrggbb" ("" or absent = none). */
+  color?: string;
   expand?: { taxonomy?: Taxonomy };
 }
 

@@ -17,7 +17,8 @@ import { cn } from "@/lib/utils";
 
 const option = "flex items-center gap-4 rounded-sm text-left text-2xl font-semibold [&_svg]:shrink-0";
 
-/** Phone account menu (Figma 357:3947): a side sheet with the welcome, the name and the options between rules. */
+/** Account menu (Figma 357:3947): a side sheet, on phones and desktop alike, with the welcome, the name and the
+ *  options between rules. */
 export function AccountSheet({ name, className }: { name: string; className?: string }) {
   const signOut = useSignOut();
   return (
