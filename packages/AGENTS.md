@@ -1,0 +1,1 @@
+../worker/AGENTS.md

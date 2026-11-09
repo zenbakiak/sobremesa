@@ -42,6 +42,7 @@ func TestNoteVisibilityAndWorkflow(t *testing.T) {
 		}
 	}
 	e.must(e.do("author", "PATCH", url, map[string]any{"status": "published"}), 403)
+	e.must(e.do("author", "PATCH", url, map[string]any{"kind": "memory", "body": "Cada Navidad…"}), 200)
 	e.must(e.do("author", "PATCH", url, map[string]any{"status": "in_review"}), 200)
 	e.must(e.do("author2", "PATCH", url, map[string]any{"title": "Mía"}), 404)
 	e.must(e.do("author", "PATCH", url, map[string]any{"author": e.users["author2"].Id}), 404)
@@ -54,7 +55,6 @@ func TestNoteVisibilityAndWorkflow(t *testing.T) {
 	if got := e.must(e.do("", "GET", notesURL, nil), 200).titles(); len(got) != 1 {
 		t.Fatalf("anonymous list = %v", got)
 	}
-	e.must(e.do("author", "PATCH", url, map[string]any{"status": "draft"}), 403) // published → draft
 	e.must(e.do("author", "PATCH", url, map[string]any{"status": "archived"}), 200)
 	e.must(e.do("", "GET", url, nil), 404)
 	e.must(e.do("author2", "DELETE", url, nil), 404)
@@ -142,4 +142,39 @@ func TestMediaItems(t *testing.T) {
 	if _, err := e.app.FindRecordById("media", m.str("id")); err == nil {
 		t.Fatal("media not deleted with its note")
 	}
+}
+
+// Like the note itself, its media items only change while the note is a draft (for its author;
+// editors and admins as always).
+func TestMediaOnlyInDraftNotes(t *testing.T) {
+	e := newEnv(t)
+	const mediaURL = "/api/collections/media/records"
+	up := func(as, note string) res {
+		return e.do(as, "POST", mediaURL, multipartForm(map[string]string{"note": note, "title": "Foto"},
+			"file", "pagina.pdf", "application/pdf", pdf))
+	}
+	n := e.note("author", map[string]any{"title": "Mole de la abuela"})
+	keep := e.must(up("author", n.Id), 200).str("id")
+	gone := e.must(up("author", n.Id), 200).str("id")
+	e.must(e.do("author", "PATCH", mediaURL+"/"+keep, map[string]any{"title": "Foto 1"}), 200)
+	e.must(e.do("author", "DELETE", mediaURL+"/"+gone, nil), 204)
+
+	for _, status := range []string{"in_review", "published"} {
+		n.Set("status", status)
+		if err := e.app.Save(n); err != nil {
+			t.Fatal(err)
+		}
+		r := e.must(up("author", n.Id), 403)
+		if msg, _ := r.Body["message"].(string); msg != draftOnlyMsg {
+			t.Fatalf("%s: message = %q", status, msg)
+		}
+		e.must(e.do("author", "PATCH", mediaURL+"/"+keep, map[string]any{"title": "x"}), 403)
+		e.must(e.do("author", "DELETE", mediaURL+"/"+keep, nil), 403)
+
+		e.must(e.do("author2", "PATCH", mediaURL+"/"+keep, map[string]any{"title": "x"}), 404)
+		e.must(e.do("author2", "DELETE", mediaURL+"/"+keep, nil), 404)
+		e.must(up("author2", n.Id), 400)
+		e.must(e.do("editor", "PATCH", mediaURL+"/"+keep, map[string]any{"description": status}), 200)
+	}
+	e.must(e.do("admin", "DELETE", mediaURL+"/"+keep, nil), 204)
 }

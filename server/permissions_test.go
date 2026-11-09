@@ -17,6 +17,24 @@ func TestSignupIsAlwaysAuthor(t *testing.T) {
 	}
 }
 
+func TestSignupDefaultsLocaleToSpanish(t *testing.T) {
+	e := newEnv(t)
+	for email, want := range map[string]string{"sin@test.mx": "es", "con@test.mx": "en"} {
+		body := map[string]any{"email": email, "password": "secreto123", "passwordConfirm": "secreto123", "name": "Nueva"}
+		if want == "en" {
+			body["locale"] = "en"
+		}
+		e.must(e.do("", "POST", "/api/collections/users/records", body), 200)
+		u, err := e.app.FindAuthRecordByEmail("users", email)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := u.GetString("locale"); got != want {
+			t.Fatalf("%s: locale = %q, want %q", email, got, want)
+		}
+	}
+}
+
 func TestOnlyAdminChangesRoles(t *testing.T) {
 	e := newEnv(t)
 	author := e.users["author"].Id
@@ -87,9 +105,9 @@ func TestEditorialWorkflow(t *testing.T) {
 	e.must(e.do("author", "POST", "/api/collections/recipes/records",
 		map[string]any{"title": "Atajo", "author": me, "status": "published"}), 403)
 
-	id := e.must(e.do("author", "POST", "/api/collections/recipes/records",
-		map[string]any{"title": "Glorias", "author": me}), 200).str("id")
+	id := e.apiDraft("author", "Glorias")
 	url := "/api/collections/recipes/records/" + id
+	e.must(e.do("author", "PATCH", url, e.complete()), 200)
 
 	e.must(e.do("author", "PATCH", url, map[string]any{"status": "published"}), 403) // draft → published
 	e.must(e.do("author", "PATCH", url, map[string]any{"status": "in_review"}), 200)
@@ -101,9 +119,10 @@ func TestEditorialWorkflow(t *testing.T) {
 	if r.str("published_at") == "" {
 		t.Fatal("published_at not set")
 	}
-	e.must(e.do("author", "PATCH", url, map[string]any{"title": "Glorias de Linares"}), 200) // edit after publishing
-	e.must(e.do("author", "PATCH", url, map[string]any{"status": "draft"}), 403)             // published → draft
-	e.must(e.do("author", "PATCH", url, map[string]any{"status": "archived"}), 200)
+	e.must(e.do("author", "PATCH", url, map[string]any{"title": "Glorias de Linares"}), 403) // only drafts are edited
+	e.must(e.do("author", "PATCH", url, map[string]any{"status": "draft"}), 200)             // unpublish to edit
+	e.must(e.do("author", "PATCH", url, map[string]any{"title": "Glorias de Linares"}), 200)
+	e.must(e.do("author", "PATCH", url, map[string]any{"status": "archived"}), 200) // draft → archived
 	e.must(e.do("author", "PATCH", url, map[string]any{"status": "draft"}), 200)
 }
 

@@ -12,7 +12,7 @@ const search = (
 );
 
 describe("SiteHeader", () => {
-  it("links the logo, sections, search and the recipe editor in apps/web", () => {
+  it("links the logo, sections, search and the book icon to the author's recipes", () => {
     render(<SiteHeader search={search} />);
     expect(screen.getByRole("link", { name: es["site.name"] })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: es["nav.memories"] })).toHaveAttribute("href", "/memorias");
@@ -20,7 +20,7 @@ describe("SiteHeader", () => {
     expect(screen.getByRole("link", { name: es["nav.search"] })).toHaveAttribute("href", "/buscar");
     expect(screen.getByRole("link", { name: es["nav.write"] })).toHaveAttribute(
       "href",
-      "http://127.0.0.1:3000/mi-cocina",
+      "/plataforma/recetas",
     );
   });
 
@@ -41,7 +41,6 @@ describe("SiteHeader", () => {
       [es["nav.blog"], "/blog"],
       [es["nav.faq"], "/preguntas-frecuentes"],
       [es["nav.contact"], "/contacto"],
-      [es["nav.signIn"], "/entrar"],
     ]);
   });
 });

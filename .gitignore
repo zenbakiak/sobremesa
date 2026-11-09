@@ -38,3 +38,7 @@ models/
 # Playwright
 test-results/
 playwright-report/
+
+# Fuentes de diseño pesadas (32–84 MB); en el repo va la captura de docs/diseno/capturas/
+docs/diseno/*.pdf
+docs/diseno/*.fig

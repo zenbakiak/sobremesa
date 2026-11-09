@@ -8,7 +8,7 @@ export function RecipesSection({ recipes }: { recipes: RecipeCardData[] }) {
   return (
     <section
       aria-labelledby="inicio-recetas"
-      className="flex flex-col items-center gap-7.5 overflow-x-hidden px-5 pt-15 pb-20 text-center"
+      className="mx-auto flex w-full max-w-contenido flex-col items-center gap-7.5 overflow-x-hidden px-5 pt-15 pb-20 text-center"
     >
       <SectionHeading
         id="inicio-recetas"

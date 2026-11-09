@@ -5,6 +5,7 @@ import {
   getLatestRecipes,
   getRecipe,
   getRecipeList,
+  getRelated,
   getVariants,
   latestRecipesQuery,
   publishedWithTerms,
@@ -180,5 +181,67 @@ describe("getVariants", () => {
     server.use(http.get(list, () => HttpResponse.json({ message: "boom" }, { status: 500 })));
     expect(await getVariants({ id: "r1", variant_of: "" })).toEqual([]);
     expect(log).toHaveBeenCalledWith("recipes: could not list the variants of", "r1", expect.anything());
+  });
+});
+
+describe("getRelated", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const related = "*/api/sobremesa/recipes/r1/related";
+  const item = {
+    id: "r2",
+    collectionId: "c1",
+    title: "Asado de boda",
+    slug: "asado",
+    cover: "a.jpg",
+    label: { key: "guisados", name: { es: "Guisados", en: "Stews" }, color: "#983511" },
+  };
+
+  it("asks the server for three recipes like this one and keeps the cards it sent", async () => {
+    let limit: string | null | undefined;
+    server.use(
+      http.get(related, ({ request }) => {
+        limit = new URL(request.url).searchParams.get("limit");
+        return HttpResponse.json({
+          items: [item, { ...item, id: "r3", slug: "r3", cover: "", label: null }],
+        });
+      }),
+    );
+    expect(await getRelated("r1")).toEqual([item, { ...item, id: "r3", slug: "r3", cover: "", label: null }]);
+    expect(limit).toBe("3");
+  });
+
+  it("drops items a card can't show and labels without a name; never more than three", async () => {
+    server.use(
+      http.get(related, () =>
+        HttpResponse.json({
+          items: [
+            { ...item, slug: "" },
+            { id: "x", title: "Sin colección", slug: "x" },
+            { ...item, id: "r3", label: { key: "k", color: "#000000" } },
+            { ...item, id: "r4", label: { ...item.label, color: 7 } },
+            { ...item, id: "r5" },
+            { ...item, id: "r6" },
+          ],
+        }),
+      ),
+    );
+    const got = await getRelated("r1");
+    expect(got.map((r) => r.id)).toEqual(["r3", "r4", "r5"]);
+    expect(got[0]!.label).toBeNull();
+    expect(got[1]!.label).toEqual({ ...item.label, color: "" });
+  });
+
+  it("returns none and logs when the route fails or answers something else", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    server.use(http.get(related, () => HttpResponse.json({ message: "boom" }, { status: 500 })));
+    expect(await getRelated("r1")).toEqual([]);
+    server.use(http.get(related, () => HttpResponse.json({ results: [] })));
+    expect(await getRelated("r1")).toEqual([]);
+    expect(log).toHaveBeenCalledTimes(2);
+    expect(log).toHaveBeenCalledWith(
+      "recipes: could not list the recipes related to",
+      "r1",
+      expect.anything(),
+    );
   });
 });

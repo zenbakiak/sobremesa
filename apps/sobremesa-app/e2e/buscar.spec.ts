@@ -48,7 +48,7 @@ test("las clasificaciones se combinan con O dentro de una y con Y entre ellas, c
     const res = await request.get(`${PB_URL}/api/sobremesa/search?q=e2e&terms=${terms.join(",")}`);
     return ((await res.json()) as { items: { title: string }[] }).items.map((r) => r.title).sort();
   };
-  const [sur, norte] = [seed.full.terms[0], seed.otherRegion.terms[0]];
+  const [nuevoLeon, coahuila] = [seed.full.terms[0], seed.otherRegion.terms[0]];
   const season = seed.full.terms[1];
 
   // OR inside "region": checking both regions in the filter form brings both recipes.
@@ -56,28 +56,28 @@ test("las clasificaciones se combinan con O dentro de una y con Y entre ellas, c
   await page.goto("/buscar?q=e2e");
   const form = page.getByRole("form", { name: es["search.filters"] });
   await form.locator("summary", { hasText: /^Región$/ }).click();
-  await form.locator(`input[value="${sur}"]`).check();
-  await form.locator(`input[value="${norte}"]`).check();
+  await form.locator(`input[value="${nuevoLeon}"]`).check();
+  await form.locator(`input[value="${coahuila}"]`).check();
   await form.getByRole("button", { name: es["recipes.apply"] }).click();
-  await expect(page).toHaveURL(/q=e2e.*terms=region(:|%3A)sur_nl/);
-  expect(await titles([sur, norte])).toEqual([seed.otherRegion.title, seed.full.title].sort());
+  await expect(page).toHaveURL(/q=e2e.*terms=region(:|%3A)nuevo_leon/);
+  expect(await titles([nuevoLeon, coahuila])).toEqual([seed.otherRegion.title, seed.full.title].sort());
   await expect(card(page, seed.full.title)).toBeVisible();
   await expect(card(page, seed.otherRegion.title)).toBeVisible();
 
   // One region only: the other recipe is gone.
-  await page.goto(`/buscar?q=e2e&terms=${sur}`);
-  expect(await titles([sur])).toEqual([seed.full.title]);
+  await page.goto(`/buscar?q=e2e&terms=${nuevoLeon}`);
+  expect(await titles([nuevoLeon])).toEqual([seed.full.title]);
   await expect(card(page, seed.full.title)).toBeVisible();
   await expect(card(page, seed.otherRegion.title)).toHaveCount(0);
 
   // AND between "region" and "season": only the recipe with both.
-  await page.goto(`/buscar?q=e2e&terms=${norte},${season}`);
-  expect(await titles([norte, season])).toEqual([seed.otherRegion.title]);
+  await page.goto(`/buscar?q=e2e&terms=${coahuila},${season}`);
+  expect(await titles([coahuila, season])).toEqual([seed.otherRegion.title]);
   await expect(card(page, seed.otherRegion.title)).toBeVisible();
   await expect(card(page, seed.full.title)).toHaveCount(0);
 
-  await page.goto(`/buscar?q=e2e&terms=${sur},season:ano_nuevo_mx`);
-  expect(await titles([sur, "season:ano_nuevo_mx"])).toEqual([]);
+  await page.goto(`/buscar?q=e2e&terms=${nuevoLeon},season:ano_nuevo_mx`);
+  expect(await titles([nuevoLeon, "season:ano_nuevo_mx"])).toEqual([]);
   await expect(page.getByText(es["search.emptyFiltered"])).toBeVisible();
 });
 

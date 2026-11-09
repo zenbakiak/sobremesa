@@ -20,6 +20,31 @@
   /* Dark scrim under the bands (not in Figma): white text stays ≥ 4.5:1 even over a pure-white photo (4.88 under
      the amber band, 5.2 under the sage one). */
   --color-banda-velo: rgba(0, 0, 0, 0.7);
+  /* Recipe page (docs/diseno/contexto/recipe-show.md): hero panel, its talavera flowers and the text on it. */
+  --color-vino: #874d4a;
+  --color-vino-patron: #7c3e36;
+  --color-papel: #faf6f0;
+  /* Recipe body v2 (docs/diseno/contexto/recipe-show-v2.md): a translucent veil over the golden flower tile
+     (public/receta-fondo.png) and the accent of its titles. Both will change per recipe later (override the
+     variable on the page); for now the values sampled from the capture (the veil leaves ≈ crema #fcf9e9).
+     Contrast of the accent is design's call (decision 2026-11-07): not darkened here. */
+  --color-receta-velo: rgba(252, 249, 233, 0.92);
+  --color-receta-acento: #d3a372;
+  --color-receta-linea: #a27a3a;
+  --color-receta-separador: #956821;
+  /* "Recetas relacionadas" band and its talavera flowers. */
+  --color-relacionadas: #80a2c0;
+  --color-relacionadas-patron: #6d88a3;
+
+  /* Cenefa relief (not in Figma, asked by the user): a light edge along its bottom, a tight contact shadow and a soft
+     one, so the strip reads as raised a little over the content. */
+  --shadow-cenefa:
+    inset 0 -1px 0 color-mix(in oklab, var(--color-papel) 55%, transparent),
+    0 1px 1px color-mix(in oklab, var(--color-cafe) 35%, transparent),
+    0 3px 6px -1px color-mix(in oklab, var(--color-cafe) 30%, transparent);
+
+  /* Content width = the 1440 px desktop frame of Figma; backgrounds and bands still bleed edge to edge. */
+  --container-contenido: 90rem;
 
   /* Home (Figma 247:99755, 247:115816, 247:115827). */
   --text-logo-hero: 8rem;
@@ -29,12 +54,14 @@
   --aspect-hero: 1440 / 756;
   --aspect-receta: 433.57 / 682.64;
   --aspect-memoria: 571 / 375;
+  /* Photo of a related-recipe card (recipe-show-v2.md: 450 × 330). */
+  --aspect-relacionada: 450 / 330;
   --spacing-memoria: 35.6875rem;
 }
 
 /* WCAG contrast (normal text needs 4.5:1; large text and UI parts 3:1):
    foreground/background tinta on crema 13.51 · secondary crema on cobalto 9.21 · muted café on hueso 6.54 ·
-   café on crema 7.53 · ring cobalto on crema 9.21.
+   café on crema 7.53 · ring cobalto on crema 9.21 · papel on vino 6.1 (recipe hero; focus there is papel too).
    primary crema on caléndula 3.57 (tinta 3.78, white 3.78): passes AA only for large text (≥ 24 px, or ≥ 18.66 px
    bold) and non-text UI. Caléndula is not a color for small text or small-text buttons. */
 :root {
@@ -65,6 +92,10 @@
   /* Hero, section titles and cards use Playfair (not Display) at optical size 12 (docs/diseno/contexto/247-99755-hero.md). */
   --font-titulo: var(--font-playfair);
   --font-titulo--font-variation-settings: "opsz" 12;
+  /* Recipe hero and body. Identified by eye from the "Recipe Show" export (not confirmed by design): change it here. */
+  --font-receta: var(--font-source-serif);
+  /* Account menu (Figma 357:3947). */
+  --font-cuenta: var(--font-poppins);
   /* Logo "Sobremesa" in Reenie Beanie: 56 px in the header, 64 px in the footer (Figma 247:92274, 337:5843). */
   --text-logo: 3.5rem;
   --text-logo--line-height: 1;
@@ -116,6 +147,9 @@
   /* The stage is as tall as the active card; the slides are positioned over it. */
   .coverflow-stage {
     position: relative;
+    /* Sideways drags are the carousel's (useCoverflowGestures); vertical ones still scroll the page. */
+    touch-action: pan-y;
+    user-select: none;
   }
   .coverflow-stage::before {
     content: "";
@@ -186,5 +220,30 @@
     .coverflow-slide {
       transition: none;
     }
+  }
+}
+
+/* Talavera flowers over the recipe hero panel (docs/diseno/contexto/recipe-show.md): a staggered grid, one flower at
+   the corners of each 200 × 170 px tile and one in its middle. The SVG is a mask, so the color stays a token. The
+   panel needs `isolate` so the flowers sit behind its content. */
+@layer components {
+  .talavera::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--color-vino-patron);
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 200 170'%3E%3Cdefs%3E%3Cpath id='l' d='M0-9C9-15 9-28 0-41C-9-28-9-15 0-9Z'/%3E%3Cpath id='s' d='M0-10C6-14 6-23 0-30C-6-23-6-14 0-10Z'/%3E%3Cg id='f'%3E%3Ccircle r='3.5'/%3E%3Cuse xlink:href='%23l'/%3E%3Cuse xlink:href='%23l' transform='rotate(90)'/%3E%3Cuse xlink:href='%23l' transform='rotate(180)'/%3E%3Cuse xlink:href='%23l' transform='rotate(270)'/%3E%3Cuse xlink:href='%23s' transform='rotate(45)'/%3E%3Cuse xlink:href='%23s' transform='rotate(135)'/%3E%3Cuse xlink:href='%23s' transform='rotate(225)'/%3E%3Cuse xlink:href='%23s' transform='rotate(315)'/%3E%3C/g%3E%3C/defs%3E%3Cuse xlink:href='%23f' x='100' y='85'/%3E%3Cuse xlink:href='%23f'/%3E%3Cuse xlink:href='%23f' x='200'/%3E%3Cuse xlink:href='%23f' y='170'/%3E%3Cuse xlink:href='%23f' x='200' y='170'/%3E%3C/svg%3E");
+    mask-size: 12.5rem 10.625rem;
+  }
+  /* The same flowers, darker blue, over the "Recetas relacionadas" band. */
+  .talavera-cielo::before {
+    background-color: var(--color-relacionadas-patron);
+  }
+  /* Recipe body: the veil color painted over the repeated flower tile. */
+  .receta-fondo {
+    background-image:
+      linear-gradient(var(--color-receta-velo), var(--color-receta-velo)), url("/receta-fondo.png");
   }
 }

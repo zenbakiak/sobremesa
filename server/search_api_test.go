@@ -212,7 +212,7 @@ func TestGraph(t *testing.T) {
 func TestGraphIncludesParentTerms(t *testing.T) {
 	e := newEnv(t)
 	e.recipe("author", map[string]any{"title": "Cabrito", "status": "published",
-		"terms": []string{e.termID("region", "area_metropolitana_mty")}})
+		"terms": []string{e.addTerm("region", "monterrey", e.termID("region", "nuevo_leon")).Id}}) // a municipality
 	r := e.must(e.do("", "GET", "/api/sobremesa/graph", nil), 200)
 	keys := []string{}
 	for _, x := range r.Body["terms"].([]any) {

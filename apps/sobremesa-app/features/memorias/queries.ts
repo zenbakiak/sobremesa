@@ -1,9 +1,8 @@
 import type PocketBase from "pocketbase";
-import type { Note, Term, User } from "@sobremesa/shared";
+import type { MemoryCardData } from "@/components/MemoryCard";
 import { serverPb } from "@/lib/pb";
 
-/** A memory (note) as the cards show it: author and classification terms expanded. */
-export type MemoryCardData = Note & { expand?: { author?: User; terms?: Term[] } };
+export type { MemoryCardData };
 
 export const LATEST_MEMORIES_LIMIT = 7;
 

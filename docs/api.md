@@ -70,6 +70,25 @@ receta ↔ receta por similitud de contenido (las 3 más cercanas con similitud 
 
 Los ingredientes llevan el prefijo `ing:` en su id para no chocar con los de `terms`.
 
+### `GET /api/sobremesa/recipes/{id}/related`
+
+Recetas **publicadas** parecidas a `{id}` (la banda "Más recetas" de la receta). `{id}` debe estar publicada; si no
+existe o no lo está, 404. `limit` entre 1 y 12, 3 por defecto. No requiere sesión.
+
+Puntaje = similitud coseno de los embeddings (0 si alguna receta no tiene vector) + 0.1 por cada término compartido de
+`region` y de `occasion`. Orden descendente; empates (y recetas sin puntaje) por `published_at` más reciente, así la banda
+nunca queda vacía mientras haya otras recetas publicadas.
+
+```json
+{ "items": [{ "id": "…", "collectionId": "sm_recipes", "title": "Empanadas de calabaza", "slug": "empanadas-de-calabaza",
+              "cover": "portada_abc123.jpg",
+              "label": { "key": "dessert", "name": { "es": "Postre", "en": "Dessert" }, "color": "#983511" } }] }
+```
+
+`cover` es el nombre de archivo de la portada (`""` si no hay; URL: `/api/files/{collectionId}/{id}/{cover}`).
+`label` es el primer término `dish_type` de la receta con su `color` (`""` si no tiene), o `null` si no tiene ninguno.
+El `color` de los términos (`#rrggbb`, opcional) se edita en el dashboard `/_/`.
+
 ### Impresiones, vistas y corazones
 
 Un *target* es `recipes/<id>`, `recipes/<id>/<archivo de la galería>`, `notes/<id>` o `media/<id>`. Solo cuenta el
@@ -96,12 +115,51 @@ contenido publicado. Sin sesión, el navegador manda un id aleatorio propio en `
 | `users` | perfil (sin email) | el propio usuario; `admin` | `role` solo lo cambia un admin |
 | `taxonomies`, `terms` | ✅ | `admin` | La taxonomía editable |
 | `ingredients` | ✅ | `editor`, `admin` | Catálogo canónico con `aliases` |
-| `recipes` | solo `published` | autor; `editor`/`admin` | El estado se valida con la máquina de estados del servidor |
-| `notes` | solo `published` | autor; `editor`/`admin` | Receta opcional (propia o publicada), `embeds`, mismo flujo editorial que las recetas |
-| `media` | si la nota está publicada | autor de la nota; `editor`/`admin` editan | Un archivo (foto, audio, video, PDF; 200 MB) con `title`, `description`, `tags` |
+| `recipes` | solo `published` | autor (solo en `draft`); `editor`/`admin` | Flujo editorial abajo |
+| `notes` | solo `published` | autor (solo en `draft`); `editor`/`admin` | Receta opcional (propia o publicada), `embeds`, mismo flujo editorial que las recetas |
+| `media` | si la nota está publicada | autor de la nota (solo con la nota en `draft`); `editor`/`admin` editan, `admin` borra | Un archivo (foto, audio, video, PDF; 200 MB) con `title`, `description`, `tags` |
 | `stats`, `stats_daily`, `likes` | ❌ | ❌ | Internas; se leen con `/api/sobremesa/stats` |
 | `imports` | solo el dueño | crear (dueño) | El archivo es **protegido** (se descarga con token) |
 | `recipe_index` | ❌ | ❌ (solo superusuario o worker) | Interno: texto indexado y vector |
+
+### Flujo editorial (`recipes` y `notes`)
+
+Estados: `draft` → `in_review` → `published`, más `archived`. Lo revisan los hooks de `server/recipes.go` y `server/notes.go`.
+
+| Quién | Transiciones permitidas | Contenido |
+|---|---|---|
+| autor (`author`) | crear en `draft` o `in_review`; `draft → in_review`, `draft → archived`, `in_review → draft`, `published → draft` (despublicar), `published → archived`, `archived → draft` | Solo edita en `draft`. En otro estado, cualquier cambio que no sea `status` → `403` |
+| `editor`, `admin` (y superusuarios) | cualquiera | Siempre |
+
+- `media` de una nota es contenido de la nota: el autor solo crea, edita o borra sus archivos mientras la nota está en
+  `draft`; si no, `403` con `"Solo los borradores se editan; regrésalo a borrador primero."` (hook en `server/notes.go`).
+- `review_note` (observaciones al devolver) solo la escriben editor y admin (`403` para el autor); se vacía al publicar.
+- `slug` lo asigna el servidor: si el autor lo manda (al crear o al editar) con un valor distinto del actual, `403`.
+- Mandar un campo JSON igual a como se leyó (p. ej. `nutrition`) no cuenta como cambio de contenido.
+- `cover` de recetas: hasta 2 MB para usuarios (`400` con `data.cover.code = "validation_file_size_limit"`);
+  el importador y el dashboard (superusuarios) conservan el tope del campo, 10 MB.
+- **Enviar a revisión** (entrar a `in_review`, lo haga quien lo haga) exige:
+  - recetas: `title`, `servings ≥ 1`, un término de la taxonomía `region` en `terms`, `ingredients_text` e
+    `instructions` no vacíos, `cover`, `shared_by` no vacío o `own_recipe = true`, `sharer_story` y `memory` de
+    100 a 1000 caracteres;
+  - notas: `title`, `kind` y `body`.
+
+  Si falta algo, `400` con un error por campo (mismo formato que la validación de PocketBase):
+
+  ```json
+  { "status": 400, "message": "Faltan datos para enviar a revisión.",
+    "data": { "cover": { "code": "validation_required", "message": "Este dato es obligatorio para enviar a revisión." },
+              "terms": { "code": "validation_missing_region", "message": "Elige la región de la receta." },
+              "memory": { "code": "validation_length_out_of_range", "message": "Debe tener entre 100 y 1000 caracteres." } } }
+  ```
+- **Slug de recetas**: fijo una vez asignado. Las que crea una persona por la API no tienen slug mientras son borrador;
+  al entrar por primera vez a `in_review` (o `published`) reciben `título-estado[-municipio]`
+  (p. ej. `cabrito-al-pastor-nuevo-leon-monterrey`; municipio = término de `region` hijo del estado), con `-2`, `-3`…
+  si ya existe. Las que crean el importador (worker) o el dashboard reciben el del título al crearse. Notas: slug del
+  título al crearse.
+- Campos de la plataforma en `recipes`: `ingredients_text` (texto tal como se escribió; la web manda además las
+  `ingredient_lines` que salen del parser, con `ingredient` enlazado), `shared_by`, `own_recipe`, `sharer_story`,
+  `memory`, `manuscript_photo`, `family_photo` (imagen ≤ 2 MB) y `wizard_step` (0–3).
 
 ### Ejemplos
 
@@ -115,7 +173,7 @@ const r = await pb.collection("recipes").create({
   terms: [mainDishId, nuevoLeonId],
 });
 
-// Enviar a revisión (author: draft → in_review). Publicar solo lo puede hacer un editor.
+// Enviar a revisión (author: draft → in_review; 400 si falta algo, ver Flujo editorial). Publicar solo lo puede hacer un editor.
 await pb.collection("recipes").update(r.id, { status: "in_review" });
 
 // Una nota sobre la receta, con un video y un audio de la abuela
