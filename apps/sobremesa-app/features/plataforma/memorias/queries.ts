@@ -2,13 +2,15 @@ import { queryOptions } from "@tanstack/react-query";
 import type { Media, Note, Recipe } from "@sobremesa/shared";
 import { pb } from "@/lib/pb";
 
-/** The memory being edited, with the title of its recipe. Read once to fill the form: later changes never overwrite
- *  it (a notice offers to reload). */
+/** The memory being edited, with the title of its recipe. Read fresh each time the editor mounts (a cached copy may
+ *  predate its last saves) and then once to fill the form: later changes never overwrite it (a notice offers to
+ *  reload). */
 export const editorMemoryQuery = (id: string) =>
   queryOptions({
     queryKey: ["notes", "editor", id],
     queryFn: () => pb().collection("notes").getOne<Note>(id, { expand: "recipe", requestKey: null }),
     staleTime: Infinity,
+    refetchOnMount: "always",
     refetchOnWindowFocus: false,
   });
 

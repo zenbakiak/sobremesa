@@ -24,7 +24,8 @@ export function MemoryEditor({ id }: { id?: string }) {
       </p>
     );
   }
-  if (!session || !taxonomy.data || (id && !note.data)) {
+  // Not a cached copy: it may predate the last saves, and the form takes its values only once.
+  if (!session || !taxonomy.data || (id && !note.isFetchedAfterMount)) {
     return (
       <p role="status" className="text-lg">
         {t("memoryForm.loading")}

@@ -22,6 +22,16 @@ async function stored(id: string) {
 
 const openStep = (page: Page) => page.locator('li[aria-current="step"]');
 
+/** The id of a term of the seeded taxonomy ("taxonomy:key"). */
+async function termId(ref: string) {
+  const [taxonomy, key] = ref.split(":");
+  const pb = await adminPb();
+  const term = await pb
+    .collection("terms")
+    .getFirstListItem(pb.filter("key = {:key} && taxonomy.key = {:taxonomy}", { key, taxonomy }));
+  return term.id;
+}
+
 test("un autor escribe una receta paso a paso, recarga a la mitad, sigue donde iba y la envía a revisión", async ({
   page,
 }) => {
@@ -83,4 +93,66 @@ test("un autor escribe una receta paso a paso, recarga a la mitad, sigue donde i
   const row = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: TITLE }) });
   await expect(row.getByText(es["recipeStatus.in_review"], { exact: true })).toBeVisible();
   expect((await stored(id)).slug).toMatch(/^e2e-receta-del-stepper-nuevo-leon/);
+});
+
+// Production bug: reopening the editor within the app showed the copy of the recipe cached by the first visit, and
+// the next autosave wrote its stale fields over what had been saved since. A draft like one unpublished from an old
+// recipe: no ingredients_text (shown from its lines) and \r\n in its instructions.
+test("al volver a abrir una receta desde Mis recetas el editor muestra y conserva lo último guardado", async ({
+  page,
+}) => {
+  const pb = await adminPb();
+  const author = (await pb.collection("users").getList(1, 1, { sort: "created" })).items[0];
+  const title = "e2e Pan de plátano";
+  const { id } = await pb.collection("recipes").create({
+    slug: "e2e-pan-de-platano",
+    title,
+    status: "draft",
+    author: author.id,
+    servings: 4,
+    wizard_step: 1,
+    terms: [await termId("region:nuevo_leon")],
+    ingredients_text: "",
+    ingredient_lines: [{ quantity: 3, unit: "pieza", text: "3 plátanos" }],
+    instructions: "Machacar los plátanos.\r\nHornear 40 minutos.",
+  });
+  const party = await termId("occasion:party");
+  const ingredients = "#### Masa\n3 plátanos maduros\n2 tazas de harina de trigo";
+  const instructions = "1. Machacar los plátanos.\n2. Hornear **40 minutos**.";
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/plataforma/recetas/${id}/editar`);
+  await signIn(page);
+  await expect(page).toHaveURL(`/plataforma/recetas/${id}/editar`);
+  await page.getByRole("checkbox", { name: "Fiesta" }).check();
+  await page.getByRole("button", { name: es["recipeForm.next"] }).click();
+  await expect(openStep(page)).toContainText(es["recipeForm.step2.title"]);
+  await page.getByLabel(es["recipeForm.ingredients"]).fill(ingredients);
+  await page.getByLabel(es["recipeForm.instructions"]).fill(instructions);
+  await expect(page.getByText(es["recipeForm.saved"])).toBeVisible();
+  const kept = async () => {
+    const r = await stored(id);
+    return [r.ingredients_text, r.instructions, r.terms.includes(party)];
+  };
+  await expect.poll(kept).toEqual([ingredients, instructions, true]);
+
+  // Back to the list and into the same recipe again, without reloading.
+  await page.getByRole("banner").getByRole("link", { name: es["nav.write"] }).click();
+  await expect(page).toHaveURL("/plataforma/recetas");
+  await page.getByLabel(es["myRecipes.search"]).fill(title);
+  await page
+    .getByRole("group", { name: es["myRecipes.actions"].replace("{title}", title) })
+    .getByRole("link", { name: es["myRecipes.edit"] })
+    .click();
+  await expect(page).toHaveURL(`/plataforma/recetas/${id}/editar`);
+  await expect(openStep(page)).toContainText(es["recipeForm.step2.title"]);
+  await expect(page.getByLabel(es["recipeForm.ingredients"])).toHaveValue(ingredients);
+
+  // Another field's save leaves what was written before as it was.
+  await page.getByRole("button", { name: es["recipeForm.step1.title"] }).click();
+  await expect(page.getByRole("checkbox", { name: "Fiesta" })).toBeChecked();
+  await page.getByRole("button", { name: es["recipeForm.more"] }).click();
+  await page.getByLabel(es["recipeForm.summary"]).fill("Un pan húmedo para las fiestas.");
+  await expect.poll(async () => (await stored(id)).summary).toBe("Un pan húmedo para las fiestas.");
+  expect(await kept()).toEqual([ingredients, instructions, true]);
 });
