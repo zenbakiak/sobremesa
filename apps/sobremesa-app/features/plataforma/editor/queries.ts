@@ -5,13 +5,15 @@ import { getTaxonomy } from "@/lib/taxonomy";
 import type { ContentKind } from "../kinds";
 import type { CatalogItem } from "./ingredients";
 
-/** The recipe being edited. Read once to fill the stepper: later changes never overwrite it (a notice offers to
- *  reload), so it is not refetched on focus. */
+/** The recipe being edited, read fresh each time the editor mounts (a cached copy may predate its last saves) and
+ *  then once to fill the stepper: later changes never overwrite it (a notice offers to reload), so it is not
+ *  refetched on focus. */
 export const editorRecipeQuery = (id: string) =>
   queryOptions({
     queryKey: ["recipes", "editor", id],
     queryFn: () => pb().collection("recipes").getOne<Recipe>(id, { requestKey: null }),
     staleTime: Infinity,
+    refetchOnMount: "always",
     refetchOnWindowFocus: false,
   });
 
