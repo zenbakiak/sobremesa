@@ -1,0 +1,82 @@
+"use client";
+
+import { Controller, useFormContext, useWatch } from "react-hook-form";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { t } from "@/lib/i18n";
+import { type RecipeValues, STORY_MAX, STORY_MIN } from "../schemas";
+import { EditorField } from "./EditorField";
+import { MarkdownField } from "./MarkdownField";
+import { type FileOwner, PhotoField } from "./PhotoField";
+
+/** Step 3: who shared the recipe (or that it is one's own), their story, the memory and two optional photos. */
+export function StepStory({ owner }: { owner: FileOwner }) {
+  const form = useFormContext<RecipeValues>();
+  const { errors } = form.formState;
+  const own = useWatch({ control: form.control, name: "own_recipe" });
+
+  return (
+    <>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-6">
+        <div className="flex-1">
+          <EditorField
+            id="recipe-shared_by"
+            label={t("recipeForm.sharedBy")}
+            error={errors.shared_by?.message}
+          >
+            {(a11y) => (
+              <Input
+                {...a11y}
+                {...form.register("shared_by")}
+                disabled={own}
+                className="h-11 bg-background text-lg md:text-lg"
+              />
+            )}
+          </EditorField>
+        </div>
+        <Controller
+          control={form.control}
+          name="own_recipe"
+          render={({ field }) => (
+            <div className="flex items-center gap-3 sm:mt-11">
+              <Checkbox
+                id="recipe-own_recipe"
+                ref={field.ref}
+                checked={field.value}
+                onCheckedChange={(on) => {
+                  field.onChange(on === true);
+                  if (on === true)
+                    form.setValue("shared_by", "", { shouldDirty: true, shouldValidate: true });
+                }}
+                className="size-5 bg-background"
+              />
+              <Label htmlFor="recipe-own_recipe" className="text-base font-normal">
+                {t("recipeForm.ownRecipe")}
+              </Label>
+            </div>
+          )}
+        />
+      </div>
+      <MarkdownField
+        name="sharer_story"
+        label={t("recipeForm.sharerStory")}
+        min={STORY_MIN}
+        max={STORY_MAX}
+      />
+      <MarkdownField name="memory" label={t("recipeForm.memory")} min={STORY_MIN} max={STORY_MAX} />
+      <PhotoField
+        name="manuscript_photo"
+        label={t("recipeForm.manuscript")}
+        hint={t("recipeForm.optionalPhotoHint")}
+        owner={owner}
+      />
+      <PhotoField
+        name="family_photo"
+        label={t("recipeForm.family")}
+        hint={t("recipeForm.optionalPhotoHint")}
+        owner={owner}
+      />
+    </>
+  );
+}

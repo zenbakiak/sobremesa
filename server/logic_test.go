@@ -16,6 +16,9 @@ func TestCanTransition(t *testing.T) {
 		{"author", "draft", "in_review", true},
 		{"author", "in_review", "published", false},
 		{"author", "published", "archived", true},
+		{"author", "published", "draft", true}, // unpublish to edit
+		{"author", "draft", "archived", true},
+		{"author", "archived", "published", false},
 		{"author", "published", "published", true}, // editing a published recipe
 		{"reader", "", "draft", false},
 		{"editor", "in_review", "published", true},

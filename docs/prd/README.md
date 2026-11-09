@@ -9,6 +9,7 @@
 | [04](04-memorias.md) | Memorias | pendiente |
 | [05](05-paginas-institucionales.md) | Historia, nuestras recetas, blog, FAQ, contacto | bloqueado (preguntas de PRD-00) |
 | [06](06-cuenta.md) | Entrar, perfil, configuración, salir | terminado 2026-11-07 |
+| [07](07-plataforma-autor.md) | Plataforma del autor: mis recetas, mis memorias, moderación | terminado 2026-11-08 |
 
 Formato: objetivo, rutas, requisitos y **criterios de aceptación verificables** (son los que recibe `qa`).
 Al cerrar un PRD, el orquestador cambia su estado aquí.

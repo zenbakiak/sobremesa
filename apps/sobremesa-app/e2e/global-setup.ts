@@ -89,7 +89,25 @@ export default async function globalSetup() {
   });
 
   await pb.collection("recipes").create({ ...seed.draft, status: "draft", author: author.id });
-  await pb.collection("recipes").create({ ...seed.review, status: "in_review", author: author.id });
+  // Entering review asks for everything the stepper asks for (server/recipes.go, recipeMissing), even here.
+  for (const sent of [seed.review, seed.moderation]) {
+    const review = new FormData();
+    const reviewFields = {
+      ...sent,
+      status: "in_review",
+      author: author.id,
+      servings: 2,
+      ingredients_text: "500 g de harina de trigo",
+      instructions: "Amasar y hornear.",
+      own_recipe: true,
+      sharer_story: seed.longText,
+      memory: seed.longText,
+    };
+    for (const [k, v] of Object.entries(reviewFields)) review.append(k, String(v));
+    review.append("terms", await termId(pb, seed.full.terms[0]));
+    review.append("cover", await photo("inicio-hero.webp", "image/webp"));
+    await pb.collection("recipes").create(review);
+  }
   await pb.collection("recipes").create({ ...seed.recipe, status: "published", author: author.id });
   await pb.collection("notes").create({
     ...seed.memory,

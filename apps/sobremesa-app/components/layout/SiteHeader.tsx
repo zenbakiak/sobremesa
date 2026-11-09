@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { t } from "@/lib/i18n";
-import { WEB_URL } from "@/lib/site-config";
+import { accountLinks } from "@/lib/site-config";
 import { AccountMenu } from "./AccountMenu";
 import { RecetarioIcon } from "./RecetarioIcon";
 import { SiteMenu } from "./SiteMenu";
@@ -26,13 +26,14 @@ export function SiteHeader({ search }: { search: React.ReactNode }) {
             {t("nav.about")}
           </Link>
           {search}
-          <a
-            href={`${WEB_URL}/mi-cocina`}
+          {/* Without a session, /plataforma sends to /entrar and back. */}
+          <Link
+            href={accountLinks.recipes.href}
             aria-label={t("nav.write")}
             className="hidden rounded-sm md:inline"
           >
             <RecetarioIcon className="h-9.5 w-11.75" />
-          </a>
+          </Link>
           <AccountMenu />
           <SiteMenu />
         </nav>

@@ -35,8 +35,8 @@ describe("AccountMenu", () => {
     expect(screen.queryByRole("button", { name: es["account.menu"] })).not.toBeInTheDocument();
   });
 
-  it("greets a signed-in person by name with their three options, and no out-of-scope ones", async () => {
-    signInAs({ id: "u1", name: "Dayla" });
+  it("greets an author by name with their recipes, memories, profile and settings, and no moderation", async () => {
+    signInAs({ id: "u1", name: "Dayla", role: "author" });
     renderMenu();
     expect(screen.queryByRole("link", { name: es["nav.signIn"] })).not.toBeInTheDocument();
 
@@ -44,16 +44,29 @@ describe("AccountMenu", () => {
     const menu = screen.getByRole("dialog", { name: es["account.menu"] });
     expect(within(menu).getByText(es["account.welcome"])).toBeInTheDocument();
     expect(within(menu).getByText("Dayla")).toBeInTheDocument();
-    expect(within(menu).getByRole("link", { name: es["account.profile"] })).toHaveAttribute(
-      "href",
-      "/cuenta/perfil",
-    );
-    expect(within(menu).getByRole("link", { name: es["account.settings"] })).toHaveAttribute(
-      "href",
-      "/cuenta/configuracion",
-    );
+    const options = within(menu)
+      .getAllByRole("link")
+      .map((a) => [a.textContent, a.getAttribute("href")]);
+    expect(options).toEqual([
+      [es["account.recipes"], "/plataforma/recetas"],
+      [es["account.memories"], "/plataforma/memorias"],
+      [es["account.profile"], "/cuenta/perfil"],
+      [es["account.settings"], "/cuenta/configuracion"],
+    ]);
     expect(within(menu).getByRole("button", { name: es["account.signOut"] })).toBeInTheDocument();
     expect(within(menu).queryByText(/Mis eventos|Calendario/)).not.toBeInTheDocument();
+  });
+
+  it.each(["editor", "admin"] as const)("offers moderation to an %s", async (role) => {
+    signInAs({ id: "u1", name: "Dayla", role });
+    renderMenu();
+    await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
+    const menu = screen.getByRole("dialog", { name: es["account.menu"] });
+    expect(within(menu).getByRole("link", { name: es["account.moderation"] })).toHaveAttribute(
+      "href",
+      "/plataforma/moderacion",
+    );
+    expect(within(menu).getByRole("link", { name: es["account.recipes"] })).toBeInTheDocument();
   });
 
   it("opens a side sheet at every width: one trigger, never a dropdown menu", async () => {

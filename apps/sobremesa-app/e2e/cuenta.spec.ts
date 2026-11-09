@@ -39,6 +39,9 @@ test.describe("cuenta", () => {
     await menu.getByRole("link", { name: es["account.profile"] }).click();
     await expect(page).toHaveURL("/cuenta/perfil");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(es["profile.title"]);
+    // Published recipes and memories moved to /plataforma (PRD-07).
+    await expect(page.getByLabel(es["profile.bio"])).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Mis (recetas|memorias) publicadas/ })).toHaveCount(0);
 
     const bio = `e2e bio ${Date.now()}`;
     await page.getByLabel(es["profile.bio"]).fill(bio);
@@ -184,8 +187,14 @@ test.describe("cuenta", () => {
     }
   });
 
-  test("las páginas de cuenta, entrar y registro no se indexan", async ({ page }) => {
-    for (const path of ["/entrar", "/registro", "/cuenta/perfil", "/cuenta/configuracion"]) {
+  test("las páginas de cuenta, de la plataforma, entrar y registro no se indexan", async ({ page }) => {
+    for (const path of [
+      "/entrar",
+      "/registro",
+      "/cuenta/perfil",
+      "/cuenta/configuracion",
+      "/plataforma/recetas",
+    ]) {
       await page.goto(path);
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     }
