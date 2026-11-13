@@ -141,6 +141,30 @@ describe("RecipeForm", () => {
     });
   });
 
+  it("shows the summary in step 1 and the times, under «Más opciones…», only take digits", async () => {
+    server.use(http.patch(`${records}/r1`, () => HttpResponse.json(recipe())));
+    renderForm(recipe({ wizard_step: 1 }));
+    expect(screen.getByLabelText(es["recipeForm.summary"])).toBeVisible();
+    expect(screen.queryByLabelText(es["recipeForm.prep_minutes"])).not.toBeInTheDocument();
+    await userEvent.click(button(es["recipeForm.more"]));
+    for (const name of ["prep_minutes", "cook_minutes"] as const) {
+      const input = screen.getByLabelText(es[`recipeForm.${name}`]);
+      await userEvent.type(input, "4a5 min.");
+      expect(input).toHaveValue("45");
+    }
+  });
+
+  it("gives the story and the memory titles and a preview, like the preparation", async () => {
+    renderForm(recipe({ wizard_step: 3 }));
+    expect(screen.getAllByRole("button", { name: es["recipeForm.heading"] })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: es["recipeForm.preview"] })).toHaveLength(2);
+    await userEvent.click(screen.getAllByRole("button", { name: es["recipeForm.preview"] })[0]);
+    const view = screen.getByRole("region", {
+      name: es["recipeForm.previewOf"].replace("{label}", es["recipeForm.sharerStory"]),
+    });
+    expect(view).toHaveTextContent(story);
+  });
+
   it("clears an error of a failed «Siguiente» as soon as the field is fixed", async () => {
     renderForm(recipe({ ingredients_text: "", wizard_step: 2 }));
     await userEvent.click(button(es["recipeForm.next"]));

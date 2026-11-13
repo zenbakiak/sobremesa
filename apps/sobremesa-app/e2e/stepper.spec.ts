@@ -151,7 +151,6 @@ test("al volver a abrir una receta desde Mis recetas el editor muestra y conserv
   // Another field's save leaves what was written before as it was.
   await page.getByRole("button", { name: es["recipeForm.step1.title"] }).click();
   await expect(page.getByRole("checkbox", { name: "Fiesta" })).toBeChecked();
-  await page.getByRole("button", { name: es["recipeForm.more"] }).click();
   await page.getByLabel(es["recipeForm.summary"]).fill("Un pan húmedo para las fiestas.");
   await expect.poll(async () => (await stored(id)).summary).toBe("Un pan húmedo para las fiestas.");
   expect(await kept()).toEqual([ingredients, instructions, true]);

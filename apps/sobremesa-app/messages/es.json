@@ -395,6 +395,7 @@
   "recipeForm.instructionsHint": "Escribe los pasos en párrafos; usa títulos para separarlos: Paso 1: Marinar la carne.",
   "recipeForm.heading": "Título",
   "recipeForm.preview": "Vista previa",
+  "recipeForm.keepWriting": "Continuar escribiendo",
   "recipeForm.previewOf": "Vista previa de «{label}»",
   "recipeForm.previewEmpty": "Todavía no hay nada que mostrar.",
   "recipeForm.cover": "Sube una foto del platillo terminado",
