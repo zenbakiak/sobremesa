@@ -210,7 +210,8 @@ Para el autohospedaje mínimo basta con el binario `sobremesa serve`: el sitio q
 | Archivo | Responsabilidad |
 |---|---|
 | `main.go` | Arranque, migraciones en Go, rutas `/api/sobremesa/*`, almacenamiento desde variables de entorno |
-| `recipes.go` | Hooks: rol por defecto, bloqueo de escalamiento de rol, **máquina de estados editorial**, slug único, ingredientes derivados y `published_at` |
+| `recipes.go` | Hooks: rol por defecto, bloqueo de escalamiento de rol, **máquina de estados editorial**, slug único, ingredientes derivados, `published_at` y `color` (de la portada) |
+| `recipecolor/` | Color de la receta: color predominante de la portada, oscurecido hasta que el texto del panel se lea (PRD-10) |
 | `speech.go` | Hook de `speech_pending`: marca qué recetas y notas publicadas necesitan voz nueva (PRD-09) |
 | `search.go` | Mantenimiento del índice FTS5 y de `recipe_index`, índice vectorial en memoria, endpoint de búsqueda |
 | `migrations/collections.json` | **Esquema y API rules** de todas las colecciones (fuente de verdad, legible) |
@@ -568,6 +569,19 @@ lleva sus meta tags completos **en el `<head>`**:
 `NEXT_PUBLIC_SITE_URL` (`PUBLIC_SITE_URL` en `.env`) **debe ser el dominio real**: las URLs de `og:url`, la
 canónica y las tarjetas se construyen con él. Las fotos de portada se sirven desde `PUBLIC_PB_URL`, que también
 debe ser accesible desde internet. Los borradores no tienen vista previa: tanto la página como su `/og` responden 404.
+
+## 10d. Color de la receta
+
+`recipes.color` (`rgba(r, g, b, 0.70)`) es el velo que la web pinta sobre el fondo del panel del detalle (PRD-10).
+Lo calcula `server/recipecolor` en el hook de guardado, al crear la receta o al cambiar su `cover`; nadie lo elige.
+
+- **Color predominante**: miniatura de 64 px, histograma de 3 bits por canal, gana el balde más poblado. Se ignoran
+  píxeles casi blancos, casi negros y grises (HSL: luminosidad > 0.9 o < 0.1, saturación < 0.2), para que no gane el
+  plato blanco. Sin color predominante, sin portada o si la foto no se lee, queda vacío (lo segundo se registra) y la
+  web usa `rgba(124, 62, 54, 0.70)`.
+- **Legibilidad**: se baja la luminosidad HSL (mismo tono) hasta que el papel `#faf6f0` sobre el velo compuesto con
+  el color medio de `receta-fondo.png` dé al menos 3:1.
+- La migración `9a_recipe_color.go` lo rellena para las recetas que ya tenían portada.
 
 ## 11. Almacenamiento de archivos configurable
 

@@ -52,8 +52,9 @@ function Text({ label, children, markdown }: { label: string; children: string; 
   );
 }
 
-/** What the public page doesn't show and the editor has to see: who shared the recipe, their story and the memory
- *  (Markdown, as the stepper previews them), the manuscript and the family photo. */
+/** What the editor has to see beyond the recipe itself: who shared it, their story and the memory (Markdown, as the
+ *  stepper previews them), the manuscript and the family photo. All but the memory stay off the public page; the
+ *  memory is public since PRD-10 (the back of the recipe postcard). */
 export function PrivateFields({ recipe }: { recipe: Private }) {
   return (
     <section

@@ -34,7 +34,7 @@ export function RecipeBody({ recipe, audio = {} }: { recipe: RecipeDetail; audio
             >
               <h2
                 id="receta-preparacion"
-                className="text-3xl font-semibold text-receta-acento italic md:text-4xl"
+                className="text-3xl font-semibold text-receta-acento md:text-titulo-seccion"
               >
                 {t("recipe.instructions")}
               </h2>

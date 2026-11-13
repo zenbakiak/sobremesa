@@ -5,7 +5,7 @@ import { termRef } from "@/lib/taxonomy";
 import { recipesHref } from "../filters";
 import type { Term } from "@sobremesa/shared";
 
-/** The recipe's classifications, each a link to the recipes that share it (white pills over the wine hero, spread
+/** The recipe's classifications, each a link to the recipes that share it (white pills over the hero panel, spread
  *  across the panel on wide screens). */
 export function RecipeTerms({ terms }: { terms: Term[] | undefined }) {
   const linked = (terms ?? []).flatMap((term) => {
@@ -20,7 +20,7 @@ export function RecipeTerms({ terms }: { terms: Term[] | undefined }) {
           <Badge
             asChild
             variant="outline"
-            className="border-papel px-3 py-0.5 text-lg font-semibold text-papel [a&]:hover:bg-papel [a&]:hover:text-vino"
+            className="border-papel px-3 py-0.5 text-lg font-normal tracking-receta text-papel [a&]:hover:bg-papel [a&]:hover:text-vino"
           >
             <Link href={recipesHref({ refs: [term.ref] })}>{term.name}</Link>
           </Badge>

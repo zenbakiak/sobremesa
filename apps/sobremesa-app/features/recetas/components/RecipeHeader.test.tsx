@@ -1,0 +1,56 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import type { RecipeDetail } from "../queries";
+import { RecipeHeader } from "./RecipeHeader";
+
+const recipe = (over: Partial<RecipeDetail> = {}) =>
+  ({
+    id: "r1",
+    collectionId: "c1",
+    title: "Arroz con leche",
+    summary: "Un postre de domingo.",
+    cover: "arroz.jpg",
+    memory: "En la casa de la abuela…",
+    prep_minutes: 10,
+    cook_minutes: 40,
+    ...over,
+  }) as RecipeDetail;
+
+const panel = () => screen.getByRole("heading", { level: 1 }).parentElement!;
+
+describe("RecipeHeader", () => {
+  it("paints the panel with the recipe's color over the background, not v2's wine and talavera", () => {
+    render(<RecipeHeader recipe={recipe()} />);
+    expect(panel()).toHaveClass("receta-panel", "text-papel");
+    expect(panel()).not.toHaveClass("bg-vino");
+    expect(panel()).not.toHaveClass("talavera");
+  });
+
+  it("splits photo and panel 594 / 846 on wide screens", () => {
+    const { container } = render(<RecipeHeader recipe={recipe()} />);
+    expect(container.querySelector("header")).toHaveClass("lg:grid-cols-[minmax(0,594fr)_minmax(0,846fr)]");
+  });
+
+  it("makes the cover the button that opens the postcard", () => {
+    render(<RecipeHeader recipe={recipe()} />);
+    const open = screen.getByRole("button", { name: "Ver la postal de Arroz con leche" });
+    expect(within(open).getByRole("img")).toBeInTheDocument();
+  });
+
+  it("has no postcard button without a cover", () => {
+    render(<RecipeHeader recipe={recipe({ cover: "" })} />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("writes the summary, who shared it and the times with wide letter spacing and normal weight", () => {
+    render(
+      <RecipeHeader recipe={recipe({ expand: { author: { name: "Lully" } } } as Partial<RecipeDetail>)} />,
+    );
+    expect(screen.getByText("Un postre de domingo.")).toHaveClass("tracking-receta", "md:text-resumen");
+    expect(screen.getByText("Compartida por Lully").parentElement).toHaveClass("tracking-receta");
+    const times = screen.getByLabelText("Tiempos");
+    expect(times).toHaveClass("tracking-receta");
+    expect(times).not.toHaveClass("font-semibold");
+  });
+});

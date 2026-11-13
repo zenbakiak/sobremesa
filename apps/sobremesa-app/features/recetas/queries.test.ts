@@ -9,6 +9,7 @@ import {
   getVariants,
   latestRecipesQuery,
   publishedWithTerms,
+  recipeColorStyle,
   recipeListQuery,
 } from "./queries";
 
@@ -146,6 +147,24 @@ describe("getRecipe", () => {
     expect(params?.get("expand")).toBe("author,terms,terms.taxonomy");
   });
 
+  it("keeps every field, the public memory (PRD-10) and the panel color included", async () => {
+    let params: URLSearchParams | undefined;
+    const recipe = {
+      id: "r1",
+      slug: "glorias",
+      memory: "En casa de la abuela…",
+      color: "rgba(1, 2, 3, 0.7)",
+    };
+    server.use(
+      http.get(list, ({ request }) => {
+        params = new URL(request.url).searchParams;
+        return HttpResponse.json(page([recipe]));
+      }),
+    );
+    expect(await getRecipe("glorias")).toEqual(recipe);
+    expect(params?.has("fields")).toBe(false);
+  });
+
   it("is null when no published recipe has the slug", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     server.use(http.get(list, () => HttpResponse.json(page([]))));
@@ -196,7 +215,7 @@ describe("getRelated", () => {
     label: { key: "guisados", name: { es: "Guisados", en: "Stews" }, color: "#983511" },
   };
 
-  it("asks the server for three recipes like this one and keeps the cards it sent", async () => {
+  it("asks the server for five recipes like this one and keeps the cards it sent", async () => {
     let limit: string | null | undefined;
     server.use(
       http.get(related, ({ request }) => {
@@ -207,10 +226,10 @@ describe("getRelated", () => {
       }),
     );
     expect(await getRelated("r1")).toEqual([item, { ...item, id: "r3", slug: "r3", cover: "", label: null }]);
-    expect(limit).toBe("3");
+    expect(limit).toBe("5");
   });
 
-  it("drops items a card can't show and labels without a name; never more than three", async () => {
+  it("drops items a card can't show and labels without a name; never more than five", async () => {
     server.use(
       http.get(related, () =>
         HttpResponse.json({
@@ -221,12 +240,14 @@ describe("getRelated", () => {
             { ...item, id: "r4", label: { ...item.label, color: 7 } },
             { ...item, id: "r5" },
             { ...item, id: "r6" },
+            { ...item, id: "r7" },
+            { ...item, id: "r8" },
           ],
         }),
       ),
     );
     const got = await getRelated("r1");
-    expect(got.map((r) => r.id)).toEqual(["r3", "r4", "r5"]);
+    expect(got.map((r) => r.id)).toEqual(["r3", "r4", "r5", "r6", "r7"]);
     expect(got[0]!.label).toBeNull();
     expect(got[1]!.label).toEqual({ ...item.label, color: "" });
   });
@@ -243,5 +264,33 @@ describe("getRelated", () => {
       "r1",
       expect.anything(),
     );
+  });
+});
+
+describe("recipeColorStyle", () => {
+  it("sets the panel variable to a valid rgba color, normalized", () => {
+    expect(recipeColorStyle("rgba(171, 182, 147, 0.70)")).toEqual({
+      "--color-receta-panel": "rgba(171, 182, 147, 0.7)",
+    });
+    expect(recipeColorStyle(" rgba(0,0,0,1) ")).toEqual({ "--color-receta-panel": "rgba(0, 0, 0, 1)" });
+    expect(recipeColorStyle("rgba(10, 20, 30, .5)")).toEqual({
+      "--color-receta-panel": "rgba(10, 20, 30, 0.5)",
+    });
+  });
+
+  it("leaves the default of globals.css when the color is missing or not a valid rgba", () => {
+    for (const color of [
+      undefined,
+      "",
+      "#abb693",
+      "rgb(1, 2, 3)",
+      "rgba(256, 0, 0, 0.7)",
+      "rgba(1, 2, 3, 1.5)",
+      "rgba(1, 2, 3)",
+      "rgba(1, 2, 3, 0.7); background: url(x)",
+      42,
+    ]) {
+      expect(recipeColorStyle(color)).toBeUndefined();
+    }
   });
 });

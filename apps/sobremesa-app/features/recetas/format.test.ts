@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Recipe } from "@sobremesa/shared";
-import { formatMinutes, formatNutrient, recipeTimes } from "./format";
+import type { Recipe, Term } from "@sobremesa/shared";
+import { formatMinutes, formatNutrient, recipeRegion, recipeTimes } from "./format";
 
 describe("formatMinutes", () => {
   it("writes minutes, hours or both", () => {
@@ -55,5 +55,31 @@ describe("formatNutrient", () => {
     expect(formatNutrient(null, "fat")).toBe("—");
     expect(formatNutrient(undefined, "fiber")).toBe("—");
     expect(formatNutrient(0, "sugars")).toBe("0 g");
+  });
+});
+
+describe("recipeRegion", () => {
+  const term = (id: string, es: string, taxonomy: string, parent = "") =>
+    ({ id, parent, name: { es }, expand: { taxonomy: { key: taxonomy } } }) as Term;
+  const nl = term("nl", "Nuevo León", "region");
+  const mty = term("mty", "Montemorelos", "region", "nl");
+
+  it("names the municipality and its state", () => {
+    expect(recipeRegion([term("x", "Cuaresma", "season"), mty, nl])).toBe("Montemorelos, Nuevo León");
+  });
+
+  it("names only the state without a municipality, or only the municipality without its state", () => {
+    expect(recipeRegion([nl])).toBe("Nuevo León");
+    expect(recipeRegion([mty])).toBe("Montemorelos");
+  });
+
+  it("pairs the municipality with its own state", () => {
+    const coah = term("coah", "Coahuila", "region");
+    expect(recipeRegion([coah, mty, nl])).toBe("Montemorelos, Nuevo León");
+  });
+
+  it("is empty without region terms", () => {
+    expect(recipeRegion([term("x", "Cuaresma", "season")])).toBe("");
+    expect(recipeRegion(undefined)).toBe("");
   });
 });

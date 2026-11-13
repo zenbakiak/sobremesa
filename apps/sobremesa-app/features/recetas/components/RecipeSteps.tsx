@@ -6,15 +6,20 @@ import type { SectionAudio } from "@/features/voz/audio";
 import { speakH4, speakingSection, SpeakTitle } from "@/features/voz/speak-section";
 import { StepTimer } from "@/features/voz/StepTimer";
 import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { formatMinutes } from "../format";
 
-// The prose styles target `h3` and `ol` inside the Markdown; the attribute selectors below are more specific, so
-// the steps' own look wins whatever the order of the generated CSS.
-const steps = [
+// The prose styles target `h3`, `h4` and `ol` inside the Markdown; the attribute and `section` selectors below are
+// more specific, so the steps' own look wins whatever the order of the generated CSS. v3 (recipe-show-v3.md): step and
+// `####` titles in upright serif, a bit bigger than v2; the text in sans (Poppins).
+const steps = cn(
+  "font-cuenta",
   "[&_[data-pasos]]:list-none [&_[data-pasos]]:gap-12 [&_[data-pasos]]:pl-0 [&_[data-pasos]>li]:pl-0",
-  "[&_[data-paso]]:font-receta [&_[data-paso]]:text-2xl [&_[data-paso]]:font-semibold",
-  "[&_[data-paso]]:text-receta-acento md:[&_[data-paso]]:text-3xl",
-].join(" ");
+  "[&_[data-paso]]:font-receta [&_[data-paso]]:text-2xl [&_[data-paso]]:font-semibold [&_[data-paso]]:not-italic",
+  "[&_[data-paso]]:text-receta-acento md:[&_[data-paso]]:text-titulo-paso",
+  "[&_section_h4]:font-receta [&_section_h4]:text-2xl [&_section_h4]:font-semibold [&_section_h4]:not-italic",
+  "[&_section_h4]:text-receta-acento md:[&_section_h4]:text-titulo-paso",
+);
 
 /** A numbered list becomes the steps: each item under its own "Paso N" heading, counting from the list's start,
  *  with a ▶ that plays that step and, when it says how long it takes, a box to be told when that time is up (each
@@ -34,7 +39,7 @@ const stepComponents = (all: Step[], audio: SectionAudio): Components => ({
           const at = all.findIndex((s) => s.offset === item?.position?.start.offset);
           const minutes = all[at]?.minutes ?? 0;
           return (
-            <li className={speakingSection}>
+            <li className={cn(speakingSection, "md:text-paso")}>
               <SpeakTitle title={title} src={audio[`step:${at + 1}`]} className="mb-4">
                 <h3 data-paso="">{title}</h3>
               </SpeakTitle>

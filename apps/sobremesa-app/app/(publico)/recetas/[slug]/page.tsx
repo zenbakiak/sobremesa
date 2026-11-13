@@ -13,7 +13,7 @@ import { RecipeHeader } from "@/features/recetas/components/RecipeHeader";
 import { RecipeVariants } from "@/features/recetas/components/RecipeVariants";
 import { RelatedRecipes } from "@/features/recetas/components/RelatedRecipes";
 import { recipeLd, recipeMetadata, recipeNotFoundMetadata } from "@/features/recetas/meta";
-import { getRecipe, getRelated, getVariants } from "@/features/recetas/queries";
+import { getRecipe, getRelated, getVariants, recipeColorStyle } from "@/features/recetas/queries";
 import { getSpeechAudio, sectionAudio } from "@/features/voz/audio";
 import { serverPb } from "@/lib/pb";
 import { jsonLdScript } from "@/lib/seo";
@@ -38,7 +38,8 @@ export default async function RecipePage({ params }: Props) {
   ]);
   const audio = await sectionAudio(recipe, speech);
   return (
-    <article>
+    // The recipe's own color (PRD-10) paints the hero panel and the related tags without one.
+    <article style={recipeColorStyle(recipe.color)}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(recipeLd(recipe)) }}

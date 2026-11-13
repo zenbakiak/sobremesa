@@ -24,6 +24,30 @@ describe("RecipeSteps", () => {
     expect(items[1]).toHaveTextContent("Paso 2Agrega la carne.");
   });
 
+  it("titles steps and #### in upright serif (v3) and writes the steps in sans", () => {
+    const { container } = render(
+      <RecipeSteps>{"#### Marinar\n\n1. Lava el maíz.\n2. Agrega la carne."}</RecipeSteps>,
+    );
+    const steps = container.firstElementChild!;
+    expect(steps).toHaveClass("font-cuenta", "[&_[data-paso]]:not-italic", "[&_section_h4]:not-italic");
+    expect(steps.className).not.toMatch(/\[&_\[data-paso\]\]:italic/);
+    expect(screen.getByRole("heading", { level: 4, name: "Marinar" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "Paso 1" })).toHaveAttribute("data-paso");
+    expect(screen.getByText("Lava el maíz.").closest(".font-cuenta")).toBe(steps);
+    expect(screen.getAllByRole("listitem")[0]).toHaveClass("md:text-paso");
+  });
+
+  it("keeps the ▶ of every «Paso N» and the box of a step with a time (PRD-08/09)", () => {
+    render(
+      <RecipeSteps audio={{ "step:1": mp3("s1"), "step:2": mp3("s2"), "notice:2": mp3("n2") }}>
+        {"1. Lava el maíz.\n2. Hornea 20 minutos."}
+      </RecipeSteps>,
+    );
+    expect(screen.getByRole("button", { name: "Escuchar Paso 1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Escuchar Paso 2" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /Avísame cuando termines este paso/ })).toBeInTheDocument();
+  });
+
   it("counts from where the list starts", () => {
     render(<RecipeSteps>{"4. Retira el ajo.\n5. Extrae la carne."}</RecipeSteps>);
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([

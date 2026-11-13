@@ -239,6 +239,14 @@ URL de archivos: `/api/files/{collectionId}/{recordId}/{filename}?thumb=600x400`
 - Para volver al cálculo automático: `{"nutrition_manual": false}`.
 - Si cambian `nutrients` o `units` de un ingrediente, se recalculan las recetas automáticas que lo usan.
 
+## Color de la receta
+
+`recipes.color` es `"rgba(r, g, b, 0.70)"` o `""`: el color predominante de `cover`, oscurecido para que el texto
+claro se lea (detalle en `docs/arquitectura.md`, sección 10d). Lo calcula el servidor al crear la receta o cambiar
+su portada; sin portada, o si la foto es toda gris o no se puede leer, queda vacío.
+No se escribe por la API: el `color` que mande cualquiera (autor, editor o superusuario) se ignora, y mandarlo no
+cuenta como cambio de contenido.
+
 ## Errores
 
 Formato estándar de PocketBase: `{"status": 403, "message": "Cambio de estado no permitido: in_review → published", "data": {}}`.

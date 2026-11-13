@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/labnl/sobremesa/server/nutrition"
+	"github.com/labnl/sobremesa/server/recipecolor"
 	validation "github.com/pocketbase/ozzo-validation/v4"
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
@@ -106,13 +107,13 @@ func editorial(e *core.RecordRequestEvent, missing func(core.App, *core.Record) 
 	return nil
 }
 
-// contentChanged: the request changes something besides the status. JSON fields compare by value,
+// contentChanged: the request changes something besides the status (color is ignored: derive overwrites it). JSON fields compare by value,
 // so resending the same JSON (e.g. nutrition as read) is not a change.
 func contentChanged(r *core.Record) bool {
 	orig := r.Original()
 	for _, f := range r.Collection().Fields {
 		name := f.GetName()
-		if name == "status" || f.Type() == core.FieldTypeAutodate {
+		if name == "status" || name == "color" || f.Type() == core.FieldTypeAutodate {
 			continue
 		}
 		a, b := r.GetRaw(name), orig.GetRaw(name)
@@ -278,6 +279,21 @@ func uniqueSlug(app core.App, collection, base, fallback, selfId string) string 
 	}
 }
 
+// setColor: the colour is the cover's (recipecolor), recomputed when the recipe is created or its cover changes;
+// whatever color a request sent is replaced. A cover that can't be read leaves it empty and doesn't stop the save.
+func setColor(app core.App, r *core.Record) {
+	orig := r.Original()
+	if !r.IsNew() && len(r.GetUnsavedFiles("cover")) == 0 && r.GetString("cover") == orig.GetString("cover") {
+		r.Set("color", orig.GetString("color"))
+		return
+	}
+	color, err := recipecolor.Cover(app, r)
+	if err != nil {
+		app.Logger().Warn("recipe color: cover not read", "recipe", r.Id, "cover", r.GetString("cover"), "error", err)
+	}
+	r.Set("color", color)
+}
+
 // deferSlug marks (in memory, never stored) a recipe created by a user through the API: no slug until review.
 const deferSlug = "@sobremesaDeferSlug"
 
@@ -355,6 +371,7 @@ func registerRecipeHooks(app core.App) {
 		if err := nutrition.Apply(e.App, r); err != nil {
 			return err
 		}
+		setColor(e.App, r)
 		return e.Next()
 	}
 	app.OnRecordCreate("recipes").BindFunc(derive)

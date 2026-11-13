@@ -27,12 +27,27 @@ export const seed = {
     /** With a time, for the "Avísame…" timer (voz.spec.ts); the step after it is what the timer says next. */
     timedStep: "Hornear 30 minutos.",
     lastStep: "Dejar enfriar sobre una rejilla.",
+    /** Public since PRD-10: the back of the recipe postcard. */
+    memory:
+      "En la casa de la abuela, el domingo empezaba en la cocina con el borbolleo lento del arroz. " +
+      "Decía ella que el secreto no estaba en la canela sino en la paciencia. ".repeat(8),
+    /** The postcard's front writes the region; the seeded taxonomy has states only (no municipality). */
+    region: "Nuevo León",
+    /** A light red cover, so the server's color (PRD-10) comes out reddish and darkened. */
+    coverColor: { r: 240, g: 128, b: 128 },
   },
-  /** Pre-generated voice of `full` (global-setup.ts): Paso 1 and the notice of Paso 2 have their MP3, the rest none. */
+  /** More published recipes (no terms, so the filters of /buscar don't see them): with the others, the related row
+   *  of `full` has enough cards to scroll sideways at 1440 px. */
+  related: [1, 2, 3].map((n) => ({
+    slug: `e2e-receta-relacionada-${n}`,
+    title: `e2e Receta relacionada ${n}`,
+  })),
+  /** Pre-generated voice of `full` (global-setup.ts): Ingredientes, Preparación, Paso 1 and the notice of Paso 2 have
+   *  their MP3, the rest none. */
   speech: {
     voice: "es_MX-claude-high",
     params: { sentence_silence: 0.35 },
-    sections: ["step:1", "notice:2"],
+    sections: ["ingredients", "preparation", "step:1", "notice:2"],
     missing: "Paso 3",
   },
   /** Fills the fields that ask for 100 to 1000 characters to send a recipe to review. */

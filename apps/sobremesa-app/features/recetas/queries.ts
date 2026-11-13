@@ -1,4 +1,4 @@
-import { cache } from "react";
+import { cache, type CSSProperties } from "react";
 import type PocketBase from "pocketbase";
 import { ClientResponseError } from "pocketbase";
 import type { Recipe, Term } from "@sobremesa/shared";
@@ -64,8 +64,22 @@ export async function getRecipeList(
   }
 }
 
-/** A recipe as its page shows it: the card's data, with each term's taxonomy expanded too (for links and JSON-LD). */
-export type RecipeDetail = RecipeCardData;
+/** A recipe as its page shows it: the card's data, with each term's taxonomy expanded too (for links, JSON-LD and the
+ *  postcard's region), and the color of its hero panel ("rgba(r, g, b, a)", set by the server from the cover; PRD-10).
+ *  `memory` is public since PRD-10: the postcard shows it, so the fetch below must keep every field. */
+export type RecipeDetail = RecipeCardData & { color?: string };
+
+const RGBA = /^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(0|1|0?\.\d+|1\.0+)\s*\)$/;
+
+/** The recipe's panel color as the variable the page sets on its <article> (`--color-receta-panel`), or nothing when
+ *  it is missing or not a valid `rgba(r, g, b, a)`: then the default of globals.css applies. */
+export function recipeColorStyle(color: unknown): CSSProperties | undefined {
+  const m = typeof color === "string" ? RGBA.exec(color.trim()) : null;
+  if (!m) return undefined;
+  const [r, g, b, a] = m.slice(1).map(Number);
+  if ([r, g, b].some((c) => c === undefined || c > 255)) return undefined;
+  return { "--color-receta-panel": `rgba(${r}, ${g}, ${b}, ${a})` } as CSSProperties;
+}
 
 /** A published recipe by slug, or null. Memoized per request: metadata and page share one fetch. A PocketBase error
  *  other than "not found" is logged and also yields null (the visitor sees a 404 instead of a broken page). */
@@ -110,7 +124,7 @@ export type RelatedRecipe = Pick<Recipe, "id" | "collectionId" | "title" | "slug
   label: (Pick<Term, "key" | "name"> & { color: string }) | null;
 };
 
-export const RELATED_LIMIT = 3;
+export const RELATED_LIMIT = 5;
 
 const isText = (v: unknown): v is string => typeof v === "string";
 
