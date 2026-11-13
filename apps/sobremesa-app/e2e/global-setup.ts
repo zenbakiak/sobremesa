@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import type PocketBase from "pocketbase";
+import { speechHash, speechSections, type SpeechRecipe } from "@sobremesa/shared";
 import { adminPb, clean, seed } from "./seed";
 
 /** The id of a seeded term named "taxonomía:valor". */
@@ -17,6 +18,27 @@ async function ingredientId(pb: PocketBase, key: string) {
 
 const photo = async (name: string, type: string) =>
   new File([await readFile(new URL(`../public/${name}`, import.meta.url))], name, { type });
+
+/** The worker's audio for some sections of the complete recipe (voz.spec.ts): each hash made from the current text,
+ *  with the voice and parameters stored in the row, as the worker does. The other sections get none, so their ▶ must
+ *  not show. */
+async function seedSpeech(pb: PocketBase, recipe: SpeechRecipe & { id: string }) {
+  const sections = speechSections(recipe);
+  const mp3 = await readFile(new URL("./silencio.mp3", import.meta.url)); // 50 ms of silence
+  for (const key of seed.speech.sections) {
+    const s = sections.find((x) => x.key === key);
+    if (!s) throw new Error(`e2e: la receta completa no tiene la sección ${key}`);
+    const form = new FormData();
+    form.set("recipe", recipe.id);
+    form.set("section", key);
+    form.set("voice", seed.speech.voice);
+    form.set("hash", await speechHash(s.sentences, seed.speech.voice, seed.speech.params));
+    form.set("params", JSON.stringify(seed.speech.params));
+    form.set("duration_ms", "30");
+    form.set("audio", new File([mp3], `${key.replace(/\W/g, "")}.mp3`, { type: "audio/mpeg" }));
+    await pb.collection("speech_audio").create(form);
+  }
+}
 
 /** Creates the records of the home, recipe and search flows: published, draft and in-review recipes, a complete
  *  recipe with a memory about it, a recipe of another region and a published memory. The newest published recipe
@@ -41,7 +63,7 @@ export default async function globalSetup() {
     author: author.id,
     summary: "Una receta de prueba con todos sus datos.",
     story: "Mi **abuela** la hacía los viernes de Cuaresma.",
-    instructions: `1. ${full.step}\n2. Hornear 30 minutos.`,
+    instructions: `1. ${full.step}\n2. ${full.timedStep}\n3. ${full.lastStep}`,
     source: "Doña Lupe, Linares, 1960",
     prep_minutes: 20,
     cook_minutes: 30,
@@ -70,6 +92,7 @@ export default async function globalSetup() {
   form.append("cover", await photo("inicio-hero.webp", "image/webp"));
   form.append("gallery", await photo("talavera-mesa.png", "image/png"));
   const recipe = await pb.collection("recipes").create(form);
+  await seedSpeech(pb, recipe as unknown as SpeechRecipe & { id: string });
   await pb.collection("notes").create({
     ...seed.fullMemory,
     recipe: recipe.id,

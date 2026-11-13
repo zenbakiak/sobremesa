@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Recipe } from "@sobremesa/shared";
-import { formatMinutes, formatNutrient, groupIngredients, lineNote, recipeTimes } from "./format";
+import { formatMinutes, formatNutrient, recipeTimes } from "./format";
 
 describe("formatMinutes", () => {
   it("writes minutes, hours or both", () => {
@@ -44,34 +44,6 @@ describe("recipeTimes", () => {
   });
 });
 
-describe("groupIngredients", () => {
-  it("groups lines in order of first appearance, ungrouped first, keeping the text as written", () => {
-    const lines = [
-      { group: "Masa", text: "500 g de harina" },
-      { text: "Sal al gusto" },
-      { group: "Relleno", text: "1 taza de nata" },
-      { group: "Masa ", text: "2 huevos" },
-      { group: "  ", text: "Agua" },
-    ];
-    expect(groupIngredients(lines)).toEqual([
-      { name: "", lines: [{ text: "Sal al gusto" }, { group: "  ", text: "Agua" }] },
-      {
-        name: "Masa",
-        lines: [
-          { group: "Masa", text: "500 g de harina" },
-          { group: "Masa ", text: "2 huevos" },
-        ],
-      },
-      { name: "Relleno", lines: [{ group: "Relleno", text: "1 taza de nata" }] },
-    ]);
-  });
-
-  it("has no groups without lines", () => {
-    expect(groupIngredients(null)).toEqual([]);
-    expect(groupIngredients([])).toEqual([]);
-  });
-});
-
 describe("formatNutrient", () => {
   it("adds the unit and rounds to one decimal", () => {
     expect(formatNutrient(637, "kcal")).toBe("637 kcal");
@@ -83,17 +55,5 @@ describe("formatNutrient", () => {
     expect(formatNutrient(null, "fat")).toBe("—");
     expect(formatNutrient(undefined, "fiber")).toBe("—");
     expect(formatNutrient(0, "sugars")).toBe("0 g");
-  });
-});
-
-describe("lineNote", () => {
-  it("is the note when the text does not say it", () => {
-    expect(lineNote({ text: "2 chiles poblanos", note: "asados y pelados" })).toBe("asados y pelados");
-  });
-
-  it("is empty when the text already has it, ignoring case, accents and spaces", () => {
-    expect(lineNote({ text: "Perejil al gusto", note: "al gusto" })).toBe("");
-    expect(lineNote({ text: "Sal AL  GUSTO", note: " Al gústo " })).toBe("");
-    expect(lineNote({ text: "1 taza de nata" })).toBe("");
   });
 });

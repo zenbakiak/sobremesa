@@ -1,49 +1,62 @@
 "use client";
 
-import type { IngredientLine } from "@sobremesa/shared";
+import { groupIngredients, type IngredientLine, lineNote } from "@sobremesa/shared";
 import { UtensilsIcon } from "lucide-react";
 import { useId } from "react";
+import type { SectionAudio } from "@/features/voz/audio";
+import { speakingSection, SpeakTitle } from "@/features/voz/speak-section";
 import { t, tn } from "@/lib/i18n";
-import { groupIngredients, lineNote } from "../format";
+import { cn } from "@/lib/utils";
 import { useCheckedLines } from "../useCheckedLines";
 
-type Props = { recipeId: string; lines: IngredientLine[] | null; servings?: number; yield?: string };
+type Props = {
+  recipeId: string;
+  lines: IngredientLine[] | null;
+  servings?: number;
+  yield?: string;
+  /** MP3 of `ingredients` and of each `ingredients:<group>`; a ▶ only where there is one. */
+  audio?: SectionAudio;
+};
 
 /** Ingredients by group ("Para la masa", "Para el relleno"), each line as the person wrote it between rules, with a
  *  box to tick what is already at hand (remembered in this browser), under how many people the recipe serves and
  *  what it yields. */
-export function IngredientList({ recipeId, lines, servings = 0, yield: yields = "" }: Props) {
+export function IngredientList({ recipeId, lines, servings = 0, yield: yields = "", audio = {} }: Props) {
   const [checked, setChecked] = useCheckedLines(recipeId);
   const uid = useId();
   const groups = groupIngredients(lines);
   if (groups.length === 0) return null;
+  const people = servings > 0 ? tn("recipe.people", servings) : "";
+  const yieldText = yields ? t("recipe.yield", { yield: yields }) : "";
   return (
     <section
       aria-labelledby="receta-ingredientes"
-      className="flex flex-col gap-8 border-receta-linea pb-12 lg:border-b"
+      className={cn("flex flex-col gap-8 border-receta-linea pb-12 lg:border-b", speakingSection)}
     >
       <div className="flex flex-col">
-        <h2
-          id="receta-ingredientes"
-          className="pb-2 text-3xl font-semibold text-receta-acento italic md:text-4xl"
-        >
-          {t("recipe.ingredients")}
-        </h2>
-        {servings > 0 && (
+        <SpeakTitle title={t("recipe.ingredients")} src={audio.ingredients} className="pb-2">
+          <h2
+            id="receta-ingredientes"
+            className="text-3xl font-semibold text-receta-acento italic md:text-4xl"
+          >
+            {t("recipe.ingredients")}
+          </h2>
+        </SpeakTitle>
+        {people && (
           <p className="flex items-center gap-2 border-t border-receta-linea py-3 text-xl font-semibold">
             <UtensilsIcon aria-hidden className="size-6" />
-            {tn("recipe.people", servings)}
+            {people}
           </p>
         )}
-        {yields && (
-          <p className="border-t border-receta-linea py-3 text-xl font-semibold">
-            {t("recipe.yield", { yield: yields })}
-          </p>
-        )}
+        {yieldText && <p className="border-t border-receta-linea py-3 text-xl font-semibold">{yieldText}</p>}
       </div>
       {groups.map((g, gi) => (
-        <div key={g.name} className="flex flex-col gap-2">
-          {g.name && <h3 className="text-2xl text-receta-acento italic md:text-3xl">{g.name}</h3>}
+        <div key={g.name} className={cn("flex flex-col gap-2", speakingSection)}>
+          {g.name && (
+            <SpeakTitle title={g.name} src={audio[`ingredients:${g.name}`]}>
+              <h3 className="text-2xl text-receta-acento italic md:text-3xl">{g.name}</h3>
+            </SpeakTitle>
+          )}
           <ul className="flex flex-col border-t border-receta-linea text-xl leading-7">
             {g.lines.map((line, i) => {
               const id = `${gi}.${i}`;
