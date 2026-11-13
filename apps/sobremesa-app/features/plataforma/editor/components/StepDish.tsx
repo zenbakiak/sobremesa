@@ -15,9 +15,10 @@ import { MarkdownField } from "./MarkdownField";
 import { ServingsField } from "./ServingsField";
 import { TermChecks } from "./TermChecks";
 
-const MORE: (keyof RecipeValues)[] = ["summary", "prep_minutes", "cook_minutes", "dish_types"];
+const MORE: (keyof RecipeValues)[] = ["prep_minutes", "cook_minutes", "dish_types"];
 
-/** Step 1: name, servings, state and municipality, occasions; summary, times and dish type under "Más opciones…". */
+/** Step 1: name, servings, state and municipality (one row), occasions and summary; times and dish type under
+ *  "Más opciones…". */
 export function StepDish({ options }: { options: TermOptions }) {
   const form = useFormContext<RecipeValues>();
   const { errors } = form.formState;
@@ -33,50 +34,66 @@ export function StepDish({ options }: { options: TermOptions }) {
     onChange: () => form.setValue("municipality", "", { shouldDirty: true }),
   });
 
+  /** Minutes are whole numbers: whatever is not a digit never reaches the field. */
+  const minutesField = (name: "prep_minutes" | "cook_minutes") => {
+    const field = form.register(name);
+    return {
+      ...field,
+      onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+        e.target.value = e.target.value.replace(/\D/g, "");
+        return field.onChange(e);
+      },
+    };
+  };
+
   return (
     <>
       <EditorField id="recipe-title" label={t("recipeForm.title")} error={errors.title?.message}>
         {(a11y) => <Input {...a11y} {...titleField} className="h-11 bg-background text-lg md:text-lg" />}
       </EditorField>
       <ServingsField />
-      <EditorField id="recipe-region" label={t("recipeForm.region")} error={errors.region?.message}>
-        {(a11y) => (
-          <div className="w-72 max-w-full">
-            <NativeSelect {...a11y} {...regionField} className="h-11 w-full bg-background text-lg">
-              <NativeSelectOption value="">{t("recipeForm.regionPlaceholder")}</NativeSelectOption>
-              {options.states.map((s) => (
-                <NativeSelectOption key={s.id} value={s.id}>
-                  {label(s.name)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </div>
-        )}
-      </EditorField>
-      <EditorField
-        id="recipe-municipality"
-        label={t("recipeForm.municipality")}
-        hint={municipalities.length ? undefined : t("recipeForm.municipalityNone")}
-      >
-        {(a11y) => (
-          <div className="w-72 max-w-full">
-            <NativeSelect
-              {...a11y}
-              {...form.register("municipality")}
-              disabled={!municipalities.length}
-              className="h-11 w-full bg-background text-lg"
-            >
-              <NativeSelectOption value="">{t("recipeForm.municipalityPlaceholder")}</NativeSelectOption>
-              {municipalities.map((m) => (
-                <NativeSelectOption key={m.id} value={m.id}>
-                  {label(m.name)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </div>
-        )}
-      </EditorField>
+      {/* NativeSelect's wrapper is `w-fit`; `*:w-full` makes each select fill its column. */}
+      <div className="grid gap-6 sm:grid-cols-2">
+        <EditorField id="recipe-region" label={t("recipeForm.region")} error={errors.region?.message}>
+          {(a11y) => (
+            <div className="*:w-full">
+              <NativeSelect {...a11y} {...regionField} className="h-11 w-full bg-background text-lg">
+                <NativeSelectOption value="">{t("recipeForm.regionPlaceholder")}</NativeSelectOption>
+                {options.states.map((s) => (
+                  <NativeSelectOption key={s.id} value={s.id}>
+                    {label(s.name)}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </div>
+          )}
+        </EditorField>
+        <EditorField
+          id="recipe-municipality"
+          label={t("recipeForm.municipality")}
+          hint={municipalities.length ? undefined : t("recipeForm.municipalityNone")}
+        >
+          {(a11y) => (
+            <div className="*:w-full">
+              <NativeSelect
+                {...a11y}
+                {...form.register("municipality")}
+                disabled={!municipalities.length}
+                className="h-11 w-full bg-background text-lg"
+              >
+                <NativeSelectOption value="">{t("recipeForm.municipalityPlaceholder")}</NativeSelectOption>
+                {municipalities.map((m) => (
+                  <NativeSelectOption key={m.id} value={m.id}>
+                    {label(m.name)}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </div>
+          )}
+        </EditorField>
+      </div>
       <TermChecks name="occasions" legend={t("recipeForm.occasions")} terms={options.occasions} />
+      <MarkdownField name="summary" label={t("recipeForm.summary")} max={SUMMARY_MAX} />
       <Collapsible open={open} onOpenChange={setMoreOpen} className="flex flex-col gap-6">
         <CollapsibleTrigger asChild>
           <Button type="button" variant="outline" className="self-start text-base">
@@ -85,7 +102,6 @@ export function StepDish({ options }: { options: TermOptions }) {
           </Button>
         </CollapsibleTrigger>
         <CollapsibleContent className="flex flex-col gap-6">
-          <MarkdownField name="summary" label={t("recipeForm.summary")} max={SUMMARY_MAX} />
           <div className="grid gap-6 sm:grid-cols-2">
             {(["prep_minutes", "cook_minutes"] as const).map((name) => (
               <EditorField
@@ -97,8 +113,9 @@ export function StepDish({ options }: { options: TermOptions }) {
                 {(a11y) => (
                   <Input
                     {...a11y}
-                    {...form.register(name)}
+                    {...minutesField(name)}
                     inputMode="numeric"
+                    pattern="[0-9]*"
                     className="h-11 w-32 bg-background text-lg md:text-lg"
                   />
                 )}

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
-import { EyeIcon, HeadingIcon } from "lucide-react";
+import { EyeIcon, HeadingIcon, PencilIcon } from "lucide-react";
 import { Markdown } from "@/components/Markdown";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,7 +21,8 @@ export function withHeading(text: string, cursor: number) {
 
 /**
  * A textarea of the stepper or the memory form. With `preview`, it has a "Título" button (`####`, the only formatting PRD-07 asks
- * for) and shows how the text will read; with `min`/`max`, a character count.
+ * for) and a "Vista previa" toggle that swaps the textarea (hidden, not unmounted, so it keeps its value and its
+ * registration) for how the text will read; with `min`/`max`, a character count.
  */
 export function MarkdownField({
   name,
@@ -56,6 +57,12 @@ export function MarkdownField({
     });
   };
 
+  const togglePreview = () => {
+    setShowPreview(!showPreview);
+    // Back to writing: the textarea shows again with the cursor in it.
+    if (showPreview) requestAnimationFrame(() => area.current?.focus());
+  };
+
   const length = [...value.trim()].length;
   const count =
     max === undefined
@@ -70,24 +77,22 @@ export function MarkdownField({
         <div className="flex flex-col gap-2">
           {preview && (
             <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" onClick={addHeading} aria-controls={id}>
-                <HeadingIcon aria-hidden />
-                {t("recipeForm.heading")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                aria-pressed={showPreview}
-                onClick={() => setShowPreview((v) => !v)}
-              >
-                <EyeIcon aria-hidden />
-                {t("recipeForm.preview")}
+              {!showPreview && (
+                <Button type="button" variant="outline" onClick={addHeading} aria-controls={id}>
+                  <HeadingIcon aria-hidden />
+                  {t("recipeForm.heading")}
+                </Button>
+              )}
+              <Button type="button" variant="outline" onClick={togglePreview}>
+                {showPreview ? <PencilIcon aria-hidden /> : <EyeIcon aria-hidden />}
+                {t(showPreview ? "recipeForm.keepWriting" : "recipeForm.preview")}
               </Button>
             </div>
           )}
           <Textarea
             {...field}
             {...a11y}
+            hidden={preview && showPreview}
             ref={(el) => {
               ref(el);
               area.current = el;

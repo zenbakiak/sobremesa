@@ -10,7 +10,9 @@ import { EditorField } from "./EditorField";
 import { MarkdownField } from "./MarkdownField";
 import { type FileOwner, PhotoField } from "./PhotoField";
 
-/** Step 3: who shared the recipe (or that it is one's own), their story, the memory and two optional photos. */
+const asIs = (text: string) => text;
+
+/** Step 3: who shared the recipe (or that it is one's own), their story and the memory (Markdown, with titles and a preview) and two optional photos. */
 export function StepStory({ owner }: { owner: FileOwner }) {
   const form = useFormContext<RecipeValues>();
   const { errors } = form.formState;
@@ -61,10 +63,17 @@ export function StepStory({ owner }: { owner: FileOwner }) {
       <MarkdownField
         name="sharer_story"
         label={t("recipeForm.sharerStory")}
+        preview={asIs}
         min={STORY_MIN}
         max={STORY_MAX}
       />
-      <MarkdownField name="memory" label={t("recipeForm.memory")} min={STORY_MIN} max={STORY_MAX} />
+      <MarkdownField
+        name="memory"
+        label={t("recipeForm.memory")}
+        preview={asIs}
+        min={STORY_MIN}
+        max={STORY_MAX}
+      />
       <PhotoField
         name="manuscript_photo"
         label={t("recipeForm.manuscript")}

@@ -61,6 +61,15 @@ describe("ReviewRecipe", () => {
     expect(hidden).toHaveTextContent("Olía a leña.");
   });
 
+  it("shows the story and the memory as Markdown, as the stepper previews them", async () => {
+    serve([], { sharer_story: "#### En Linares\nCon **leña**.", memory: "" });
+    renderReview();
+    const hidden = within(await screen.findByRole("region", { name: es["moderation.private"] }));
+    expect(hidden.getByRole("heading", { level: 4, name: "En Linares" })).toBeInTheDocument();
+    expect(hidden.getByText("leña").tagName).toBe("STRONG");
+    expect(hidden.getByText(es["moderation.empty"])).toBeInTheDocument();
+  });
+
   it("approves after confirming, with a toast, and goes back to the queue", async () => {
     const bodies: unknown[] = [];
     serve(bodies);
