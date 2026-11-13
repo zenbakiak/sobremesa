@@ -121,6 +121,7 @@ contenido publicado. Sin sesión, el navegador manda un id aleatorio propio en `
 | `stats`, `stats_daily`, `likes` | ❌ | ❌ | Internas; se leen con `/api/sobremesa/stats` |
 | `imports` | solo el dueño | crear (dueño) | El archivo es **protegido** (se descarga con token) |
 | `recipe_index` | ❌ | ❌ (solo superusuario o worker) | Interno: texto indexado y vector |
+| `speech_audio` | si la receta o la nota está publicada | ❌ (solo superusuario o worker) | Voz pre-generada (MP3) por sección; ver abajo |
 
 ### Flujo editorial (`recipes` y `notes`)
 
@@ -160,6 +161,34 @@ Estados: `draft` → `in_review` → `published`, más `archived`. Lo revisan lo
 - Campos de la plataforma en `recipes`: `ingredients_text` (texto tal como se escribió; la web manda además las
   `ingredient_lines` que salen del parser, con `ingredient` enlazado), `shared_by`, `own_recipe`, `sharer_story`,
   `memory`, `manuscript_photo`, `family_photo` (imagen ≤ 2 MB) y `wizard_step` (0–3).
+
+### Voz pre-generada (`speech_audio`, PRD-09)
+
+El worker convierte en MP3 (Piper + ffmpeg) cada sección que la web lee en voz alta de una receta o nota publicada.
+Nunca se sintetiza en la ruta de lectura ni hay endpoint que sintetice texto arbitrario.
+
+- `speech_audio`: `recipe` o `note` (relación opcional; al borrar el padre se borran sus audios), `section`
+  (≤ 100; claves de `speechSections` en `packages/shared`: `ingredients`, `step:3`, `notice:3`, `memory`…), `hash`
+  (de las oraciones + voz + parámetros, `speechHash`), `voice`, `params` (JSON obligatorio ≤ 2 KB: los parámetros
+  exactos que entraron al hash, p. ej. `{"sentence_silence": 0.35}`), `audio` (un archivo `audio/mpeg` ≤ 5 MB) y
+  `duration_ms`. Índice único (`recipe`, `note`, `section`): una fila por sección.
+- Para saber si un audio sigue vigente, la web calcula `speechHash(oraciones actuales de la sección, fila.voice,
+  fila.params)` y lo compara con `fila.hash`; si no coincide, el texto cambió y el ▶ de esa sección no se muestra.
+- Reglas: list/view `recipe.status = "published" || note.status = "published"` (un anónimo o `reader` no ve audios de
+  borradores); create/update/delete `null` (solo superusuario: el worker). El archivo es público como el resto de los
+  archivos de la receta: `/api/files/speech_audio/{id}/{audio}`. Se guarda en el almacenamiento normal de PocketBase
+  (`pb_data/storage` o S3 si está configurado); el worker lo sube por la API, no monta `pb_data`.
+- `speech_pending` (bool) en `recipes` y `notes` (hook en `server/speech.go`, en todo guardado: API, worker o
+  dashboard): pasa a `true` cuando el registro se publica y, estando publicado, cuando cambia lo que se lee: en
+  recetas `title`, `instructions`, `ingredients_text`, `ingredient_lines`, `story`, `servings` o `yield`; en notas
+  `title` o `body`. Otros campos (`cover`, `summary`, `terms`…) no lo marcan.
+- Solo un superusuario (el worker) escribe `speech_pending` por la API; si un usuario lo manda con un valor distinto
+  del actual, `403`. El worker lo pone en `false` al terminar (`PATCH {"speech_pending": false}`); el hook no lo
+  vuelve a marcar porque ese cambio no toca lo que se lee.
+- Flujo: publicar o editar → `speech_pending = true` → el worker toma uno por ciclo, regenera las secciones cuyo
+  `hash` cambió, borra las que ya no existen y pone `speech_pending = false` → la web muestra el ▶ de una sección solo
+  si su `hash` coincide con el texto actual. Sin pendientes, el worker también toma (uno por ciclo) los registros
+  publicados con filas de otra `voice` u otros `params`, así que cambiar la voz o el silencio los regenera poco a poco.
 
 ### Ejemplos
 
