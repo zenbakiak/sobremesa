@@ -1,12 +1,18 @@
 import { render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { stop } from "@/features/voz/useSpeech";
+import { mockAudio, mp3 } from "@/lib/test/audio";
 import es from "@/messages/es.json";
 import { checkedLinesKey } from "../useCheckedLines";
 import { IngredientList } from "./IngredientList";
 
-afterEach(() => localStorage.clear());
+afterEach(() => {
+  localStorage.clear();
+  stop();
+  vi.restoreAllMocks();
+});
 
 describe("IngredientList", () => {
   it("does not repeat a note the text already has (parser and editor keep it inside the text)", () => {
@@ -95,5 +101,37 @@ describe("IngredientList", () => {
     const html = renderToString(<IngredientList recipeId="r1" lines={lines} />);
     expect(html).toContain('type="checkbox"');
     expect(html).not.toMatch(/checked=""/);
+  });
+
+  describe("listen", () => {
+    const groups = [
+      { group: "Para la masa", text: "500 g de harina" },
+      { group: "Para el relleno", text: "½ kg de queso" },
+    ];
+
+    it("has no ▶ without MP3s", () => {
+      render(<IngredientList recipeId="r1" lines={groups} servings={4} />);
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    });
+
+    it("▶ by Ingredientes and by each group play their own MP3; a group without one has no ▶", async () => {
+      const audio = mockAudio();
+      render(
+        <IngredientList
+          recipeId="r1"
+          lines={groups}
+          audio={{ ingredients: mp3("todo"), "ingredients:Para la masa": mp3("masa") }}
+        />,
+      );
+      expect(screen.getByRole("heading", { level: 3, name: "Para el relleno" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Escuchar Para el relleno" })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Escuchar Ingredientes" }));
+      await userEvent.click(screen.getByRole("button", { name: "Escuchar Para la masa" }));
+      expect(audio.played()).toEqual([mp3("todo"), mp3("masa")]);
+      expect(screen.getByRole("button", { name: "Escuchar Ingredientes" })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+    });
   });
 });

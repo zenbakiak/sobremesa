@@ -437,5 +437,8 @@
   "recipeForm.readOnly.archived": "Archivada",
   "recipeForm.readOnlyBody.in_review": "Un editor la está revisando. Para hacer cambios, retírala de revisión.",
   "recipeForm.readOnlyBody.published": "Ya se ve en el sitio. Para editarla hay que despublicarla.",
-  "recipeForm.readOnlyBody.archived": "Está archivada. Restáurala para volver a editarla."
+  "recipeForm.readOnlyBody.archived": "Está archivada. Restáurala para volver a editarla.",
+  "voz.listen": "Escuchar {title}",
+  "voz.stop": "Detener",
+  "recipe.stepTimer": "Avísame cuando termines este paso ({time})"
 }

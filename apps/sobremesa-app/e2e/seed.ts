@@ -24,6 +24,16 @@ export const seed = {
     ingredient: "500 g de harina de trigo",
     unknownIngredient: "1 pizca de polvo de estrellas",
     step: "Amasar la harina con los huevos.",
+    /** With a time, for the "Avísame…" timer (voz.spec.ts); the step after it is what the timer says next. */
+    timedStep: "Hornear 30 minutos.",
+    lastStep: "Dejar enfriar sobre una rejilla.",
+  },
+  /** Pre-generated voice of `full` (global-setup.ts): Paso 1 and the notice of Paso 2 have their MP3, the rest none. */
+  speech: {
+    voice: "es_MX-claude-high",
+    params: { sentence_silence: 0.35 },
+    sections: ["step:1", "notice:2"],
+    missing: "Paso 3",
   },
   /** Fills the fields that ask for 100 to 1000 characters to send a recipe to review. */
   longText: "Una historia de prueba para las pruebas de punta a punta. ".repeat(3),

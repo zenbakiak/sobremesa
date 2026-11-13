@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
+import { dropHtml, groupH4, plainText } from "@sobremesa/shared";
 import { cn } from "@/lib/utils";
 
 // Long text written by people (a recipe's story and steps, later memories) in Markdown. Raw HTML never renders:
@@ -15,57 +17,45 @@ const prose = cn(
   "[&_blockquote]:border-l-4 [&_blockquote]:border-cafe [&_blockquote]:pl-4 [&_blockquote]:text-cafe [&_blockquote]:italic",
 );
 
-type MdNode = { type: string; value?: string; children?: MdNode[] };
-
-const VOID = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
-
-/** Nodes whose children are inline text: only there is an HTML tag split into opening and closing nodes. */
-const PHRASING = new Set([
-  "paragraph",
-  "heading",
-  "emphasis",
-  "strong",
-  "delete",
-  "link",
-  "linkReference",
-  "tableCell",
-]);
-
-/** Removes raw HTML from the Markdown tree. Every `html` node goes. Block HTML (`<script>…</script>` on its own
- *  lines) is already one node, so at block level nothing else is removed: an unclosed `<div>` never hides the
- *  paragraphs after it. Inline, tags are separate nodes, so everything from an opening tag to its closing tag
- *  goes too (an unclosed tag drops the rest of its paragraph, never more). */
-function dropHtml(node: MdNode) {
-  if (!node.children) return;
-  const inline = PHRASING.has(node.type);
-  const kept: MdNode[] = [];
-  let open = "";
-  for (const child of node.children) {
-    if (child.type === "html") {
-      if (!inline) continue;
-      const html = child.value?.trim() ?? "";
-      const tag = /^<(\/?)([a-z][\w-]*)/i.exec(html);
-      if (open) {
-        if (tag?.[1] && tag[2].toLowerCase() === open) open = "";
-      } else if (
-        tag &&
-        !tag[1] &&
-        !VOID.test(tag[2]) &&
-        !html.endsWith("/>") &&
-        !html.includes(`</${tag[2]}`)
-      ) {
-        open = tag[2].toLowerCase();
-      }
-      continue;
-    }
-    if (open) continue;
-    dropHtml(child);
-    kept.push(child);
-  }
-  node.children = kept;
-}
+type MdNode = {
+  type: string;
+  value?: string;
+  depth?: number;
+  children?: MdNode[];
+  data?: { hName?: string; hProperties?: Record<string, string | number> };
+};
 
 const remarkDropHtml = () => (tree: MdNode) => dropHtml(tree);
+
+/** Wraps each top-level `####` and what follows it (shared `groupH4`, the same sections the voice reads) in a
+ *  `section`, and tells each `h4` which one it is, from 1. */
+const remarkSectionH4 = () => (tree: MdNode) => {
+  let n = 0;
+  tree.children = groupH4(tree.children ?? []).map((g) => {
+    if (!Array.isArray(g)) return g;
+    const [h4] = g;
+    h4.data = { ...h4.data, hProperties: { dataSection: ++n, dataTitle: plainText(h4).trim() } };
+    return { type: "h4Section", children: g, data: { hName: "section" } };
+  });
+};
+
+/** How the `####` sections look: their `className` and their title row, built from the `h4`, its text and the
+ *  section's number (from 1, as `h4:<field>:<n>` of `speechSections` counts them). */
+export type H4Sections = {
+  className: string;
+  title: (h4: ReactNode, section: { n: number; title: string }) => ReactNode;
+};
+
+function h4Components({ className, title }: H4Sections): Components {
+  return {
+    section: ({ children }) => <section className={cn("flex flex-col gap-4", className)}>{children}</section>,
+    h4: ({ node, children }) =>
+      title(<h4>{children}</h4>, {
+        n: Number(node?.properties.dataSection ?? 0),
+        title: String(node?.properties.dataTitle ?? ""),
+      }),
+  };
+}
 
 const components: Components = {
   a: ({ href, title, children }) =>
@@ -78,19 +68,26 @@ const components: Components = {
     ),
 };
 
-/** `components` replaces how some elements render (the recipe steps title each list item), on top of the safe links. */
+/** `components` replaces how some elements render (the recipe steps title each list item), on top of the safe links.
+ *  `h4Sections` (off by default) groups each `####` with its text so its title can carry an action (▶ listen). */
 export function Markdown({
   children,
   className,
   components: own,
+  h4Sections,
 }: {
   children: string;
   className?: string;
   components?: Components;
+  h4Sections?: H4Sections;
 }) {
   return (
     <div className={cn(prose, className)}>
-      <ReactMarkdown skipHtml remarkPlugins={[remarkDropHtml]} components={{ ...components, ...own }}>
+      <ReactMarkdown
+        skipHtml
+        remarkPlugins={h4Sections ? [remarkDropHtml, remarkSectionH4] : [remarkDropHtml]}
+        components={{ ...components, ...(h4Sections && h4Components(h4Sections)), ...own }}
+      >
         {children}
       </ReactMarkdown>
     </div>

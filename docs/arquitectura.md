@@ -165,6 +165,7 @@ flowchart LR
         EMB["Embeddings locales<br/>MiniLM multilingüe 384d"]
         IMP["Importador<br/>PDF · DOCX · MD · TXT"]
         LLM["LLM opcional<br/>Anthropic u Ollama"]
+        VOZ["Voz pre-generada<br/>Piper + ffmpeg → MP3"]
     end
 
     FS[("Archivos<br/>disco local o S3/R2/GCS/MinIO")]
@@ -177,7 +178,7 @@ flowchart LR
     SEARCH --- DB
     SEARCH -- "POST /embed (vector de la consulta)" --> EMB
     API --- FS
-    Worker -- "superusuario: lee pendientes,<br/>escribe vectores y borradores" --> API
+    Worker -- "superusuario: lee pendientes,<br/>escribe vectores, borradores y audios" --> API
     IMP -. "solo si el parser no basta" .-> LLM
 ```
 
@@ -210,6 +211,7 @@ Para el autohospedaje mínimo basta con el binario `sobremesa serve`: el sitio q
 |---|---|
 | `main.go` | Arranque, migraciones en Go, rutas `/api/sobremesa/*`, almacenamiento desde variables de entorno |
 | `recipes.go` | Hooks: rol por defecto, bloqueo de escalamiento de rol, **máquina de estados editorial**, slug único, ingredientes derivados y `published_at` |
+| `speech.go` | Hook de `speech_pending`: marca qué recetas y notas publicadas necesitan voz nueva (PRD-09) |
 | `search.go` | Mantenimiento del índice FTS5 y de `recipe_index`, índice vectorial en memoria, endpoint de búsqueda |
 | `migrations/collections.json` | **Esquema y API rules** de todas las colecciones (fuente de verdad, legible) |
 | `migrations/seed_taxonomy.json` | Taxonomía inicial (del diccionario) e ingredientes canónicos |
@@ -236,7 +238,7 @@ app.OnRecordUpdateRequest("recipes").BindFunc(func(e *core.RecordRequestEvent) e
 })
 ```
 
-### 5.2 `worker/` — embeddings e importación (TypeScript)
+### 5.2 `worker/` — embeddings, importación y voz (TypeScript)
 
 Proceso Node (≥ 24, ejecuta `.ts` sin compilar) que se autentica como superusuario y consulta cada 5 s:
 
@@ -246,6 +248,21 @@ Proceso Node (≥ 24, ejecuta `.ts` sin compilar) que se autentica como superusu
 2. **`POST /embed`**: el servidor le pide el vector de cada consulta de búsqueda (timeout de 3 s; si falla,
    la búsqueda sigue solo con texto).
 3. **Importaciones**: procesa `imports` en estado `pending` ([§10](#10-importación-de-documentos-y-uso-de-llm)).
+4. **Voz** (PRD-09, solo si `PIPER_BIN` está configurado): toma **una** receta o nota publicada con
+   `speech_pending = true` (lo marca el hook de `server/speech.go` al publicar o al cambiar lo que se lee), calcula
+   sus secciones con `speechSections` de `packages/shared`, sintetiza con Piper las que cambiaron de `hash` (un solo
+   proceso por registro: una línea por oración, un WAV por línea; el worker las une con `PIPER_SENTENCE_SILENCE`), las
+   convierte a MP3 mono de 48 kbps con `ffmpeg` y las sube a `speech_audio` por la API; borra las secciones que ya no
+   existen y pone `speech_pending = false`, salvo que el registro haya cambiado (`updated`) mientras sintetizaba: entonces
+   la marca queda para el siguiente ciclo. En un ciclo sin pendientes toma un registro publicado cuyas filas tengan
+   otra `voice` u otros `params` (cambió `PIPER_VOICE` o `PIPER_SENTENCE_SILENCE`), así que cambiar la voz regenera
+   todo poco a poco. Si Piper o ffmpeg fallan, el registro sigue como estaba y espera 5 min sin
+   frenar a los demás ni a los embeddings. Programas externos con argumentos en arreglo (sin shell) y tiempo límite.
+   Piper ([piper1-gpl](https://github.com/OHF-Voice/piper1-gpl), GPL-3.0, programa aparte) y `ffmpeg` van en la imagen
+   del worker (`linux/arm64` y `linux/amd64`); las voces (`PIPER_VOICE`) se descargan a `MODELS_DIR`. Los MP3 son
+   archivos de PocketBase (`pb_data/storage` o S3): el worker no monta `pb_data`. Piper es una red pequeña (VITS), no
+   un LLM; nunca corre en la ruta de lectura. Mientras sintetiza, el ciclo del worker espera (embeddings e
+   importaciones se atrasan hasta que termina ese registro); `/embed` sigue respondiendo.
 
 ### 5.3 `packages/shared/` — tipos y parser determinista
 

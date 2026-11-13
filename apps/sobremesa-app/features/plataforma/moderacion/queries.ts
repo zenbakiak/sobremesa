@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { Media, Note, Recipe, User } from "@sobremesa/shared";
 import type { RecipeCardData } from "@/components/RecipeCard";
+import { getSpeechAudio, sectionAudio, type SectionAudio } from "@/features/voz/audio";
 import { pb } from "@/lib/pb";
 import type { ListState } from "../params";
 import { PAGE_SIZE } from "../queries";
@@ -66,14 +67,15 @@ export const reviewRecipeQuery = (id: string) =>
   });
 
 export type ReviewNote = Note & { expand?: { author?: User; recipe?: Recipe } };
-export type ReviewMemory = { note: ReviewNote; media: Media[] };
+/** `audio`: the MP3 of each section read aloud (none while in review: the API rules keep its audio hidden). */
+export type ReviewMemory = { note: ReviewNote; media: Media[]; audio: SectionAudio };
 
-/** A memory with its author, the recipe it is about and its files. */
+/** A memory with its author, the recipe it is about, its files and its voice. */
 export const reviewMemoryQuery = (id: string) =>
   queryOptions({
     queryKey: ["moderation", "notes", "one", id],
     queryFn: async (): Promise<ReviewMemory> => {
-      const [note, media] = await Promise.all([
+      const [note, media, rows] = await Promise.all([
         pb().collection("notes").getOne<ReviewNote>(id, { expand: "author,recipe", requestKey: null }),
         pb()
           .collection("media")
@@ -82,8 +84,9 @@ export const reviewMemoryQuery = (id: string) =>
             sort: "sort,created",
             requestKey: null,
           }),
+        getSpeechAudio(pb(), "note", id),
       ]);
-      return { note, media };
+      return { note, media, audio: await sectionAudio(note, rows) };
     },
   });
 

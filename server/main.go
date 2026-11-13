@@ -67,6 +67,7 @@ func register(app core.App) {
 	registerRecipeHooks(app)
 	registerSearchHooks(app)
 	registerNoteHooks(app)
+	registerSpeechHooks(app)
 	registerStats(app)
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {

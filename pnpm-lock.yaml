@@ -173,6 +173,10 @@ importers:
         version: 7.0.2
 
   packages/shared:
+    dependencies:
+      mdast-util-from-markdown:
+        specifier: ^2.0.3
+        version: 2.0.3
     devDependencies:
       '@types/node':
         specifier: ^26.6.4

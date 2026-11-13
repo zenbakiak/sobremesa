@@ -1,12 +1,15 @@
 import { Markdown } from "@/components/Markdown";
+import { cn } from "@/lib/utils";
+import type { SectionAudio } from "@/features/voz/audio";
+import { speakH4, speakingSection, SpeakTitle } from "@/features/voz/speak-section";
 import { t } from "@/lib/i18n";
 import type { RecipeDetail } from "../queries";
 import { IngredientList } from "./IngredientList";
 import { RecipeSteps } from "./RecipeSteps";
 
 /** Ingredients beside the steps on wide screens, split by a golden rule (stacked on phones, ingredients first),
- *  then the story. */
-export function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
+ *  then the story. Each section's ▶ plays its MP3 from `audio`, where there is one. */
+export function RecipeBody({ recipe, audio = {} }: { recipe: RecipeDetail; audio?: SectionAudio }) {
   return (
     <>
       <div className="grid gap-14 font-receta text-cafe lg:grid-cols-[minmax(0,502fr)_minmax(0,817fr)] lg:gap-15">
@@ -15,18 +18,28 @@ export function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
             recipeId={recipe.id}
             lines={recipe.ingredient_lines}
             servings={recipe.servings}
+            audio={audio}
             yield={recipe.yield}
           />
         </div>
         {recipe.instructions && (
-          <section aria-labelledby="receta-preparacion" className="flex flex-col gap-8">
-            <h2
-              id="receta-preparacion"
-              className="border-b border-receta-linea pb-3 text-3xl font-semibold text-receta-acento italic md:text-4xl"
+          <section
+            aria-labelledby="receta-preparacion"
+            className={cn("flex flex-col gap-8", speakingSection)}
+          >
+            <SpeakTitle
+              title={t("recipe.instructions")}
+              src={audio.preparation}
+              className="border-b border-receta-linea pb-3"
             >
-              {t("recipe.instructions")}
-            </h2>
-            <RecipeSteps>{recipe.instructions}</RecipeSteps>
+              <h2
+                id="receta-preparacion"
+                className="text-3xl font-semibold text-receta-acento italic md:text-4xl"
+              >
+                {t("recipe.instructions")}
+              </h2>
+            </SpeakTitle>
+            <RecipeSteps audio={audio}>{recipe.instructions}</RecipeSteps>
           </section>
         )}
       </div>
@@ -35,7 +48,7 @@ export function RecipeBody({ recipe }: { recipe: RecipeDetail }) {
           <h2 id="receta-historia" className="font-titulo text-3xl font-bold text-cafe italic">
             {t("recipe.story")}
           </h2>
-          <Markdown>{recipe.story}</Markdown>
+          <Markdown h4Sections={speakH4(audio, "story")}>{recipe.story}</Markdown>
         </section>
       )}
     </>

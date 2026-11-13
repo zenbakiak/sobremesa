@@ -1,4 +1,4 @@
-// Sobremesa worker: embeddings (+ /embed for query vectors) and document imports.
+// Sobremesa worker: embeddings (+ /embed for query vectors), document imports and pre-generated voice.
 // Talks to PocketBase as a superuser; polls every POLL_MS.
 
 import { createServer } from "node:http";
@@ -6,10 +6,13 @@ import PocketBase from "pocketbase";
 import type { Import } from "@sobremesa/shared";
 import { embed, MODEL } from "./embed.ts";
 import { processImport } from "./importer.ts";
+import { speechConfig, speechWorker } from "./speech.ts";
 
 const pb = new PocketBase(process.env.PB_URL ?? "http://127.0.0.1:8090");
 pb.autoCancellation(false);
 const POLL_MS = Number(process.env.POLL_MS ?? 5000);
+const speech = speechConfig(); // null without PIPER_BIN; throws on a bad PIPER_VOICE
+const speechPending = speech ? speechWorker(pb, speech) : async () => 0;
 
 async function login() {
   if (!pb.authStore.isValid) {
@@ -37,7 +40,7 @@ async function loop() {
   for (;;) {
     try {
       await login();
-      const n = (await embedPending()) + (await importPending());
+      const n = (await embedPending()) + (await importPending()) + (await speechPending());
       if (n) continue; // drain the queue before sleeping
     } catch (err) {
       console.error("worker:", err);
@@ -63,5 +66,5 @@ createServer(async (req, res) => {
 }).listen(Number(process.env.WORKER_PORT ?? 8091), process.env.WORKER_HOST ?? "127.0.0.1");
 
 await embed(["calentando"]); // load the model before taking work
-console.log(`worker ready (${MODEL})`);
+console.log(`worker ready (${MODEL}; voice: ${speech?.voice ?? "off"})`);
 loop();
