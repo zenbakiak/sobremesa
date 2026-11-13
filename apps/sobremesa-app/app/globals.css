@@ -20,21 +20,27 @@
   /* Dark scrim under the bands (not in Figma): white text stays ≥ 4.5:1 even over a pure-white photo (4.88 under
      the amber band, 5.2 under the sage one). */
   --color-banda-velo: rgba(0, 0, 0, 0.7);
-  /* Recipe page (docs/diseno/contexto/recipe-show.md): hero panel, its talavera flowers and the text on it. */
+  /* Recipe page (docs/diseno/contexto/recipe-show-v3.md, PRD-10). The hero panel is a veil of the recipe's own color
+     (the server picks it from the cover, darkened until papel on it is ≥ 3:1) over public/receta-fondo.png. The page
+     sets --color-receta-panel on its <article>; this is the fallback for recipes without a cover or a color. */
   --color-vino: #874d4a;
-  --color-vino-patron: #7c3e36;
+  --color-receta-panel: rgba(124, 62, 54, 0.7);
   --color-papel: #faf6f0;
-  /* Recipe body v2 (docs/diseno/contexto/recipe-show-v2.md): a translucent veil over the golden flower tile
-     (public/receta-fondo.png) and the accent of its titles. Both will change per recipe later (override the
-     variable on the page); for now the values sampled from the capture (the veil leaves ≈ crema #fcf9e9).
-     Contrast of the accent is design's call (decision 2026-11-07): not darkened here. */
-  --color-receta-velo: rgba(252, 249, 233, 0.92);
+  /* Recipe body: plain peach (v3) and the accent of its titles. Contrast of the accent is design's call (decision
+     2026-11-07): not darkened here. */
+  --color-receta-velo: #feeee2;
   --color-receta-acento: #d3a372;
   --color-receta-linea: #a27a3a;
   --color-receta-separador: #956821;
-  /* "Recetas relacionadas" band and its talavera flowers. */
-  --color-relacionadas: #80a2c0;
-  --color-relacionadas-patron: #6d88a3;
+  /* "Recetas relacionadas" band (the footer's background) and its near-black text. */
+  --color-relacionadas: #f7f9f7;
+  --color-relacionadas-tinta: #181908;
+  /* Recipe postcard (PostalAnimada.png, PostalAnimada2.png): the veil under the dialog, the shade over the cover so
+     its handwriting reads, the printed heading and the ink of the memory. */
+  --color-postal-velo: rgba(0, 0, 0, 0.8);
+  --color-postal-sombra: rgba(0, 0, 0, 0.25);
+  --color-postal-imprenta: #000;
+  --color-postal-tinta: #335695;
 
   /* Cenefa relief (not in Figma, asked by the user): a light edge along its bottom, a tight contact shadow and a soft
      one, so the strip reads as raised a little over the content. */
@@ -54,14 +60,29 @@
   --aspect-hero: 1440 / 756;
   --aspect-receta: 433.57 / 682.64;
   --aspect-memoria: 571 / 375;
-  /* Photo of a related-recipe card (recipe-show-v2.md: 450 × 330). */
-  --aspect-relacionada: 450 / 330;
+  /* Photo of a related-recipe card (recipe-show-v3.md: 450 × 234) and the postcard (1128 × 716). */
+  --aspect-relacionada: 450 / 234;
+  --aspect-postal: 1128 / 716;
+  /* Recipe page v3: hero summary and step text (24 and 22 px on a 38 px line), section titles (40 px), step titles
+     (a bit bigger than v2's 30 px, decision 3 of PRD-10) and related-card titles (28 px). */
+  --text-resumen: 1.5rem;
+  --text-resumen--line-height: 2.375rem;
+  --text-paso: 1.375rem;
+  --text-paso--line-height: 2.375rem;
+  --text-titulo-seccion: 2.5rem;
+  --text-titulo-seccion--line-height: 1.2;
+  --text-titulo-paso: 2rem;
+  --text-titulo-paso--line-height: 1.25;
+  --text-tarjeta: 1.75rem;
+  --text-tarjeta--line-height: 1.3;
+  --tracking-receta: 0.1em;
   --spacing-memoria: 35.6875rem;
 }
 
 /* WCAG contrast (normal text needs 4.5:1; large text and UI parts 3:1):
    foreground/background tinta on crema 13.51 · secondary crema on cobalto 9.21 · muted café on hueso 6.54 ·
-   café on crema 7.53 · ring cobalto on crema 9.21 · papel on vino 6.1 (recipe hero; focus there is papel too).
+   café on crema 7.53 · ring cobalto on crema 9.21 · papel on the recipe panel ≥ 3:1, for large text (the server darkens
+   its color, PRD-10; focus there is papel too).
    primary crema on caléndula 3.57 (tinta 3.78, white 3.78): passes AA only for large text (≥ 24 px, or ≥ 18.66 px
    bold) and non-text UI. Caléndula is not a color for small text or small-text buttons. */
 :root {
@@ -88,6 +109,8 @@
 
 @theme inline {
   --font-logo: var(--font-reenie-beanie);
+  /* Handwriting of the recipe postcard (Reenie Beanie, its only weight: 400). */
+  --font-postal: var(--font-reenie-beanie);
   --font-serif: var(--font-playfair-display);
   /* Hero, section titles and cards use Playfair (not Display) at optical size 12 (docs/diseno/contexto/247-99755-hero.md). */
   --font-titulo: var(--font-playfair);
@@ -223,27 +246,125 @@
   }
 }
 
-/* Talavera flowers over the recipe hero panel (docs/diseno/contexto/recipe-show.md): a staggered grid, one flower at
-   the corners of each 200 × 170 px tile and one in its middle. The SVG is a mask, so the color stays a token. The
-   panel needs `isolate` so the flowers sit behind its content. */
+/* Recipe page v3 (PRD-10). */
 @layer components {
-  .talavera::before {
-    content: "";
+  /* Hero panel: the recipe's color as a veil over the background image. */
+  .receta-panel {
+    background-image:
+      linear-gradient(var(--color-receta-panel), var(--color-receta-panel)), url("/receta-fondo.png");
+  }
+  /* Recipe body: plain peach. */
+  .receta-fondo {
+    background-color: var(--color-receta-velo);
+  }
+  /* Related recipes: a row that starts aligned with the content (x 30 of the 1440 px frame, centered beyond it) and
+     runs to the right edge of the window, scrolling sideways. */
+  .relacionadas-fila {
+    --relacionadas-inicio: max(1.25rem, calc((100vw - var(--container-contenido)) / 2 + 1.25rem));
+    padding-inline: var(--relacionadas-inicio) 1.25rem;
+    scroll-padding-inline: var(--relacionadas-inicio);
+  }
+  @media (width >= 48rem) {
+    .relacionadas-fila {
+      --relacionadas-inicio: max(1.875rem, calc((100vw - var(--container-contenido)) / 2 + 1.875rem));
+    }
+  }
+}
+
+/* Recipe postcard (PostalAnimada.png, PostalAnimada2.png): 1128 × 716 at most, within 90 % of the window (the margins
+   on phones). It is a size container: the handwriting scales with its width (cqw = 1 % of the card's width), so the
+   sizes below are the capture's px over 11.28. Turning it over is a 3D flip; with reduced motion, a short fade. */
+@layer components {
+  .postal {
+    width: min(calc(100vw - 2rem), 70.5rem, calc(90dvh * 1128 / 716));
+    aspect-ratio: var(--aspect-postal);
+    container-type: inline-size;
+    perspective: 250cqw;
+  }
+  .postal-giro {
+    position: relative;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.8s ease-in-out;
+  }
+  .postal-giro[data-volteada="true"] {
+    transform: rotateY(180deg);
+  }
+  .postal-cara {
     position: absolute;
     inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-color: var(--color-vino-patron);
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 200 170'%3E%3Cdefs%3E%3Cpath id='l' d='M0-9C9-15 9-28 0-41C-9-28-9-15 0-9Z'/%3E%3Cpath id='s' d='M0-10C6-14 6-23 0-30C-6-23-6-14 0-10Z'/%3E%3Cg id='f'%3E%3Ccircle r='3.5'/%3E%3Cuse xlink:href='%23l'/%3E%3Cuse xlink:href='%23l' transform='rotate(90)'/%3E%3Cuse xlink:href='%23l' transform='rotate(180)'/%3E%3Cuse xlink:href='%23l' transform='rotate(270)'/%3E%3Cuse xlink:href='%23s' transform='rotate(45)'/%3E%3Cuse xlink:href='%23s' transform='rotate(135)'/%3E%3Cuse xlink:href='%23s' transform='rotate(225)'/%3E%3Cuse xlink:href='%23s' transform='rotate(315)'/%3E%3C/g%3E%3C/defs%3E%3Cuse xlink:href='%23f' x='100' y='85'/%3E%3Cuse xlink:href='%23f'/%3E%3Cuse xlink:href='%23f' x='200'/%3E%3Cuse xlink:href='%23f' y='170'/%3E%3Cuse xlink:href='%23f' x='200' y='170'/%3E%3C/svg%3E");
-    mask-size: 12.5rem 10.625rem;
+    overflow: hidden;
+    backface-visibility: hidden;
   }
-  /* The same flowers, darker blue, over the "Recetas relacionadas" band. */
-  .talavera-cielo::before {
-    background-color: var(--color-relacionadas-patron);
+  .postal-reverso {
+    transform: rotateY(180deg);
   }
-  /* Recipe body: the veil color painted over the repeated flower tile. */
-  .receta-fondo {
-    background-image:
-      linear-gradient(var(--color-receta-velo), var(--color-receta-velo)), url("/receta-fondo.png");
+  /* Front: the title top right, the region bottom left, the flip icon bottom right. */
+  .postal-titulo {
+    top: 5cqw;
+    right: 5cqw;
+    max-width: 60%;
+    font-size: 4.25cqw;
+    line-height: 1.25;
+    text-align: right;
+  }
+  .postal-region {
+    bottom: 2cqw;
+    left: 7.8cqw;
+    font-size: max(0.875rem, 2.13cqw);
+  }
+  .postal-voltear {
+    right: 3cqw;
+    bottom: 3cqw;
+    width: max(1.25rem, 3.5cqw);
+    height: max(1.25rem, 3.5cqw);
+  }
+  /* Back: "Tarjeta Postal" / "Carte Postale" centered on top, the stamp at the left, the postmark over the title.
+     The stamp and postmark files have transparent margins: their widths make the visible ink ~95 and ~170 px. */
+  .postal-encabezado {
+    top: 3.5cqw;
+  }
+  .postal-encabezado-es {
+    font-size: max(1rem, 2.84cqw);
+    letter-spacing: 0.2em;
+  }
+  .postal-encabezado-fr {
+    font-size: max(0.75rem, 1.6cqw);
+  }
+  .postal-timbre {
+    top: 2.5cqw;
+    left: 4cqw;
+    width: 9.4cqw;
+  }
+  .postal-sello {
+    top: 2cqw;
+    left: 52cqw;
+    width: 16.7cqw;
+  }
+  /* The memory: below the heading, scrolling inside the card when it doesn't fit. */
+  .postal-memoria {
+    top: 16cqw;
+    padding: 0 9cqw 4cqw;
+    font-size: max(1.125rem, 3cqw);
+    line-height: 1.1;
+    letter-spacing: 0.25em;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .postal-giro,
+    .postal-giro[data-volteada="true"] {
+      transform: none;
+      transition: none;
+    }
+    .postal-cara {
+      transition: opacity 0.2s ease-in-out;
+    }
+    .postal-reverso,
+    .postal-giro[data-volteada="true"] .postal-frente {
+      transform: none;
+      opacity: 0;
+    }
+    .postal-giro[data-volteada="true"] .postal-reverso {
+      opacity: 1;
+    }
   }
 }

@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import type PocketBase from "pocketbase";
+import sharp from "sharp";
 import { speechHash, speechSections, type SpeechRecipe } from "@sobremesa/shared";
 import { adminPb, clean, seed } from "./seed";
 
@@ -18,6 +19,14 @@ async function ingredientId(pb: PocketBase, key: string) {
 
 const photo = async (name: string, type: string) =>
   new File([await readFile(new URL(`../public/${name}`, import.meta.url))], name, { type });
+
+/** A plain-color photo (PNG), for the server to pick its color from. */
+async function colorPhoto(name: string, { r, g, b }: { r: number; g: number; b: number }) {
+  const png = await sharp({ create: { width: 600, height: 400, channels: 3, background: { r, g, b } } })
+    .png()
+    .toBuffer();
+  return new File([new Uint8Array(png)], name, { type: "image/png" });
+}
 
 /** The worker's audio for some sections of the complete recipe (voz.spec.ts): each hash made from the current text,
  *  with the voice and parameters stored in the row, as the worker does. The other sections get none, so their ▶ must
@@ -41,8 +50,8 @@ async function seedSpeech(pb: PocketBase, recipe: SpeechRecipe & { id: string })
 }
 
 /** Creates the records of the home, recipe and search flows: published, draft and in-review recipes, a complete
- *  recipe with a memory about it, a recipe of another region and a published memory. The newest published recipe
- *  and memory are the home's. */
+ *  recipe (light red cover, memory, audio) with a memory note about it, a recipe of another region, three more
+ *  for its related row and a published memory. The newest published recipe and memory are the home's. */
 export default async function globalSetup() {
   const pb = await adminPb();
   await clean(pb);
@@ -65,6 +74,7 @@ export default async function globalSetup() {
     story: "Mi **abuela** la hacía los viernes de Cuaresma.",
     instructions: `1. ${full.step}\n2. ${full.timedStep}\n3. ${full.lastStep}`,
     source: "Doña Lupe, Linares, 1960",
+    memory: full.memory,
     prep_minutes: 20,
     cook_minutes: 30,
     servings: 4,
@@ -89,7 +99,7 @@ export default async function globalSetup() {
   };
   for (const [k, v] of Object.entries(fields)) form.append(k, String(v));
   for (const ref of full.terms) form.append("terms", await termId(pb, ref));
-  form.append("cover", await photo("inicio-hero.webp", "image/webp"));
+  form.append("cover", await colorPhoto("portada.png", full.coverColor));
   form.append("gallery", await photo("talavera-mesa.png", "image/png"));
   const recipe = await pb.collection("recipes").create(form);
   await seedSpeech(pb, recipe as unknown as SpeechRecipe & { id: string });
@@ -130,6 +140,13 @@ export default async function globalSetup() {
     review.append("terms", await termId(pb, seed.full.terms[0]));
     review.append("cover", await photo("inicio-hero.webp", "image/webp"));
     await pb.collection("recipes").create(review);
+  }
+  for (const related of seed.related) {
+    const card = new FormData();
+    for (const [k, v] of Object.entries({ ...related, status: "published", author: author.id }))
+      card.append(k, v);
+    card.append("cover", await photo("inicio-hero.webp", "image/webp"));
+    await pb.collection("recipes").create(card);
   }
   await pb.collection("recipes").create({ ...seed.recipe, status: "published", author: author.id });
   await pb.collection("notes").create({

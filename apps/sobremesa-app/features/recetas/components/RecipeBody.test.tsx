@@ -24,7 +24,9 @@ describe("RecipeBody", () => {
   it("▶ by Preparación plays the preparation MP3", async () => {
     const audio = mockAudio();
     render(<RecipeBody recipe={recipe()} audio={{ preparation: mp3("prep") }} />);
-    expect(screen.getByRole("heading", { level: 2, name: "Preparación" })).toBeInTheDocument();
+    const title = screen.getByRole("heading", { level: 2, name: "Preparación" });
+    expect(title).toHaveClass("md:text-titulo-seccion"); // v3: upright, ~40 px
+    expect(title).not.toHaveClass("italic");
     await userEvent.click(screen.getByRole("button", { name: "Escuchar Preparación" }));
     expect(audio.played()).toEqual([mp3("prep")]);
   });

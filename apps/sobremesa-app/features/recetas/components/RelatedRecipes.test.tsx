@@ -36,7 +36,7 @@ describe("RelatedRecipes", () => {
     expect(within(arroz!).queryByText("Guisados")).not.toBeInTheDocument();
   });
 
-  it("paints a tag without a valid color in the hero's wine", () => {
+  it("paints a tag without a valid color in the recipe's panel color, with light text", () => {
     render(
       <RelatedRecipes
         recipes={[
@@ -47,9 +47,21 @@ describe("RelatedRecipes", () => {
     );
     for (const name of ["Postres", "Raro"]) {
       const tag = screen.getByText(name);
-      expect(tag).toHaveClass("bg-vino");
+      expect(tag).toHaveClass("bg-receta-panel", "text-papel");
       expect(tag.getAttribute("style")).toBeNull();
     }
+  });
+
+  it("lays up to five cards in a plain band, on a row that scrolls sideways", () => {
+    const five = ["a", "b", "c", "d", "e"].map((id) => recipe({ id, slug: id, title: `Receta ${id}` }));
+    render(<RelatedRecipes recipes={five} />);
+    const band = screen.getByRole("region", { name: es["recipe.related"] });
+    expect(band).toHaveClass("bg-relacionadas", "text-relacionadas-tinta");
+    expect(band).not.toHaveClass("talavera");
+    expect(band).not.toHaveClass("text-white");
+    const row = within(band).getByRole("list");
+    expect(row).toHaveClass("flex", "overflow-x-auto", "snap-x");
+    expect(within(row).getAllByRole("link")).toHaveLength(5);
   });
 
   it("shows a card without a cover with no image", () => {
