@@ -29,7 +29,7 @@ export function SearchView({
 }) {
   const form = <SearchFilters state={state} filters={filters} ingredients={ingredients} />;
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-10 px-5 pt-12 pb-20 md:px-15">
+    <div className="mx-auto flex w-full max-w-contenido flex-col gap-10 px-5 pt-12 pb-20 md:px-15">
       <SectionHeading as="h1" id="buscar" title={t("search.title")} subtitle={t("search.subtitle")} />
       <SearchBar state={state} />
       <div className="grid gap-10 lg:grid-cols-[17rem_1fr]">

@@ -26,7 +26,7 @@ test("filtrar por un término reduce la lista y queda en la URL", async ({ page 
   await filters.getByRole("checkbox", { name: seed.full.termName, exact: true }).check();
   await filters.getByRole("button", { name: es["recipes.apply"] }).click();
 
-  await expect(page).toHaveURL(/[?&]terms=region(:|%3A)sur_nl/);
+  await expect(page).toHaveURL(/[?&]terms=region(:|%3A)nuevo_leon/);
   await expect(card(page, seed.full.title)).toBeVisible();
   await expect(card(page, seed.recipe.title)).toHaveCount(0);
   await expect(page.getByRole("list", { name: es["recipes.active"] })).toContainText(seed.full.termName);
@@ -46,7 +46,8 @@ test("el detalle de una receta muestra ingredientes, preparación y la memoria r
   const ingredients = page.getByRole("region", { name: es["recipe.ingredients"] });
   await expect(ingredients.getByText(seed.full.ingredient)).toBeVisible();
   const steps = page.getByRole("region", { name: es["recipe.instructions"] });
-  await expect(steps.getByRole("listitem").first()).toHaveText(seed.full.step);
+  await expect(steps.getByRole("heading", { level: 3 }).first()).toHaveText("Paso 1");
+  await expect(steps.getByRole("listitem").first()).toContainText(seed.full.step);
 
   const nutrition = page.getByRole("region", { name: es["nutrition.title"] });
   await expect(nutrition.getByRole("table")).toBeVisible();
@@ -55,6 +56,16 @@ test("el detalle de una receta muestra ingredientes, preparación y la memoria r
   await expect(card(page, seed.fullMemory.title)).toBeVisible();
   const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}");
   expect(ld).toMatchObject({ "@type": "Recipe", name: seed.full.title });
+});
+
+test("un ingrediente marcado sigue marcado al recargar", async ({ page }) => {
+  await page.goto(`/recetas/${seed.full.slug}`);
+  const box = page.getByRole("checkbox", { name: seed.full.ingredient });
+  await expect(box).not.toBeChecked();
+  await box.check();
+  await page.reload();
+  await expect(box).toBeChecked();
+  await box.uncheck();
 });
 
 test("un término de la receta lleva a la lista filtrada", async ({ page }) => {

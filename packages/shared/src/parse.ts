@@ -145,16 +145,25 @@ const STEP_MARK = /^(\d+[.)](?!\d)|[-*•])\s*/;
 
 /** Splits plain text or markdown into a recipe using common Spanish cookbook headings. */
 export function parseRecipeText(input: string): ParsedRecipe {
-  const lines = input.replace(/\r/g, "").split("\n").map((l) => l.trim());
+  const lines = input.replace(/\r\n?/g, "\n").split("\n").map((l) => l.trim());
+  // PDF page footer: the title followed by the page number, glued to the text ("…, laPan de Plátano1 …")
+  // or alone on its line ("Pan de Plátano 2"). Not after a space: "Acomoda Galletas 4" is real text.
+  const first = (lines.find(Boolean) ?? "").replace(/^#+\s*/, "").replace(/\*\*/g, "").trim();
+  const t = first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const footer = first && new RegExp(`(?<=\\S)${t}\\s*\\d{1,3}(?!\\d)\\s*|^${t}\\s*\\d{1,3}$`, "g");
   let section: "head" | "ingredients" | "steps" = "head";
   const head: string[] = [];
   const ing: string[] = [];
   const steps: string[] = [];
   let prep: number | undefined, cook: number | undefined, servings: number | undefined;
 
-  for (const raw of lines) {
+  for (const line of lines) {
+    const raw = footer ? line.replace(footer, " ").trim() : line;
     const l = raw.replace(/^#+\s*/, "").replace(/\*\*/g, "").replace(/:$/, "").trim();
-    if (!l) continue;
+    if (!l) {
+      if (!line && section === "steps") steps.push(""); // a blank line ends an unnumbered step
+      continue;
+    }
     if (HEADINGS.ingredients.test(l)) { section = "ingredients"; continue; }
     if (HEADINGS.steps.test(l)) { section = "steps"; continue; }
     const kv = l.match(/^(tiempo de preparaci[oó]n|preparaci[oó]n|tiempo de cocci[oó]n|cocci[oó]n|porciones|rinde|raciones)\s*:\s*(.+)$/i);
@@ -171,25 +180,31 @@ export function parseRecipeText(input: string): ParsedRecipe {
   // Two-column pages saved as PDF can emit both headings back to back, so the ingredients land among the
   // steps. Take the first run of 2+ lines with a quantity as the ingredients; what precedes it is intro text.
   if (!ing.length) {
+    const body = steps.filter(Boolean);
     const isIng = (l = "") => !STEP_NUM.test(l) && parseIngredientLine(l).quantity !== undefined;
-    const start = steps.findIndex((l, i) => isIng(l) && isIng(steps[i + 1]));
+    const start = body.findIndex((l, i) => isIng(l) && isIng(body[i + 1]));
     if (start >= 0) {
       let end = start;
-      while (isIng(steps[end])) end++;
-      head.push(...steps.slice(0, start));
-      ing.push(...steps.splice(0, end).slice(start));
+      while (isIng(body[end])) end++;
+      head.push(...body.slice(0, start));
+      ing.push(...body.slice(start, end));
+      steps.splice(0, steps.length, ...body.slice(end));
     }
   }
 
   const title = (head[0] ?? "").replace(/^#+\s*/, "").trim();
   const ingredient_lines = ing.map(parseIngredientLine).filter((l) => l.name);
   const clean = ingredient_lines.filter((l) => l.quantity !== undefined || l.note).length;
-  // In numbered steps an unmarked line continues the previous step (PDFs wrap long lines).
+  // PDFs wrap long lines. In numbered steps an unmarked line continues the previous step; in unnumbered ones
+  // a step ends at a line ending in . ! ? : or at a blank line.
   const numbered = steps.some((s) => STEP_NUM.test(s));
   const stepList: string[] = [];
+  let open = false;
   for (const s of steps) {
-    if (numbered && stepList.length && !STEP_MARK.test(s)) stepList[stepList.length - 1] += " " + s;
+    if (!s) { open = false; continue; }
+    if (stepList.length && (numbered || open) && !STEP_MARK.test(s)) stepList[stepList.length - 1] += " " + s;
     else stepList.push(s.replace(STEP_MARK, ""));
+    open = !/[.!?:]$/.test(s);
   }
   return {
     title,

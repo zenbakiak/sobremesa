@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useCallback, useState, type KeyboardEvent } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { moveActive, slidePosition } from "../coverflow";
+import { useCoverflowGestures } from "../useCoverflowGestures";
 import { RecipeCard, type RecipeCardData } from "@/components/RecipeCard";
 
 const VEILS = { 1: "light", 2: "dark" } as const;
@@ -18,11 +19,13 @@ const arrow =
  * Plain CSS positions (globals.css .coverflow-*) rather than embla: the cards overlap and change size, which a
  * scroll-based carousel can't do without re-implementing the layout in JS. Cards out of front are inert, so
  * Tab reaches the active card and the two buttons; with a button focused, the arrow keys also move it.
+ * Swipe, mouse drag and the horizontal wheel or trackpad move it too (useCoverflowGestures).
  */
 export function RecipeCarousel({ recipes, label }: { recipes: RecipeCardData[]; label: string }) {
   const [active, setActive] = useState(0);
   const n = recipes.length;
-  const move = (step: number) => setActive((a) => moveActive(a, step, n));
+  const move = useCallback((step: number) => setActive((a) => moveActive(a, step, n)), [n]);
+  const gestures = useCoverflowGestures(move, n > 1);
   const keys = (e: KeyboardEvent) => {
     if (e.key === "ArrowLeft") move(-1);
     if (e.key === "ArrowRight") move(1);
@@ -35,7 +38,7 @@ export function RecipeCarousel({ recipes, label }: { recipes: RecipeCardData[]; 
       aria-label={label}
       className="relative w-full"
     >
-      <div className="coverflow-stage" aria-live="polite">
+      <div className="coverflow-stage" aria-live="polite" {...gestures}>
         {recipes.map((recipe, i) => {
           const pos = slidePosition(i, active, n);
           return (

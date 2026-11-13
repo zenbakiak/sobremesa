@@ -78,10 +78,19 @@ const components: Components = {
     ),
 };
 
-export function Markdown({ children, className }: { children: string; className?: string }) {
+/** `components` replaces how some elements render (the recipe steps title each list item), on top of the safe links. */
+export function Markdown({
+  children,
+  className,
+  components: own,
+}: {
+  children: string;
+  className?: string;
+  components?: Components;
+}) {
   return (
     <div className={cn(prose, className)}>
-      <ReactMarkdown skipHtml remarkPlugins={[remarkDropHtml]} components={components}>
+      <ReactMarkdown skipHtml remarkPlugins={[remarkDropHtml]} components={{ ...components, ...own }}>
         {children}
       </ReactMarkdown>
     </div>

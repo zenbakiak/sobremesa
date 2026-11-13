@@ -10,7 +10,7 @@ Que una persona entre a su cuenta, vea y edite su perfil, ajuste su configuraci�
 - Menú de cuenta en la cabecera (`DropdownMenu` en escritorio, `Sheet` en móvil): "¡Bienvenido de vuelta!", nombre,
   Mi perfil, Configuración, Cerrar sesión. Anónimo ve "Entrar".
 - `/cuenta/perfil`: nombre, avatar, bio (campos de `users`) y sus recetas/memorias publicadas.
-- `/cuenta/configuracion`: correo visible (`emailVisibility`), idioma (`locale`), cambio de contraseña.
+- `/cuenta/configuracion`: correo visible (`emailVisibility`), cambio de contraseña. Sin selector de idioma: las cuentas se crean con `locale = "es"` (hook de `users` en el servidor).
 - Cerrar sesión: `pb().authStore.clear()`, invalida la caché de TanStack Query y regresa a `/`.
 
 ## Requisitos

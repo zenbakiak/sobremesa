@@ -108,3 +108,51 @@ los huevos y cuece; luego salpimenta.
     "1. Sofríe la cebolla con el aceite, integra la machaca. Unos minutos después añade los huevos y cuece; luego salpimenta.\n2. Acompaña con tortillas.");
   assert.ok(r.confident);
 });
+
+test("unnumbered wrapped steps join until . ! ? : or a blank line", () => {
+  const r = parseRecipeText(`Rajas con queso
+Ingredientes
+6 chiles poblanos
+1 taza de elote
+Preparación
+Tatema los chiles hasta que se puedan
+pelar. Córtalos en rajas
+y resérvalos.
+Necesitas:
+¿Ya están suaves?
+Retíralos del fuego.
+¡Cuidado!
+No te quemes
+Acitrona la cebolla, agrega el elote
+
+Al final agrega el queso
+¡Eso es todo!`);
+  assert.equal(r.instructions, [
+    "1. Tatema los chiles hasta que se puedan pelar. Córtalos en rajas y resérvalos.",
+    "2. Necesitas:",
+    "3. ¿Ya están suaves?",
+    "4. Retíralos del fuego.",
+    "5. ¡Cuidado!",
+    "6. No te quemes Acitrona la cebolla, agrega el elote",
+    "7. Al final agrega el queso ¡Eso es todo!",
+  ].join("\n"));
+  // Numbered steps keep their rule: an unmarked line continues the step, even after a period.
+  assert.equal(parseRecipeText("Caldo\nIngredientes\n1 l de agua\nPreparación\n1. Hierve el agua.\nAgrega sal.\n2. Sirve.").instructions,
+    "1. Hierve el agua. Agrega sal.\n2. Sirve.");
+});
+
+test("page footer (title + page number) is removed when glued or alone on its line; CRLF and CR are newlines", () => {
+  const r = parseRecipeText("Pan de Plátano\r\nIngredientes\r\n2 tazas de harina\r1 cdita de bicarbonatoPan de Plátano2\r\n"
+    + "Pan de Plátano 3\r\nPreparación\r\nMezcla la harina, el bicarbonato, laPan de Plátano1 mantequilla\r\n"
+    + "Pan de Plátano 4\r\ny el plátano.\r\nSirve 2 Pan de Plátano 3 rebanadas.\r\nAcomoda Pan de Plátano 4\r\n\r\n"
+    + "Receta de:Pan de Plátano1950\r\n\r\n¡Listo!Pan de Plátano5");
+  assert.equal(r.title, "Pan de Plátano");
+  assert.deepEqual(r.ingredient_lines.map((l) => l.text), ["2 tazas de harina", "1 cdita de bicarbonato"]);
+  assert.equal(r.instructions, [
+    "1. Mezcla la harina, el bicarbonato, la mantequilla y el plátano.",
+    "2. Sirve 2 Pan de Plátano 3 rebanadas.",
+    "3. Acomoda Pan de Plátano 4", // after a space at the end of a line it may be real text: kept
+    "4. Receta de:Pan de Plátano1950", // a year, not a page number
+    "5. ¡Listo!",
+  ].join("\n"));
+});
