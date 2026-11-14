@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Heart } from "@/components/Heart";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { TrackView } from "@/components/TrackView";
 import { RecipeMemories } from "@/features/memorias/components/RecipeMemories";
 import { getRecipeMemories } from "@/features/memorias/queries";
-import { NutritionTable } from "@/features/recetas/components/NutritionTable";
 import { RecipeBody } from "@/features/recetas/components/RecipeBody";
 import { RecipeGallery } from "@/features/recetas/components/RecipeGallery";
 import { RecipeHeader } from "@/features/recetas/components/RecipeHeader";
@@ -57,8 +55,6 @@ export default async function RecipePage({ params }: Props) {
       <div className="receta-fondo">
         <div className="mx-auto flex w-full max-w-contenido flex-col gap-14 px-5 pt-12 pb-20 md:px-7.5">
           <RecipeBody recipe={recipe} audio={audio} />
-          <Heart target={recipeTarget(recipe)} />
-          <NutritionTable facts={recipe.nutrition} manual={recipe.nutrition_manual} />
           <RecipeGallery recipe={recipe} />
           <RecipeMemories memories={memories} />
           <RecipeVariants variants={variants} />

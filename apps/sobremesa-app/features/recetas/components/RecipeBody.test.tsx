@@ -1,15 +1,45 @@
-import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render as rtlRender, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import type { ReactElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { NutritionFacts } from "@sobremesa/shared";
 import { stop } from "@/features/voz/useSpeech";
+import es from "@/messages/es.json";
 import { mockAudio, mp3 } from "@/lib/test/audio";
+import { server } from "@/lib/test/msw";
 import type { RecipeDetail } from "../queries";
 import { RecipeBody } from "./RecipeBody";
+
+beforeEach(() => {
+  server.use(
+    http.get("*/api/sobremesa/stats", () =>
+      HttpResponse.json({ "recipes/r1": { impressions: 0, views: 0, likes: 5, liked: false } }),
+    ),
+  );
+});
 
 afterEach(() => {
   stop();
   vi.restoreAllMocks();
 });
+
+// The heart reads its count with TanStack Query.
+const render = (ui: ReactElement) =>
+  rtlRender(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
+
+const nutrition: NutritionFacts = {
+  per_serving: { kcal: 637 },
+  per_100g: { kcal: 310 },
+  total_g: 1650,
+  servings: 8,
+  counted: 9,
+  quantified: 10,
+  missing: [],
+};
+
+const ingredientsColumn = () => screen.getByRole("region", { name: "Ingredientes" }).parentElement!;
 
 const recipe = (over: Partial<RecipeDetail> = {}) =>
   ({
@@ -52,8 +82,34 @@ describe("RecipeBody", () => {
     expect(screen.getAllByRole("button", { name: "Detener" })).toHaveLength(1);
   });
 
-  it("has no button at all without audio", () => {
+  it("has no ▶ at all without audio", () => {
     render(<RecipeBody recipe={recipe()} />);
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Escuchar/ })).not.toBeInTheDocument();
+  });
+
+  it("puts the heart at the end of Preparación's title row, by its ▶", async () => {
+    render(<RecipeBody recipe={recipe()} audio={{ preparation: mp3("prep") }} />);
+    const row = screen.getByRole("heading", { level: 2, name: "Preparación" }).parentElement!.parentElement!;
+    const heart = within(row).getByRole("button", { name: es["stats.like"] });
+    expect(within(row).getByRole("button", { name: "Escuchar Preparación" })).toBeInTheDocument();
+    expect(heart.parentElement!.parentElement).toHaveClass("ml-auto");
+    expect(row.lastElementChild).toContainElement(heart);
+    await waitFor(() => expect(heart).toHaveAccessibleDescription("5 corazones"));
+  });
+
+  it("without steps, still has its heart, in the second column", () => {
+    render(<RecipeBody recipe={recipe({ instructions: "" })} />);
+    expect(screen.queryByRole("heading", { name: "Preparación" })).not.toBeInTheDocument();
+    const heart = screen.getByRole("button", { name: es["stats.like"] });
+    expect(ingredientsColumn()).not.toContainElement(heart);
+  });
+
+  it("puts the nutrition facts in the ingredients column, after the ingredients", () => {
+    render(<RecipeBody recipe={recipe({ nutrition, nutrition_manual: false })} />);
+    const column = ingredientsColumn();
+    const facts = within(column).getByRole("region", { name: es["nutrition.title"] });
+    expect(column.lastElementChild).toBe(facts);
+    expect(within(facts).getByRole("table", { hidden: true })).toBeInTheDocument();
+    expect(within(facts).getByText(/Estimación con 9 de 10/)).toBeInTheDocument();
   });
 });
