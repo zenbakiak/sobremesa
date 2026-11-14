@@ -13,9 +13,10 @@ import { RecipeHeader } from "@/features/recetas/components/RecipeHeader";
 import { RecipeVariants } from "@/features/recetas/components/RecipeVariants";
 import { RelatedRecipes } from "@/features/recetas/components/RelatedRecipes";
 import { recipeLd, recipeMetadata, recipeNotFoundMetadata } from "@/features/recetas/meta";
-import { getRecipe, getRelated, getVariants, recipeColorStyle } from "@/features/recetas/queries";
+import { getRecipe, getRelated, getVariants } from "@/features/recetas/queries";
 import { getSpeechAudio, sectionAudio } from "@/features/voz/audio";
 import { serverPb } from "@/lib/pb";
+import { recipeColorStyle } from "@/lib/recipe-color";
 import { jsonLdScript } from "@/lib/seo";
 import { recipeTarget } from "@/lib/stats";
 
