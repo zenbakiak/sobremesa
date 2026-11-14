@@ -21,6 +21,7 @@ export function SpeakButton({ title, src }: { title: string; src?: string }) {
       size="icon-sm"
       aria-label={on ? t("voz.stop") : t("voz.listen", { title })}
       aria-pressed={on}
+      data-speak
       onClick={() => (on ? stop() : speak(key, src))}
       className="shrink-0 not-italic"
     >
