@@ -21,6 +21,7 @@ import (
 
 // Editorial workflow. Editors and admins may move a recipe to any status;
 // authors only along these edges ("" = creating). published → draft unpublishes it to edit it.
+// Readers follow them too on their notes (the API rules keep them off recipes).
 var authorTransitions = map[string][]string{
 	"":          {"draft", "in_review"},
 	"draft":     {"in_review", "archived"},
@@ -33,7 +34,7 @@ func canTransition(role, from, to string) bool {
 	if from == to || role == "editor" || role == "admin" {
 		return true
 	}
-	return role == "author" && slices.Contains(authorTransitions[from], to)
+	return (role == "author" || role == "reader") && slices.Contains(authorTransitions[from], to)
 }
 
 // actorRole is the role used for permission checks; superusers act as admins.
