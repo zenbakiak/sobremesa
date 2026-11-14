@@ -104,6 +104,70 @@ contenido publicado. Sin sesión, el navegador manda un id aleatorio propio en `
 
 `likes` por día es neto (corazones dados menos retirados ese día).
 
+### `GET /api/sobremesa/likes/mine`
+
+Los corazones de quien tiene sesión (los anónimos no se listan), para `/plataforma/guardados`. Sin sesión, `401`.
+
+| Parámetro | Ejemplo | Significado |
+|---|---|---|
+| `type` | `recipes` | `recipes` o `notes` (obligatorio; otro valor → `400`) |
+| `page` | `2` | Página, 25 por página (1 por defecto) |
+
+```json
+{ "items": [{ "target": "recipes/vgon56mptva8rza", "id": "vgon56mptva8rza", "day": "2026-11-14" }],
+  "page": 1, "totalPages": 1 }
+```
+
+Más recientes primero: `likes` no guarda hora, así que el orden es por `day` (día en Monterrey) descendente y, dentro
+del mismo día, el último corazón dado primero. Solo corazones a la receta o nota misma (no a fotos de galería ni a
+`media`). Se omite lo que ya no existe o no está publicado (en notas, también si su receta dejó de estarlo, como en
+`/memories`). La web carga los registros por `id` con el SDK.
+
+### `GET /api/sobremesa/memories`
+
+Los recuerdos (`notes`) **publicados** de recetas **publicadas**, para los álbumes (`/recetas/[slug]/memorias`,
+`/memorias`, `/memorias/[slug]`). No requiere sesión. Las notas viejas sin receta no aparecen.
+
+| Parámetro | Ejemplo | Significado |
+|---|---|---|
+| `recipe` | `cabrito-al-pastor` | Slug de la receta; solo sus recuerdos y agrega `summary`. Si no existe o no está publicada, `404` |
+| `kind` | `poem` | `memory` · `poem` · `quote` · `photo_set` · `illustration_set` · `video` · `audio` · `story`; otro → `400` |
+| `slug` | `la-tia-chela` | Slug de la nota: devuelve solo esa (en `items`); `404` si no existe o no está publicada |
+| `before` | `MjAyNi0x…` | El `next` de la página anterior; cursor inválido → `400` |
+| `limit` | `20` | De 1 a 50, 20 por defecto |
+
+Orden `published_at` descendente y, en empate, `id` descendente; el cursor codifica ambos, así las páginas no repiten ni
+saltan recuerdos. `next` es `null` en la última página.
+
+```json
+{
+  "items": [{
+    "id": "k3m9xq2v7t1pzab", "slug": "la-tia-chela", "kind": "photo_set", "title": "La tía Chela",
+    "body": "Cada Navidad…", "attribution": "", "signature": "Ana",
+    "published_at": "2026-11-14 18:03:12.511Z",
+    "embeds": [],
+    "recipe": { "id": "vgon56mptva8rza", "slug": "cabrito-al-pastor", "title": "Cabrito al pastor" },
+    "media": [{ "id": "p0q8w7e6r5t4y3u", "file": "mesa_a1b2c3d4e5.jpg",
+                "url": "/api/files/sm_media/p0q8w7e6r5t4y3u/mesa_a1b2c3d4e5.jpg",
+                "title": "La mesa en 1998", "alt": "Tamales en una mesa de madera", "description": "", "sort": 0 }],
+    "stats": { "likes": 3, "views": 41 },
+    "liked": true,
+    "saved": false
+  }],
+  "next": "MjAyNi0xMS0xNCAxODowMzoxMi41MTFafGszbTl4cTJ2N3QxcHphYg",
+  "summary": { "memories": 12, "people": 7 }
+}
+```
+
+- `signature`: la firma de la nota o, si está vacía, el `name` público del autor. Nunca se devuelve el autor
+  (ni su id ni su correo).
+- `embeds`: como en `notes.embeds` (`[{url, provider, src}]`), `[]` si no hay.
+- `media`: ordenada por `sort`; `url` es relativa a la base del servidor (agrega miniatura con `?thumb=600x400`).
+- `stats`: totales de `notes/<id>` (ver arriba). `liked` solo viene con sesión o `X-Visitor`; `saved` (en
+  `bookmarks`) solo con sesión.
+- `summary` (solo con `recipe`): `memories` = recuerdos publicados de la receta, `people` = autores distintos. No
+  depende de `kind` ni de la página.
+
 ### `GET /api/sobremesa/health`
 
 `{"status":"ok"}`, para monitoreo.
@@ -116,8 +180,9 @@ contenido publicado. Sin sesión, el navegador manda un id aleatorio propio en `
 | `taxonomies`, `terms` | ✅ | `admin` | La taxonomía editable |
 | `ingredients` | ✅ | `editor`, `admin` | Catálogo canónico con `aliases` |
 | `recipes` | solo `published` | autor (solo en `draft`); `editor`/`admin` | Flujo editorial abajo |
-| `notes` | solo `published` | autor (solo en `draft`); `editor`/`admin` | Receta opcional (propia o publicada), `embeds`, mismo flujo editorial que las recetas |
-| `media` | si la nota está publicada | autor de la nota (solo con la nota en `draft`); `editor`/`admin` editan, `admin` borra | Un archivo (foto, audio, video, PDF; 200 MB) con `title`, `description`, `tags` |
+| `notes` | solo `published` | cualquiera con sesión, `reader` incluido (solo en `draft`); `editor`/`admin` | Un recuerdo del álbum de una receta (PRD-11): al crear, `recipe` es obligatoria y publicada (o propia); las notas viejas sin receta siguen válidas. `kind`, `attribution` (≤ 200), `signature` (≤ 120), `embeds`, mismo flujo editorial que las recetas |
+| `media` | si la nota está publicada | autor de la nota (solo con la nota en `draft`); `editor`/`admin` editan, `admin` borra | Un archivo con `title` (pie), `alt` (≤ 300), `description`, `tags`; límites según el `kind` de la nota (abajo) |
+| `bookmarks` | solo los propios | crear y borrar los propios (`user` = quien llama); no se editan | Guardados: `target` como en `stats`; debe existir y estar publicado o ser propio (`400` si no); el mismo `target` dos veces → `400` |
 | `stats`, `stats_daily`, `likes` | ❌ | ❌ | Internas; se leen con `/api/sobremesa/stats` |
 | `imports` | solo el dueño | crear (dueño) | El archivo es **protegido** (se descarga con token) |
 | `recipe_index` | ❌ | ❌ (solo superusuario o worker) | Interno: texto indexado y vector |
@@ -129,11 +194,17 @@ Estados: `draft` → `in_review` → `published`, más `archived`. Lo revisan lo
 
 | Quién | Transiciones permitidas | Contenido |
 |---|---|---|
-| autor (`author`) | crear en `draft` o `in_review`; `draft → in_review`, `draft → archived`, `in_review → draft`, `published → draft` (despublicar), `published → archived`, `archived → draft` | Solo edita en `draft`. En otro estado, cualquier cambio que no sea `status` → `403` |
+| autor (`author`; también `reader` con sus notas) | crear en `draft` o `in_review`; `draft → in_review`, `draft → archived`, `in_review → draft`, `published → draft` (despublicar), `published → archived`, `archived → draft` | Solo edita en `draft`. En otro estado, cualquier cambio que no sea `status` → `403` |
 | `editor`, `admin` (y superusuarios) | cualquiera | Siempre |
 
 - `media` de una nota es contenido de la nota: el autor solo crea, edita o borra sus archivos mientras la nota está en
   `draft`; si no, `403` con `"Solo los borradores se editan; regrésalo a borrador primero."` (hook en `server/notes.go`).
+- Límites de las notas (PRD-11; `400` con el campo en `data`, hooks en `server/notes.go`):
+  - `body` ≤ 10 000 caracteres, solo cuando cambia (una nota vieja más larga se edita sin tocarlo).
+  - `media` por `kind` (tipo por contenido, no por nombre; 1 MB = 2²⁰ bytes): `photo_set`/`illustration_set`: JPG, PNG o
+    WebP ≤ 3 MB, hasta 5; `video`: un MP4 ≤ 30 MB y sin enlace; `audio`: uno, MP3, WAV, WebM, OGG o M4A/MP4 ≤ 10 MB;
+    `memory`, `poem`, `quote`: ningún archivo. `story` conserva los límites del campo.
+  - `embeds` de un `video`: un solo enlace, de YouTube o Vimeo, y sin archivo.
 - `review_note` (observaciones al devolver) solo la escriben editor y admin (`403` para el autor); se vacía al publicar.
 - `slug` lo asigna el servidor: si el autor lo manda (al crear o al editar) con un valor distinto del actual, `403`.
 - Mandar un campo JSON igual a como se leyó (p. ej. `nutrition`) no cuenta como cambio de contenido.
@@ -143,7 +214,8 @@ Estados: `draft` → `in_review` → `published`, más `archived`. Lo revisan lo
   - recetas: `title`, `servings ≥ 1`, un término de la taxonomía `region` en `terms`, `ingredients_text` e
     `instructions` no vacíos, `cover`, `shared_by` no vacío o `own_recipe = true`, `sharer_story` y `memory` de
     100 a 1000 caracteres;
-  - notas: `title`, `kind` y `body`.
+  - notas, según `kind`: `story`, `memory`, `poem`: `title`, `kind` y `body`; `quote`: `body`; `photo_set` e
+    `illustration_set`: de 1 a 5 imágenes, cada una con `alt`; `video`: un MP4 o un enlace (`data.media`); `audio`: un audio.
 
   Si falta algo, `400` con un error por campo (mismo formato que la validación de PocketBase):
 
@@ -205,10 +277,9 @@ const r = await pb.collection("recipes").create({
 // Enviar a revisión (author: draft → in_review; 400 si falta algo, ver Flujo editorial). Publicar solo lo puede hacer un editor.
 await pb.collection("recipes").update(r.id, { status: "in_review" });
 
-// Una nota sobre la receta, con un video y un audio de la abuela
+// Un recuerdo en el álbum de una receta publicada: un audio de la abuela (en borrador, luego el archivo)
 const n = await pb.collection("notes").create({
-  recipe: r.id, author: userId, kind: "memory", title: "Así lo hacía mi abuela",
-  embeds: ["https://www.youtube.com/watch?v=dQw4w9WgXcQ"], // el servidor guarda {url, provider, src}
+  recipe: r.id, author: userId, kind: "audio", title: "Así lo hacía mi abuela", body: "Primero se lava el cabrito…",
 });
 await pb.collection("media").create({ note: n.id, file: audioFile, title: "La abuela Chela", description: "Linares, 1987" });
 await pb.collection("notes").update(n.id, { status: "in_review" }); // un editor la publica

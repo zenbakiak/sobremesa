@@ -185,31 +185,75 @@ describe("MyListView", () => {
     ).toBeInTheDocument();
   });
 
-  it("lists memories from notes, with their own links and texts", async () => {
+  it("lists memories with their kind, the album of their recipe and the album form, without «Agregar»", async () => {
+    const album = { expand: { recipe: { slug: "caldo", title: "Caldo de verduras" } }, recipe: "r1" };
     server.use(
       http.get("*/api/collections/notes/records", () =>
         page([
-          { ...recipe("m", "draft"), collectionName: "notes", title: "Memoria m" },
-          { ...recipe("p", "published"), collectionName: "notes", title: "Memoria p", slug: "memoria-p" },
+          { ...recipe("m", "draft"), ...album, collectionName: "notes", title: "Memoria m", kind: "poem" },
+          {
+            ...recipe("q", "in_review"),
+            ...album,
+            collectionName: "notes",
+            title: "",
+            body: "El caldo no se apura",
+            kind: "quote",
+          },
+          {
+            ...recipe("p", "published"),
+            ...album,
+            collectionName: "notes",
+            title: "Memoria p",
+            slug: "memoria-p",
+          },
+          {
+            ...recipe("o", "draft"),
+            collectionName: "notes",
+            title: "Memoria vieja",
+            kind: "story",
+            recipe: "",
+          },
+          { ...recipe("g", "draft"), collectionName: "notes", title: "Memoria huérfana", recipe: "r9" },
         ]),
       ),
     );
     renderView({ q: "", status: "", page: 1 }, MEMORIES);
+    const row = (title: string) => within(screen.getByRole("heading", { name: title }).closest("li")!);
     await screen.findByRole("heading", { name: "Memoria m" });
+
+    expect(row("Memoria m").getByText(es["album.kind.poem"])).toBeInTheDocument();
+    expect(row("Memoria m").getByRole("link", { name: "Del álbum de Caldo de verduras" })).toHaveAttribute(
+      "href",
+      "/recetas/caldo/memorias",
+    );
     expect(actionsOf("Memoria m").getByRole("link", { name: es["myRecipes.edit"] })).toHaveAttribute(
       "href",
-      "/plataforma/memorias/m/editar",
+      "/plataforma/recetas/caldo/memorias/m/edit",
     );
+    // An untitled quote goes by its words; in review it can only be withdrawn (the form opens drafts only).
+    expect(row("El caldo no se apura").getByText(es["album.kind.quote"])).toBeInTheDocument();
+    expect(actionsOf("El caldo no se apura").queryByRole("link")).not.toBeInTheDocument();
     expect(actionsOf("Memoria p").getByRole("link", { name: es["myRecipes.viewOnSite"] })).toHaveAttribute(
       "href",
       "/memorias/memoria-p",
     );
-    expect(screen.getByRole("link", { name: es["myMemories.add"] })).toHaveAttribute(
-      "href",
-      "/plataforma/memorias/new",
-    );
+    // Without a recipe (older) or with an unpublished one: no album, no editing, and a word on why.
+    expect(row("Memoria vieja").getByText(es["myMemories.noRecipe"])).toBeInTheDocument();
+    expect(
+      actionsOf("Memoria vieja").queryByRole("link", { name: es["myRecipes.edit"] }),
+    ).not.toBeInTheDocument();
+    expect(row("Memoria huérfana").getByText(es["myMemories.recipeGone"])).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Agregar/ })).not.toBeInTheDocument();
+
     await userEvent.click(actionsOf("Memoria p").getByRole("button", { name: es["myRecipes.unpublish"] }));
     expect(screen.getByRole("alertdialog")).toHaveTextContent(es["myMemories.unpublishBody"]);
+  });
+
+  it("points an empty Mis memorias to the recipes, where memories are pasted", async () => {
+    server.use(http.get("*/api/collections/notes/records", () => page([])));
+    renderView({ q: "", status: "", page: 1 }, MEMORIES);
+    expect(await screen.findByText(es["myMemories.empty"])).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: es["myMemories.browse"] })).toHaveAttribute("href", "/recetas");
   });
 
   it("pages through the list keeping the search and status in the URL", async () => {

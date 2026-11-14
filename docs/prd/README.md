@@ -13,7 +13,7 @@
 | [08](08-lectura-en-voz-alta.md) | Lectura en voz alta y avisos por paso (voz del navegador) | terminado 2026-11-13 |
 | [09](09-voz-piper.md) | Voz pre-generada con Piper en el servidor | terminado 2026-11-13 (falta probar Piper real en la Orange Pi) |
 | [10](10-detalle-receta-v3.md) | Detalle de receta v3: fuentes, color por receta, relacionadas y postal | terminado 2026-11-13 |
-| [11](11-pegar-un-recuerdo.md) | Álbum de la receta, todos los álbumes, pegar un recuerdo, guardados y corazones | aprobado |
+| [11](11-pegar-un-recuerdo.md) | Álbum de la receta, todos los álbumes, pegar un recuerdo, guardados y corazones | terminado 2026-11-14 (issue #21 pendiente) |
 
 Formato: objetivo, rutas, requisitos y **criterios de aceptación verificables** (son los que recibe `qa`).
 Al cerrar un PRD, el orquestador cambia su estado aquí.

@@ -20,7 +20,8 @@ func TestCanTransition(t *testing.T) {
 		{"author", "draft", "archived", true},
 		{"author", "archived", "published", false},
 		{"author", "published", "published", true}, // editing a published recipe
-		{"reader", "", "draft", false},
+		{"reader", "", "draft", true},              // readers paste notes (PRD-11)
+		{"reader", "in_review", "published", false},
 		{"editor", "in_review", "published", true},
 		{"admin", "archived", "published", true},
 	}

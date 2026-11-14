@@ -344,8 +344,9 @@ erDiagram
     terms { text key; json name; relation parent; json meta; bool active }
     ingredients { text key; json name; relation category; json aliases }
     recipes { text title; text slug; text instructions; json ingredient_lines; select status; select difficulty; file cover; file gallery }
-    notes { text title; text slug; select kind; text body; file cover; json embeds; select status }
-    media { file file; text title; text description; json tags }
+    notes { text title; text slug; select kind; text body; text attribution; text signature; file cover; json embeds; select status }
+    media { file file; text title; text alt; text description; json tags }
+    bookmarks { relation user; text target }
     stats { text target; number impressions; number views; number likes }
     imports { file file; select status; bool used_llm; text error }
     recipe_index { text text; text hash; json vector; text model }
@@ -368,8 +369,9 @@ Decisiones clave (detalle en [modelo-de-datos.md](modelo-de-datos.md)):
 |---|:-:|:-:|:-:|:-:|:-:|
 | Ver recetas y notas publicadas, dar corazones (también anónimo) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Ver borradores y recetas en revisión | — | — | solo las propias | todas | todas |
-| Crear recetas, notas e importaciones | — | — | ✅ | ✅ | ✅ |
-| Enviar a revisión o regresar a borrador | — | — | las propias | ✅ | ✅ |
+| Crear recetas e importaciones | — | — | ✅ | ✅ | ✅ |
+| Pegar recuerdos (`notes`) en el álbum de una receta publicada; guardar (`bookmarks`) | — | ✅ | ✅ | ✅ | ✅ |
+| Enviar a revisión o regresar a borrador | — | sus notas | las propias | ✅ | ✅ |
 | Publicar | — | — | — | ✅ | ✅ |
 | Editar el catálogo de ingredientes | — | — | — | ✅ | ✅ |
 | Editar la taxonomía y cambiar roles | — | — | — | — | ✅ |

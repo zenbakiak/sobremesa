@@ -6,6 +6,7 @@ import { t } from "@/lib/i18n";
 import { fileUrl } from "@/lib/pb";
 import type { ContentKind } from "../kinds";
 import type { MyItem } from "../queries";
+import { MemoryRowInfo } from "./MemoryRowInfo";
 import { RowActions } from "./RowActions";
 
 const badge: Record<RecipeStatus, "outline" | "secondary" | "default" | "ghost"> = {
@@ -17,10 +18,10 @@ const badge: Record<RecipeStatus, "outline" | "secondary" | "default" | "ghost">
 
 const date = new Intl.DateTimeFormat("es-MX", { dateStyle: "long" });
 
-/** One row of "Mis recetas" or "Mis memorias": cover, title, status, last change, the editor's note if any, and its
- *  actions. */
+/** One row of "Mis recetas" or "Mis memorias": cover, title (for an untitled memory, such as a quote, the start of
+ *  its text), status, last change, a memory's kind and album, the editor's note if any, and its actions. */
 export function MyListRow({ kind, item }: { kind: ContentKind; item: MyItem }) {
-  const title = item.title || t("myRecipes.untitled");
+  const title = item.title || item.body || t("myRecipes.untitled");
   return (
     <li className="flex items-start gap-4 border-b border-foreground/20 py-6 sm:gap-6">
       <div className="relative flex aspect-3/2 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted sm:w-36">
@@ -48,6 +49,7 @@ export function MyListRow({ kind, item }: { kind: ContentKind; item: MyItem }) {
             {t("myRecipes.updated", { date: date.format(new Date(item.updated)) })}
           </time>
         </p>
+        {kind.collection === "notes" && <MemoryRowInfo item={item} />}
         {item.review_note && (
           <div className="rounded-md border bg-muted px-4 py-3">
             <p className="font-semibold">{t("myRecipes.reviewNote")}</p>

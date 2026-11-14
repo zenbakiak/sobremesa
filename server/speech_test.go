@@ -86,6 +86,9 @@ func TestSpeechPending(t *testing.T) {
 			clear()
 			e.must(e.do("editor", "PATCH", url, map[string]any{"speech_pending": true}), 403)
 			body := map[string]any{"title": "Nueva", "author": e.users["author"].Id, "speech_pending": true}
+			if c.collection == "notes" {
+				body["recipe"] = e.recipe("author", map[string]any{"title": "Mía"}).Id // notes need a recipe (PRD-11)
+			}
 			e.must(e.do("author", "POST", "/api/collections/"+c.collection+"/records", body), 403)
 		})
 	}

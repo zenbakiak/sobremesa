@@ -78,6 +78,8 @@ func register(app core.App) {
 		se.Router.POST("/api/sobremesa/like", likeHandler)
 		se.Router.GET("/api/sobremesa/stats", statsHandler)
 		se.Router.GET("/api/sobremesa/stats/daily", dailyStatsHandler)
+		se.Router.GET("/api/sobremesa/memories", memoriesHandler)
+		se.Router.GET("/api/sobremesa/likes/mine", myLikesHandler)
 		se.Router.GET("/api/sobremesa/health", func(e *core.RequestEvent) error {
 			return e.JSON(200, map[string]string{"status": "ok"})
 		})

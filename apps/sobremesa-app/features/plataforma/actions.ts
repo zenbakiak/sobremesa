@@ -10,17 +10,23 @@ export type RowAction =
   | { kind: "link"; label: string; href: string }
   | { kind: "status"; label: string; to: RecipeStatus; confirm?: boolean };
 
-export function rowActions(kind: ContentKind, item: Pick<MyItem, "id" | "slug" | "status">): RowAction[] {
+export function rowActions(
+  kind: ContentKind,
+  item: Pick<MyItem, "id" | "slug" | "status" | "expand">,
+): RowAction[] {
+  const edit = editHref(kind, item);
   switch (item.status) {
     case "draft":
       return [
-        { kind: "link", label: "myRecipes.edit", href: editHref(kind, item.id) },
+        ...(edit ? [{ kind: "link", label: "myRecipes.edit", href: edit } as const] : []),
         { kind: "status", label: "myRecipes.archive", to: "archived" },
       ];
     case "in_review":
-      // The editor page shows a record in review read-only.
+      // The recipe stepper shows a recipe in review read-only; the album form opens only drafts.
       return [
-        { kind: "link", label: "myRecipes.view", href: editHref(kind, item.id) },
+        ...(edit && kind.collection === "recipes"
+          ? [{ kind: "link", label: "myRecipes.view", href: edit } as const]
+          : []),
         { kind: "status", label: "myRecipes.withdraw", to: "draft" },
       ];
     case "published":

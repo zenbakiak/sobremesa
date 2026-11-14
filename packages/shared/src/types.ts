@@ -4,7 +4,8 @@
 export type Role = "reader" | "author" | "editor" | "admin";
 export type RecipeStatus = "draft" | "in_review" | "published" | "archived";
 export type Difficulty = "easy" | "intermediate" | "advanced";
-export type NoteKind = "story" | "poem" | "memory";
+/** `story` only in older notes; the album form offers the rest (PRD-11). */
+export type NoteKind = "story" | "memory" | "poem" | "quote" | "photo_set" | "illustration_set" | "video" | "audio";
 export type I18nText = { es: string; en?: string; [locale: string]: string | undefined };
 
 interface Base {
@@ -128,7 +129,7 @@ export interface Embed {
   src: string;
 }
 
-/** A standalone article (memory, poem, story), optionally about one recipe. Same workflow as recipes. */
+/** A memory pasted into a recipe's album (PRD-11); older notes may have no recipe. Same workflow as recipes. */
 export interface Note extends Base {
   recipe: string;
   author: string;
@@ -136,7 +137,9 @@ export interface Note extends Base {
   title: string;
   slug: string;
   summary: string;
-  body: string; // markdown
+  body: string; // markdown; up to 10 000 characters when it changes
+  attribution: string; // who a poem or quote is from
+  signature: string; // shown instead of the author's name when set
   cover: string;
   embeds: Embed[] | null;
   terms: string[];
@@ -154,12 +157,20 @@ export interface Note extends Base {
 export interface Media extends Base {
   note: string;
   file: string;
-  title: string;
+  title: string; // the caption
   description: string;
+  alt: string;
   tags: string[] | null;
   sort: number;
   created: string;
   updated: string;
+}
+
+/** Something a user saved; target as in stats ("recipes/<id>", "notes/<id>", "media/<id>"). */
+export interface Bookmark extends Base {
+  user: string;
+  target: string;
+  created: string;
 }
 
 /** GET /api/sobremesa/stats: public totals per target, plus whether the caller gave a heart. */
@@ -174,6 +185,49 @@ export interface Stats {
 export interface DailyStats {
   total: Omit<Stats, "liked">;
   days: (Omit<Stats, "liked"> & { day: string })[];
+}
+
+/** A media item as GET /api/sobremesa/memories returns it; `url` is relative to the server base. */
+export interface MemoryMedia {
+  id: string;
+  file: string;
+  url: string;
+  title: string; // the caption
+  alt: string;
+  description: string;
+  sort: number;
+}
+
+/** A published note in GET /api/sobremesa/memories. `signature`: the note's, or the author's public name. */
+export interface MemoryItem {
+  id: string;
+  slug: string;
+  kind: NoteKind | "";
+  title: string;
+  body: string;
+  attribution: string;
+  signature: string;
+  published_at: string;
+  embeds: Embed[];
+  recipe: { id: string; slug: string; title: string };
+  media: MemoryMedia[]; // by sort
+  stats: { likes: number; views: number };
+  liked?: boolean; // with a session or X-Visitor
+  saved?: boolean; // with a session
+}
+
+/** GET /api/sobremesa/memories; `summary` only with `recipe`. */
+export interface MemoriesPage {
+  items: MemoryItem[];
+  next: string | null; // pass as `before` for the next page
+  summary?: { memories: number; people: number };
+}
+
+/** GET /api/sobremesa/likes/mine: the signed-in user's hearts, newest first, 25 per page. */
+export interface MyLikesPage {
+  items: { target: string; id: string; day: string }[];
+  page: number;
+  totalPages: number;
 }
 
 export interface Import extends Base {

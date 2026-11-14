@@ -285,8 +285,9 @@ func TestPlatformIngredientLines(t *testing.T) {
 func TestNotePlatformRules(t *testing.T) {
 	e := newEnv(t)
 	me := e.users["author"].Id
-	e.must(e.do("author", "POST", notesURL, map[string]any{"author": me, "title": "x", "review_note": "ok"}), 403)
-	r := e.must(e.do("author", "POST", notesURL, map[string]any{"author": me, "title": "La abuela Chela"}), 200)
+	rec := e.recipe("author", map[string]any{"title": "Cabrito"}).Id
+	e.must(e.do("author", "POST", notesURL, map[string]any{"author": me, "recipe": rec, "title": "x", "review_note": "ok"}), 403)
+	r := e.must(e.do("author", "POST", notesURL, map[string]any{"author": me, "recipe": rec, "title": "La abuela Chela"}), 200)
 	url, slug := notesURL+"/"+r.str("id"), r.str("slug")
 	if slug != "la-abuela-chela" {
 		t.Fatalf("slug = %q", slug)
@@ -322,7 +323,8 @@ func TestAuthorCannotChooseSlug(t *testing.T) {
 	e.worker()
 	me := e.users["author"].Id
 	e.must(e.do("author", "POST", recipesURL, map[string]any{"title": "Slug QA", "author": me, "slug": "elegido-por-mi"}), 403)
-	e.must(e.do("author", "POST", notesURL, map[string]any{"title": "Slug QA", "author": me, "slug": "elegido-por-mi"}), 403)
+	own := e.recipe("author", map[string]any{"title": "Mía"}).Id
+	e.must(e.do("author", "POST", notesURL, map[string]any{"title": "Slug QA", "author": me, "recipe": own, "slug": "elegido-por-mi"}), 403)
 	draft := recipesURL + "/" + e.apiDraft("author", "Cabrito")
 	e.must(e.do("author", "PATCH", draft, map[string]any{"slug": "cambiado-por-autor"}), 403)
 

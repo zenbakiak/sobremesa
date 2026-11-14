@@ -2,11 +2,13 @@ package main
 
 import "testing"
 
-// Notes: standalone articles, optionally attached to one recipe, with the editorial workflow,
+// Notes: articles about one recipe (older ones may have none), with the editorial workflow,
 // embeds and media items (API rules in migrations/4_notes_media_stats.go + hooks in notes.go).
 
 const notesURL = "/api/collections/notes/records"
 
+// Anyone signed in, readers too, pastes a note into a published recipe (or into their own draft); new notes need
+// a recipe (PRD-11).
 func TestWhoCanCreateNotes(t *testing.T) {
 	e := newEnv(t)
 	draft := e.recipe("author", map[string]any{"title": "Borrador"})
@@ -14,12 +16,14 @@ func TestWhoCanCreateNotes(t *testing.T) {
 	body := func(author, recipe string) map[string]any {
 		return map[string]any{"title": "La abuela Chela", "author": e.users[author].Id, "recipe": recipe}
 	}
-	e.must(e.do("", "POST", notesURL, body("author", "")), 400)
-	e.must(e.do("reader", "POST", notesURL, body("reader", "")), 400)
-	e.must(e.do("author", "POST", notesURL, body("author2", "")), 400)        // impersonation
+	e.must(e.do("", "POST", notesURL, body("author", pub.Id)), 400)
+	e.must(e.do("reader", "POST", notesURL, body("reader", "")), 400)         // no recipe
+	e.must(e.do("author", "POST", notesURL, body("author", "")), 400)         // no recipe
+	e.must(e.do("author", "POST", notesURL, body("author2", pub.Id)), 400)    // impersonation
 	e.must(e.do("author2", "POST", notesURL, body("author2", draft.Id)), 400) // someone else's draft recipe
+	e.must(e.do("reader", "POST", notesURL, body("reader", draft.Id)), 400)
 
-	r := e.must(e.do("author", "POST", notesURL, body("author", "")), 200) // standalone
+	r := e.must(e.do("reader", "POST", notesURL, body("reader", pub.Id)), 200)
 	if r.str("status") != "draft" || r.str("slug") != "la-abuela-chela" {
 		t.Fatalf("defaults: %s", r.Raw)
 	}
@@ -28,7 +32,8 @@ func TestWhoCanCreateNotes(t *testing.T) {
 	if r.str("slug") != "la-abuela-chela-3" {
 		t.Fatalf("slug = %q", r.str("slug"))
 	}
-	e.must(e.do("author", "POST", notesURL, map[string]any{"title": "Atajo", "author": e.users["author"].Id, "status": "published"}), 403)
+	e.must(e.do("author", "POST", notesURL, map[string]any{"title": "Atajo", "author": e.users["author"].Id, "recipe": pub.Id, "status": "published"}), 403)
+	e.must(e.do("reader", "POST", notesURL, map[string]any{"title": "Atajo", "author": e.users["reader"].Id, "recipe": pub.Id, "status": "published"}), 403)
 }
 
 func TestNoteVisibilityAndWorkflow(t *testing.T) {
