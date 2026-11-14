@@ -14,7 +14,7 @@ import (
 //
 //	{ taxonomies: [{key, name}],            // colour order; "ingredient" is a pseudo-taxonomy
 //	  terms:      [{id, key, name, taxonomy, parent}],
-//	  recipes:    [{id, title, slug, terms: [termIds]}],
+//	  recipes:    [{id, title, slug, terms: [termIds], memories}], // memories = published notes
 //	  links:      [{source, target, s}] }   // recipe ↔ recipe, s = cosine similarity
 
 type graphTerm struct {
@@ -26,10 +26,11 @@ type graphTerm struct {
 }
 
 type graphRecipe struct {
-	Id    string   `json:"id"`
-	Title string   `json:"title"`
-	Slug  string   `json:"slug"`
-	Terms []string `json:"terms"`
+	Id       string   `json:"id"`
+	Title    string   `json:"title"`
+	Slug     string   `json:"slug"`
+	Terms    []string `json:"terms"`
+	Memories int      `json:"memories"`
 }
 
 type simLink struct {
@@ -119,11 +120,25 @@ func graphHandler(e *core.RequestEvent) error {
 	}
 	taxonomies = append(taxonomies, map[string]any{"key": "ingredient", "name": map[string]string{"es": "Ingredientes", "en": "Ingredients"}})
 
+	// Published notes per recipe, in one grouped query.
+	var counts []struct {
+		Recipe string `db:"recipe"`
+		N      int    `db:"n"`
+	}
+	if err := app.DB().NewQuery(`SELECT recipe, COUNT(*) AS n FROM notes WHERE status = 'published' AND recipe != '' GROUP BY recipe`).
+		All(&counts); err != nil {
+		return e.InternalServerError("", err)
+	}
+	memories := map[string]int{}
+	for _, c := range counts {
+		memories[c.Recipe] = c.N
+	}
+
 	// Terms and ingredients used by the recipes, plus term ancestors (region hierarchy).
 	out := []graphRecipe{}
 	termIds, ingIds := []string{}, []string{}
 	for _, r := range recipes {
-		gr := graphRecipe{Id: r.Id, Title: r.GetString("title"), Slug: r.GetString("slug")}
+		gr := graphRecipe{Id: r.Id, Title: r.GetString("title"), Slug: r.GetString("slug"), Memories: memories[r.Id]}
 		for _, id := range r.GetStringSlice("terms") {
 			gr.Terms = append(gr.Terms, id)
 			if !slices.Contains(termIds, id) {
