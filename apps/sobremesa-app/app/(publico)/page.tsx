@@ -6,15 +6,13 @@ import { MemoryRow } from "@/features/memorias/components/MemoryRow";
 import { getLatestMemories } from "@/features/memorias/queries";
 import { RecipesSection } from "@/features/recetas/components/RecipesSection";
 import { getLatestRecipes } from "@/features/recetas/queries";
-import { t } from "@/lib/i18n";
-import { siteOpenGraph, siteTwitter } from "@/lib/site-meta";
+import { siteImage, siteOpenGraph, siteTwitter } from "@/lib/site-meta";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const image = { url: "/inicio-hero.webp", width: 1600, height: 1067, alt: t("home.title") };
   return {
     alternates: { canonical: "/" },
-    openGraph: { ...siteOpenGraph, url: "/", images: [image] },
-    twitter: { ...siteTwitter, card: "summary_large_image", images: [image] },
+    openGraph: { ...siteOpenGraph, url: "/", images: [siteImage] },
+    twitter: { ...siteTwitter, card: "summary_large_image", images: [siteImage] },
   };
 }
 
