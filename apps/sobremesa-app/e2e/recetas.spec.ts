@@ -89,7 +89,8 @@ test("el corazón cambia de estado", async ({ page }) => {
   await expect(heart).toHaveAttribute("aria-pressed", "false");
   await heart.click();
   await expect(heart).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText(es["stats.likes"].replace("{n}", "1"))).toBeVisible();
+  await expect(heart).toHaveAccessibleDescription(es["stats.hearts.one"].replace("{n}", "1"));
+  await expect(page.locator("span[data-slot=badge]")).toHaveText("1"); // the header's tags are links
 
   // The server kept it: after a reload the same visitor still has the heart.
   await page.reload();

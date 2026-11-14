@@ -6,12 +6,13 @@ import { SpeakButton } from "./SpeakButton";
 
 // Server-safe pieces to place a ▶ by a title (no "use client": server components import them).
 
-/** A section whose first child holds the ▶ (its title row) is tinted while that ▶ reads; the outline widens the
+/** A section whose first child holds the ▶ (its title row) is tinted while that ▶ reads (only a ▶: the row may hold
+ *  other toggles, like Preparación's heart); the outline widens the
  *  tint past the text without moving it. Its color is set while hidden too, so the fade never starts from the
  *  focus ring's color. */
 export const speakingSection = cn(
   "rounded-lg outline-hueso/60 transition-colors",
-  "has-[>:first-child_[aria-pressed=true]]:bg-hueso/60 has-[>:first-child_[aria-pressed=true]]:outline-8",
+  "has-[>:first-child_[data-speak][aria-pressed=true]]:bg-hueso/60 has-[>:first-child_[data-speak][aria-pressed=true]]:outline-8",
 );
 
 /** A title with its ▶ beside it (outside the heading, so the heading's name stays the title alone); no ▶ without

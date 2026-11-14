@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { NutritionFacts } from "@sobremesa/shared";
 import es from "@/messages/es.json";
@@ -52,6 +53,26 @@ describe("NutritionTable", () => {
     render(<NutritionTable facts={facts({ missing: ["Sal"] })} manual />);
     expect(screen.getByText(es["nutrition.manual"])).toBeInTheDocument();
     expect(screen.queryByText(/Sin calcular/)).not.toBeInTheDocument();
+  });
+
+  it("starts closed on phones, shown by CSS from lg, and its title opens and closes it", async () => {
+    render(<NutritionTable facts={facts()} manual={false} />);
+    const toggle = screen.getByRole("button", { name: es["nutrition.title"] });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveClass("lg:hidden");
+    const content = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    expect(content).toHaveClass("hidden", "lg:flex");
+    expect(content).toContainElement(screen.getByRole("table", { hidden: true }));
+    expect(content).toContainElement(screen.getByText(es["nutrition.disclaimer"]));
+    expect(content).toContainElement(screen.getByText(/Estimación con 9 de 10/));
+
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(content).not.toHaveClass("hidden");
+
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(content).toHaveClass("hidden");
   });
 
   it("renders nothing without values", () => {

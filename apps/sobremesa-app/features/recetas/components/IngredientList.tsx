@@ -29,10 +29,7 @@ export function IngredientList({ recipeId, lines, servings = 0, yield: yields = 
   const people = servings > 0 ? tn("recipe.people", servings) : "";
   const yieldText = yields ? t("recipe.yield", { yield: yields }) : "";
   return (
-    <section
-      aria-labelledby="receta-ingredientes"
-      className={cn("flex flex-col gap-8 border-receta-linea pb-12 lg:border-b", speakingSection)}
-    >
+    <section aria-labelledby="receta-ingredientes" className={cn("flex flex-col gap-8", speakingSection)}>
       <div className="flex flex-col">
         <SpeakTitle title={t("recipe.ingredients")} src={audio.ingredients} className="pb-2">
           <h2

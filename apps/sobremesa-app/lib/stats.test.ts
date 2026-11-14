@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { noteTarget, recipeTarget, track, visitorId, visitorStore } from "./stats";
+import { formatCount, noteTarget, recipeTarget, track, visitorId, visitorStore } from "./stats";
 import { server } from "./test/msw";
 
 describe("targets", () => {
@@ -56,4 +56,23 @@ describe("without localStorage (cookies blocked)", () => {
     expect(() => track("view", ["recipes/r1"])).not.toThrow();
     expect(await visitor).toMatch(/^[\w-]{16,64}$/);
   });
+});
+
+describe("formatCount", () => {
+  it.each([
+    [0, "0"],
+    [7, "7"],
+    [999, "999"],
+    [1000, "1k"],
+    [1050, "1k"],
+    [1500, "1.5k"],
+    [1999, "1.9k"],
+    [10_000, "10k"],
+    [999_999, "999.9k"],
+    [1_000_000, "1M"],
+    [1_250_000, "1.2M"],
+    [999_999_999, "999.9M"],
+    [1_000_000_000, "1B"],
+    [2_500_000_000, "2.5B"],
+  ])("%d → %s", (n, text) => expect(formatCount(n)).toBe(text));
 });
