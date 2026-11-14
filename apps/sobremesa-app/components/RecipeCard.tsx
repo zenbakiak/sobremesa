@@ -1,12 +1,15 @@
 import type { Recipe, Term, User } from "@sobremesa/shared";
 import { label } from "@/lib/i18n";
 import { fileUrl } from "@/lib/pb";
+import { recipeColorStyle } from "@/lib/recipe-color";
 import { PhotoCard } from "./PhotoCard";
 
-/** A recipe as the cards show it: author and classification terms expanded. */
-export type RecipeCardData = Recipe & { expand?: { author?: User; terms?: Term[] } };
+/** A recipe as the cards show it: author and classification terms expanded, and its color ("rgba(r, g, b, a)" or "",
+ *  set by the server from the cover; PRD-10). */
+export type RecipeCardData = Recipe & { color?: string; expand?: { author?: User; terms?: Term[] } };
 
-/** Recipe card of the home carousel (Figma 247:115816). `featured` is the card in front: amber band, no veil. */
+/** Recipe card of the home carousel (Figma 247:115816). The band takes the recipe's color; without a valid one it
+ *  keeps Figma's tone: amber for `featured` (the card in front, no veil), sage for the rest. */
 export function RecipeCard({
   recipe,
   featured = false,
@@ -20,6 +23,7 @@ export function RecipeCard({
   sizes: string;
   className?: string;
 }) {
+  const color = recipeColorStyle(recipe.color);
   return (
     <PhotoCard
       href={`/recetas/${recipe.slug}`}
@@ -28,7 +32,8 @@ export function RecipeCard({
       meta={(recipe.expand?.terms ?? []).map((term) => label(term.name))}
       image={recipe.cover ? fileUrl(recipe, recipe.cover, "1200x800") : null}
       sizes={sizes}
-      tone={featured ? "ambar" : "salvia"}
+      tone={color ? "receta" : featured ? "ambar" : "salvia"}
+      style={color}
       veil={veil}
       className={className}
     />
