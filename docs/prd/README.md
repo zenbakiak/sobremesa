@@ -6,13 +6,14 @@
 | [01](01-fundamentos.md) | Estructura, tokens, layout, calidad | terminado 2026-10-30 |
 | [02](02-inicio.md) | Inicio | terminado 2026-10-30 |
 | [03](03-recetas-y-busqueda.md) | Recetas y búsqueda | terminado 2026-10-30 |
-| [04](04-memorias.md) | Memorias | pendiente |
+| [04](04-memorias.md) | Memorias | reemplazado por PRD-11 |
 | [05](05-paginas-institucionales.md) | Historia, nuestras recetas, blog, FAQ, contacto | bloqueado (preguntas de PRD-00) |
 | [06](06-cuenta.md) | Entrar, perfil, configuración, salir | terminado 2026-11-07 |
 | [07](07-plataforma-autor.md) | Plataforma del autor: mis recetas, mis memorias, moderación | terminado 2026-11-08 |
 | [08](08-lectura-en-voz-alta.md) | Lectura en voz alta y avisos por paso (voz del navegador) | terminado 2026-11-13 |
 | [09](09-voz-piper.md) | Voz pre-generada con Piper en el servidor | terminado 2026-11-13 (falta probar Piper real en la Orange Pi) |
 | [10](10-detalle-receta-v3.md) | Detalle de receta v3: fuentes, color por receta, relacionadas y postal | terminado 2026-11-13 |
+| [11](11-pegar-un-recuerdo.md) | Álbum de la receta, todos los álbumes, pegar un recuerdo, guardados y corazones | aprobado |
 
 Formato: objetivo, rutas, requisitos y **criterios de aceptación verificables** (son los que recibe `qa`).
 Al cerrar un PRD, el orquestador cambia su estado aquí.

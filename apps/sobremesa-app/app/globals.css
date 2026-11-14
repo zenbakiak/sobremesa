@@ -273,7 +273,9 @@
 
 /* Recipe postcard (PostalAnimada.png, PostalAnimada2.png): 1128 × 716 at most, within 90 % of the window (the margins
    on phones). It is a size container: the handwriting scales with its width (cqw = 1 % of the card's width), so the
-   sizes below are the capture's px over 11.28. Turning it over is a 3D flip; with reduced motion, a short fade. */
+   sizes below are the capture's px over 11.28. On phones that handwriting would be too small to read (Reenie Beanie is
+   thin), so each text has a floor in rem, below the capture's size at 1128 px: max(floor, cqw) only rises on small
+   cards. Turning it over is a 3D flip; with reduced motion, a short fade. */
 @layer components {
   .postal {
     width: min(calc(100vw - 2rem), 70.5rem, calc(90dvh * 1128 / 716));
@@ -304,14 +306,14 @@
     top: 5cqw;
     right: 5cqw;
     max-width: 60%;
-    font-size: 4.25cqw;
+    font-size: max(1.5rem, 4.25cqw);
     line-height: 1.25;
     text-align: right;
   }
   .postal-region {
     bottom: 2cqw;
     left: 7.8cqw;
-    font-size: max(0.875rem, 2.13cqw);
+    font-size: max(1.125rem, 2.13cqw);
   }
   .postal-voltear {
     right: 3cqw;
@@ -325,29 +327,47 @@
     top: 3.5cqw;
   }
   .postal-encabezado-es {
-    font-size: max(1rem, 2.84cqw);
+    font-size: max(1.25rem, 2.84cqw);
     letter-spacing: 0.2em;
   }
   .postal-encabezado-fr {
-    font-size: max(0.75rem, 1.6cqw);
+    font-size: max(1rem, 1.6cqw);
   }
   .postal-timbre {
     top: 2.5cqw;
     left: 4cqw;
     width: 9.4cqw;
+    margin-left: 2em;
+    transform: rotate(-25deg);
   }
   .postal-sello {
     top: 2cqw;
     left: 52cqw;
     width: 16.7cqw;
   }
-  /* The memory: below the heading, scrolling inside the card when it doesn't fit. */
+  /* The memory: below the heading (the margin narrows the box between top and bottom), scrolling inside the card when
+     it doesn't fit. On narrow cards its wide letter spacing would leave two or three words a line: half of it there. */
   .postal-memoria {
     top: 16cqw;
+    margin-top: 2em;
     padding: 0 9cqw 4cqw;
-    font-size: max(1.125rem, 3cqw);
+    font-size: max(1.375rem, 3cqw);
     line-height: 1.1;
     letter-spacing: 0.25em;
+  }
+  /* Narrow cards (phones): the floors above make the heading wide next to a stamp that keeps its 2em margin, so the
+     heading is centered in the space right of that margin (the same 2em) and its letter spacing halves; with both,
+     the ink of "Tarjeta Postal" stays clear of the stamp down to 320 px windows. */
+  @container (width < 40rem) {
+    .postal-encabezado {
+      padding-left: 2em;
+    }
+    .postal-encabezado-es {
+      letter-spacing: 0.1em;
+    }
+    .postal-memoria {
+      letter-spacing: 0.12em;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .postal-giro,
