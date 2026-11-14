@@ -1,6 +1,6 @@
 # PRD-11 — Álbum de la receta, pegar un recuerdo, guardados y corazones
 
-- Estado: aprobado 2026-11-14
+- Estado: terminado 2026-11-14 (pendiente: issue #21, foco de la grabadora)
 - Depende de: PRD-07 (plataforma, flujo editorial de `notes`, moderación). Reemplaza a PRD-04 (`/memorias` y `/memorias/[slug]`).
 - Diseño (Claude Design; sin nodo de Figma, no gasta lecturas), analizado en `docs/diseno/contexto/album-y-recuerdos.md`
   y `docs/diseno/contexto/pegar-un-recuerdo.md`:
@@ -32,6 +32,8 @@ guardar, y la persona ve sus guardados y sus corazones en una lista. `/memorias`
     "reducir movimiento".
 13. La cabecera del sitio no cambia (el "Nosotros" del mock queda fuera).
 14. Cada recuerdo tiene su página, `/memorias/[slug]`, con la misma tarjeta en grande.
+15. Un editor o admin no sube archivos a un recuerdo ajeno: solo su autor (regla actual de `media`).
+16. El foco perdido de la grabadora tras el corte automático o un error queda aceptado; se corrige en el issue #21.
 
 ## Rutas
 | Ruta | Quién | Qué |
