@@ -8,7 +8,20 @@ import { server } from "@/lib/test/msw";
 import { Heart } from "./Heart";
 
 const target = "recipes/r1";
-const likes = (n: number) => es["stats.likes"].replace("{n}", String(n));
+const hearts = (n: number) =>
+  es[n === 1 ? "stats.hearts.one" : "stats.hearts.other"].replace("{n}", String(n));
+
+/** The badge as seen (`shown`, hidden from screen readers) and the count as read, once: in full, as the button's
+ *  description, from a hidden text that is not read again on its own. */
+async function expectCount(button: HTMLElement, n: number, shown: string) {
+  await waitFor(() => expect(button).toHaveAccessibleDescription(hearts(n)));
+  const full = document.getElementById(button.getAttribute("aria-describedby")!)!;
+  expect(full).not.toBeVisible();
+  expect(screen.getAllByText(hearts(n))).toEqual([full]);
+  const badge = document.querySelector("[data-slot=badge]")!;
+  expect(badge.textContent).toBe(shown);
+  expect(badge).toHaveAttribute("aria-hidden", "true");
+}
 
 function renderHeart() {
   const client = new QueryClient({
@@ -31,12 +44,33 @@ function statsHandler(liked: boolean, n: number, visitor: { value?: string | nul
 }
 
 describe("Heart", () => {
+  it("cuts a big count short in the badge and reads it in full", async () => {
+    server.use(statsHandler(false, 1234));
+    const button = renderHeart();
+    await expectCount(button, 1234, "1.2k");
+  });
+
+  it("has no badge, and no description, at zero hearts", async () => {
+    let asked = false;
+    server.use(
+      http.get("*/api/sobremesa/stats", () => {
+        asked = true;
+        return HttpResponse.json({ [target]: { impressions: 0, views: 0, likes: 0, liked: false } });
+      }),
+    );
+    const button = renderHeart();
+    await waitFor(() => expect(asked).toBe(true));
+    expect(button).not.toHaveAttribute("aria-describedby");
+    expect(document.querySelector("[data-slot=badge]")).toBeNull();
+  });
+
   it("shows the server's state with the anonymous visitor id", async () => {
     const visitor: { value?: string | null } = {};
     server.use(statsHandler(true, 3, visitor));
     const button = renderHeart();
     await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "true"));
-    expect(screen.getByText(likes(3))).toBeInTheDocument();
+    await expectCount(button, 3, "3");
+    expect(screen.queryByText(/Corazones:/)).not.toBeInTheDocument();
     expect(visitor.value).toMatch(/^[\w-]{16,64}$/);
   });
 
@@ -51,16 +85,16 @@ describe("Heart", () => {
       }),
     );
     const button = renderHeart();
-    await screen.findByText(likes(2));
+    await expectCount(button, 2, "2");
     expect(button).toHaveAttribute("aria-pressed", "false");
 
     await userEvent.click(button);
     await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "true"));
-    expect(await screen.findByText(likes(3))).toBeInTheDocument();
+    await expectCount(button, 3, "3");
 
     await userEvent.click(button);
     await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "false"));
-    expect(await screen.findByText(likes(2))).toBeInTheDocument();
+    await expectCount(button, 2, "2");
     expect(sent).toEqual([
       { target, liked: true },
       { target, liked: false },
@@ -73,10 +107,10 @@ describe("Heart", () => {
       http.post("*/api/sobremesa/like", () => HttpResponse.json({ message: "nope" }, { status: 400 })),
     );
     const button = renderHeart();
-    await screen.findByText(likes(2));
+    await expectCount(button, 2, "2");
     await userEvent.click(button);
     expect(await screen.findByRole("alert")).toHaveTextContent(es["stats.likeError"]);
     expect(button).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByText(likes(2))).toBeInTheDocument();
+    await expectCount(button, 2, "2");
   });
 });
