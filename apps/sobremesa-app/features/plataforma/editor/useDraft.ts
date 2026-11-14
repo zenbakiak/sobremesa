@@ -85,7 +85,7 @@ export function useDraft<T extends FieldValues & { title: string }, R extends St
     const created = stored(await createDraft<R>(kind, authorId, body));
     id.current = created.id;
     // Not router.replace: another page would mount and drop what was typed meanwhile (Next's history integration).
-    window.history.replaceState(null, "", editHref(kind, created.id));
+    window.history.replaceState(null, "", editHref(kind, created) ?? kind.base);
   };
 
   const autosave = useAutosave({

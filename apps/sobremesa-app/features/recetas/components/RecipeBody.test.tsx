@@ -12,6 +12,9 @@ import { server } from "@/lib/test/msw";
 import type { RecipeDetail } from "../queries";
 import { RecipeBody } from "./RecipeBody";
 
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
 beforeEach(() => {
   server.use(
     http.get("*/api/sobremesa/stats", () =>
@@ -44,6 +47,7 @@ const ingredientsColumn = () => screen.getByRole("region", { name: "Ingredientes
 const recipe = (over: Partial<RecipeDetail> = {}) =>
   ({
     id: "r1",
+    slug: "atole",
     ingredient_lines: [{ text: "1 tz de leche" }],
     instructions: "1. Hierve la leche.\n2. Agrega ½ tz de azúcar.",
     story: "Mi abuela.\n\n#### En Linares\n\nSe hacía en cazo.\n\n#### Hoy\n\nEn olla.",
@@ -87,21 +91,33 @@ describe("RecipeBody", () => {
     expect(screen.queryByRole("button", { name: /^Escuchar/ })).not.toBeInTheDocument();
   });
 
-  it("puts the heart at the end of Preparación's title row, by its ▶", async () => {
+  it("puts the heart and Guardar at the end of Preparación's title row, by its ▶", async () => {
     render(<RecipeBody recipe={recipe()} audio={{ preparation: mp3("prep") }} />);
     const row = screen.getByRole("heading", { level: 2, name: "Preparación" }).parentElement!.parentElement!;
     const heart = within(row).getByRole("button", { name: es["stats.like"] });
+    const save = within(row).getByRole("button", { name: es["album.save"] });
     expect(within(row).getByRole("button", { name: "Escuchar Preparación" })).toBeInTheDocument();
-    expect(heart.parentElement!.parentElement).toHaveClass("ml-auto");
+    expect(row.lastElementChild).toHaveClass("ml-auto");
     expect(row.lastElementChild).toContainElement(heart);
+    expect(row.lastElementChild).toContainElement(save);
+    expect(save).toHaveAttribute("aria-pressed", "false");
     await waitFor(() => expect(heart).toHaveAccessibleDescription("5 corazones"));
   });
 
-  it("without steps, still has its heart, in the second column", () => {
+  it("without steps, still has its heart and Guardar, in the second column", () => {
     render(<RecipeBody recipe={recipe({ instructions: "" })} />);
     expect(screen.queryByRole("heading", { name: "Preparación" })).not.toBeInTheDocument();
     const heart = screen.getByRole("button", { name: es["stats.like"] });
     expect(ingredientsColumn()).not.toContainElement(heart);
+    expect(ingredientsColumn()).not.toContainElement(screen.getByRole("button", { name: es["album.save"] }));
+  });
+
+  it("without a session, Guardar goes to sign in and back to the recipe", async () => {
+    window.history.replaceState(null, "", "/recetas/cabrito");
+    render(<RecipeBody recipe={recipe()} />);
+    await userEvent.click(screen.getByRole("button", { name: es["album.save"] }));
+    expect(push).toHaveBeenCalledWith("/entrar?next=%2Frecetas%2Fcabrito");
+    window.history.replaceState(null, "", "/");
   });
 
   it("puts the nutrition facts in the ingredients column, after the ingredients", () => {
@@ -111,5 +127,14 @@ describe("RecipeBody", () => {
     expect(column.lastElementChild).toBe(facts);
     expect(within(facts).getByRole("table", { hidden: true })).toBeInTheDocument();
     expect(within(facts).getByText(/Estimación con 9 de 10/)).toBeInTheDocument();
+  });
+
+  it("ends the steps with «Pegar un recuerdo», to the form of the recipe's album", () => {
+    render(<RecipeBody recipe={recipe()} />);
+    const steps = screen.getByRole("region", { name: "Preparación" });
+    expect(within(steps).getByRole("link", { name: es["pegarRecuerdo.cta"] })).toHaveAttribute(
+      "href",
+      "/plataforma/recetas/atole/memorias/new",
+    );
   });
 });

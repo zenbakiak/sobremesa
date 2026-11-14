@@ -22,7 +22,7 @@ export function withHeading(text: string, cursor: number) {
 /**
  * A textarea of the stepper or the memory form. With `preview`, it has a "Título" button (`####`, the only formatting PRD-07 asks
  * for) and a "Vista previa" toggle that swaps the textarea (hidden, not unmounted, so it keeps its value and its
- * registration) for how the text will read; with `min`/`max`, a character count.
+ * registration) for how the text will read; with `min`/`max`, a character count (worded by `countText` when given).
  */
 export function MarkdownField({
   name,
@@ -31,6 +31,8 @@ export function MarkdownField({
   preview,
   min,
   max,
+  countText,
+  placeholder,
 }: {
   name: TextField;
   label: string;
@@ -38,6 +40,8 @@ export function MarkdownField({
   preview?: (text: string) => string;
   min?: number;
   max?: number;
+  countText?: (n: number) => string;
+  placeholder?: string;
 }) {
   const form = useFormContext<Record<TextField, string>>();
   const value = useWatch({ control: form.control, name }) ?? "";
@@ -67,9 +71,11 @@ export function MarkdownField({
   const count =
     max === undefined
       ? undefined
-      : min === undefined
-        ? t("recipeForm.count", { n: length, max })
-        : t("recipeForm.countRange", { n: length, min, max });
+      : countText
+        ? countText(length)
+        : min === undefined
+          ? t("recipeForm.count", { n: length, max })
+          : t("recipeForm.countRange", { n: length, min, max });
 
   return (
     <EditorField id={id} label={label} hint={hint} count={count} error={error}>
@@ -92,6 +98,7 @@ export function MarkdownField({
           <Textarea
             {...field}
             {...a11y}
+            placeholder={placeholder}
             hidden={preview && showPreview}
             ref={(el) => {
               ref(el);

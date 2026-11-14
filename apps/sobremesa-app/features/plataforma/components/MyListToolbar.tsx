@@ -12,7 +12,7 @@ import { useDebounced } from "@/lib/use-debounced";
 import type { ContentKind } from "../kinds";
 import { listHref, type ListState, STATUSES } from "../params";
 
-/** "Agregar receta" (or memoria), the title search (into the URL once typing stops) and the status filter (links, so each
+/** "Agregar receta" (memories have no such button: they are pasted from a recipe's album), the title search (into the URL once typing stops) and the status filter (links, so each
  *  status has its URL). Both start again at page 1. */
 export function MyListToolbar({ kind, state }: { kind: ContentKind; state: ListState }) {
   const router = useRouter();
@@ -45,12 +45,14 @@ export function MyListToolbar({ kind, state }: { kind: ContentKind; state: ListS
             className="h-12 max-w-xl bg-background text-lg md:text-lg"
           />
         </div>
-        <Button asChild size="lg" className="h-12 text-lg">
-          <Link href={`${kind.base}/new`}>
-            <PlusIcon aria-hidden />
-            {t(`${kind.messages}.add`)}
-          </Link>
-        </Button>
+        {kind.newHref && (
+          <Button asChild size="lg" className="h-12 text-lg">
+            <Link href={kind.newHref}>
+              <PlusIcon aria-hidden />
+              {t(`${kind.messages}.add`)}
+            </Link>
+          </Button>
+        )}
       </div>
       <nav aria-label={t("myRecipes.status")}>
         <ul className="flex flex-wrap gap-2">

@@ -32,17 +32,31 @@ describe("rowActions", () => {
     ]);
   });
 
-  it("links a memory to its own editor and page", () => {
-    const memory = { id: "n1", slug: "la-abuela-chela" };
+  it("links a memory to its album's form and its own page", () => {
+    const memory = {
+      id: "n1",
+      slug: "la-abuela-chela",
+      expand: { recipe: { slug: "caldo", title: "Caldo" } },
+    };
     expect(rowActions(MEMORIES, { ...memory, status: "draft" })[0]).toEqual({
       kind: "link",
       label: "myRecipes.edit",
-      href: "/plataforma/memorias/n1/editar",
+      href: "/plataforma/recetas/caldo/memorias/n1/edit",
     });
     expect(rowActions(MEMORIES, { ...memory, status: "published" })[0]).toEqual({
       kind: "link",
       label: "myRecipes.viewOnSite",
       href: "/memorias/la-abuela-chela",
     });
+  });
+
+  it("only withdraws a memory in review, and doesn't edit one without its recipe", () => {
+    const memory = { id: "n1", slug: "", expand: { recipe: { slug: "caldo", title: "Caldo" } } };
+    expect(rowActions(MEMORIES, { ...memory, status: "in_review" })).toEqual([
+      { kind: "status", label: "myRecipes.withdraw", to: "draft" },
+    ]);
+    expect(rowActions(MEMORIES, { id: "n2", slug: "", status: "draft" })).toEqual([
+      { kind: "status", label: "myRecipes.archive", to: "archived" },
+    ]);
   });
 });

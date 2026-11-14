@@ -42,6 +42,14 @@
   --color-postal-imprenta: #000;
   --color-postal-tinta: #335695;
 
+  /* Album cards ("Entrada", docs/diseno/contexto/album-y-recuerdos.md): the gray of an unpressed ♥ or bookmark and
+     the paper shadow, in three layers. */
+  --color-entrada-apagado: #7d766d;
+  --shadow-papel:
+    0 1px 1px color-mix(in oklab, var(--color-cafe) 25%, transparent),
+    0 6px 10px -2px color-mix(in oklab, var(--color-cafe) 28%, transparent),
+    0 20px 30px -10px color-mix(in oklab, var(--color-cafe) 38%, transparent);
+
   /* Cenefa relief (not in Figma, asked by the user): a light edge along its bottom, a tight contact shadow and a soft
      one, so the strip reads as raised a little over the content. */
   --shadow-cenefa:
@@ -387,4 +395,9 @@
       opacity: 1;
     }
   }
+}
+
+/* Album board (PRD-11 §4, "Álbum de la receta"): the white sheet the memories are pasted on. */
+@theme {
+  --color-tablero: #fff;
 }

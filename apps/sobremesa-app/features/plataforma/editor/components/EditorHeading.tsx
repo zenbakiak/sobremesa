@@ -3,8 +3,8 @@
 import { usePathname } from "next/navigation";
 import { t } from "@/lib/i18n";
 
-/** "Nueva receta" or "Editar receta" (or memoria) after the URL: creating the draft moves /new to /editar without
+/** "Nueva receta" or "Editar receta" after the URL: creating the draft moves /new to /editar without
  *  remounting. */
-export function EditorHeading({ messages }: { messages: "recipeForm" | "memoryForm" }) {
+export function EditorHeading({ messages }: { messages: "recipeForm" }) {
   return t(`${messages}.${usePathname().endsWith("/new") ? "newTitle" : "editTitle"}`);
 }

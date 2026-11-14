@@ -63,7 +63,9 @@ test.describe("a 1440 px", () => {
     expect(table.x + table.width).toBeLessThan(steps.x); // …left of Preparación, inside its column
   });
 
-  test("el corazón va en la fila de Preparación, a la derecha, y no la tiñe al darlo", async ({ page }) => {
+  test("el corazón y Guardar van en la fila de Preparación, a la derecha, y no la tiñen", async ({
+    page,
+  }) => {
     const title = (await page
       .getByRole("heading", { level: 2, name: es["recipe.instructions"] })
       .boundingBox())!;
@@ -74,7 +76,10 @@ test.describe("a 1440 px", () => {
     const section = (await steps.boundingBox())!;
     expect(Math.abs(heart.y + heart.height / 2 - (title.y + title.height / 2))).toBeLessThan(12);
     expect(heart.x).toBeGreaterThan((await play.boundingBox())!.x);
-    expect(section.x + section.width - (heart.x + heart.width)).toBeLessThan(16); // at the right end
+    const save = (await page.getByRole("button", { name: es["album.save"] }).boundingBox())!;
+    expect(Math.abs(save.y - heart.y)).toBeLessThan(2);
+    expect(save.x).toBeGreaterThan(heart.x); // Guardar after the heart (PRD-11 §9)…
+    expect(section.x + section.width - (save.x + save.width)).toBeLessThan(16); // …at the right end
     const untinted = await settledBackground(page.getByRole("region", { name: es["recipe.ingredients"] }));
     await expect(async () => {
       // Clicks before hydration are lost: retry until React has the button.
