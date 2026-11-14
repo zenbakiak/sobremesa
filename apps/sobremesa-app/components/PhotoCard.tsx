@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { cva, type VariantProps } from "class-variance-authority";
@@ -8,11 +9,15 @@ import { cn } from "@/lib/utils";
 // band at the foot with title, author and taxonomy terms. The parent sets the size and the radius (className).
 // The band keeps Figma's translucent hue but lies on a dark scrim (banda-velo) so its small white text reaches
 // WCAG AA on light photos (docs/diseno/contexto/247-115816-carrusel-recetas.md, "Desviaciones").
+// `receta` paints the hue in the recipe's own color (`--color-receta-panel`, set on the link through `style`, the
+// same as the hero panel of its page): a left-to-right fade from the color to half of it, like Figma's gradients.
+// It lies on the same scrim; the server already darkened the color until papel on it is >= 3:1 (PRD-10).
 const hue = cva("absolute inset-0 bg-linear-to-r", {
   variants: {
     tone: {
       ambar: "from-banda-ambar-desde to-banda-ambar-hasta",
       salvia: "from-banda-salvia-desde to-banda-salvia-hasta",
+      receta: "from-receta-panel to-receta-panel/50",
     },
   },
   defaultVariants: { tone: "salvia" },
@@ -36,6 +41,8 @@ export type PhotoCardProps = VariantProps<typeof hue> &
     image: string | null;
     /** `sizes` for next/image: how wide the card renders at each breakpoint. */
     sizes: string;
+    /** On the link; with tone `receta` it must set `--color-receta-panel`. */
+    style?: CSSProperties;
     className?: string;
   };
 
@@ -48,6 +55,7 @@ export function PhotoCard({
   sizes,
   tone,
   veil: v,
+  style,
   className,
 }: PhotoCardProps) {
   return (
@@ -55,6 +63,7 @@ export function PhotoCard({
       href={href}
       // No ancestor clips the card: the focus ring is drawn outside the link (the link clips its own photo).
       className={cn("relative block size-full overflow-hidden text-left text-white", className)}
+      style={style}
     >
       {image ? (
         <Image src={image} alt={t("card.photoAlt", { title })} fill sizes={sizes} className="object-cover" />
@@ -63,7 +72,7 @@ export function PhotoCard({
       )}
       <div className={veil({ veil: v })} />
       <div className="absolute inset-x-0 bottom-0 bg-banda-velo">
-        <div className={hue({ tone })} />
+        <div data-slot="hue" className={hue({ tone })} />
         <div className="relative flex flex-col gap-3 p-5 text-shadow-sm">
           <div className="flex flex-col">
             <h3 className="font-titulo text-2xl font-medium italic">{title}</h3>

@@ -55,4 +55,42 @@ describe("RecipeCard", () => {
     expect(screen.queryByText("Invierno")).not.toBeInTheDocument();
     expect(screen.queryByText("Mariana Ortega")).not.toBeInTheDocument();
   });
+
+  const hue = () => screen.getByRole("link").querySelector('[data-slot="hue"]');
+
+  it("paints the band with the recipe's color, featured or not", () => {
+    for (const featured of [false, true]) {
+      const { unmount } = render(
+        <RecipeCard
+          recipe={recipe({ color: "rgba(171, 182, 147, 0.70)" })}
+          featured={featured}
+          sizes="434px"
+        />,
+      );
+      expect(screen.getByRole("link").style.getPropertyValue("--color-receta-panel")).toBe(
+        "rgba(171, 182, 147, 0.7)",
+      );
+      expect(hue()).toHaveClass("from-receta-panel", "to-receta-panel/50");
+      expect(hue()).not.toHaveClass("from-banda-ambar-desde");
+      expect(hue()).not.toHaveClass("from-banda-salvia-desde");
+      unmount();
+    }
+  });
+
+  it("keeps amber on the featured card and sage on the rest without a valid color", () => {
+    for (const color of [undefined, "", "#abb693", "rgba(256, 0, 0, 0.7)"]) {
+      for (const [featured, tone] of [
+        [true, "from-banda-ambar-desde"],
+        [false, "from-banda-salvia-desde"],
+      ] as const) {
+        const { unmount } = render(
+          <RecipeCard recipe={recipe({ color })} featured={featured} sizes="434px" />,
+        );
+        expect(screen.getByRole("link").style.getPropertyValue("--color-receta-panel")).toBe("");
+        expect(hue()).toHaveClass(tone);
+        expect(hue()).not.toHaveClass("from-receta-panel");
+        unmount();
+      }
+    }
+  });
 });
