@@ -186,3 +186,21 @@ test("a 402 px la página no desborda en horizontal; la fila de relacionadas des
   await page.getByRole("button", { name: `Ver la postal de ${seed.full.title}` }).click();
   await expect.poll(() => postcardWidth(page)).toBeCloseTo(402 - 32, 0); // the window less 1 rem a side
 });
+
+test("a 360 px, con la postal volteada, el timbre girado no se encima en «Tarjeta Postal»", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto(`/recetas/${seed.full.slug}`);
+  await page.getByRole("button", { name: `Ver la postal de ${seed.full.title}` }).click();
+  const dialog = page.getByRole("dialog", { name: `Postal de ${seed.full.title}` });
+  await dialog.getByRole("button", { name: es["postcard.flip"], pressed: false }).click();
+  await expect(dialog.getByRole("button", { name: es["postcard.flip"], pressed: true })).toBeFocused();
+  // Once the card has turned (the boxes move while it does). The stamp's box includes its rotation.
+  await page
+    .locator(".postal-giro")
+    .evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  const stamp = (await page.locator(".postal-timbre").boundingBox())!;
+  const heading = (await dialog.getByText(es["postcard.heading"], { exact: true }).boundingBox())!;
+  expect(heading.x).toBeGreaterThan(stamp.x + stamp.width);
+});
