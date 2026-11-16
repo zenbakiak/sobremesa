@@ -1,6 +1,7 @@
 import type { Note, Term, User } from "@sobremesa/shared";
 import { label } from "@/lib/i18n";
 import { fileUrl } from "@/lib/pb";
+import { plainText, truncate } from "@/lib/seo";
 import { PhotoCard } from "./PhotoCard";
 
 /** A memory (note) as the cards show it: author and classification terms expanded. */
@@ -15,6 +16,7 @@ export function MemoryCard({ memory }: { memory: MemoryCardData }) {
       author={memory.expand?.author?.name}
       meta={(memory.expand?.terms ?? []).map((term) => label(term.name))}
       image={memory.cover ? fileUrl(memory, memory.cover, "1200x800") : null}
+      excerpt={truncate(plainText(memory.summary || memory.body || ""), 180)}
       sizes="(min-width: 48rem) 571px, 85vw"
       veil="light"
       className="rounded-2xl"

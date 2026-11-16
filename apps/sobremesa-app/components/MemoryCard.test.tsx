@@ -33,4 +33,20 @@ describe("MemoryCard", () => {
     render(<MemoryCard memory={memory({ cover: "" })} />);
     expect(screen.getByRole("img", { name: es["card.noPhoto"] })).toBeInTheDocument();
   });
+
+  it("shows the memory's words, without markdown, instead of a placeholder when it has no cover", () => {
+    render(
+      <MemoryCard
+        memory={memory({ cover: "", body: "> Las rajas con **crema** se sirven de a poquito." })}
+      />,
+    );
+    expect(screen.getByText("Las rajas con crema se sirven de a poquito.")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: es["card.noPhoto"] })).not.toBeInTheDocument();
+  });
+
+  it("prefers the summary over the body for those words", () => {
+    render(<MemoryCard memory={memory({ cover: "", summary: "El resumen", body: "El cuerpo" })} />);
+    expect(screen.getByText("El resumen")).toBeInTheDocument();
+    expect(screen.queryByText("El cuerpo")).not.toBeInTheDocument();
+  });
 });

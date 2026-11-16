@@ -38,7 +38,7 @@ export function RelatedRecipes({ recipes }: { recipes: RelatedRecipe[] }) {
                 )}
                 {r.label && (
                   <span
-                    className="absolute top-0 left-0 bg-receta-panel px-4 py-0.5 text-lg font-semibold text-papel italic"
+                    className="receta-etiqueta absolute top-0 left-0 bg-receta-panel px-4 py-1 text-lg font-semibold text-papel italic"
                     style={HEX.test(r.label.color) ? { backgroundColor: r.label.color } : undefined}
                   >
                     {label(r.label.name)}
