@@ -223,6 +223,28 @@ func TestGraphIncludesParentTerms(t *testing.T) {
 	}
 }
 
+// Each recipe counts its published notes (memories); drafts don't count and unpublished recipes stay out (PRD-12).
+func TestGraphMemoryCounts(t *testing.T) {
+	e := newEnv(t)
+	withNotes := e.recipe("author", map[string]any{"title": "Cabrito", "status": "published"})
+	none := e.recipe("author", map[string]any{"title": "Machacado", "status": "published"})
+	draft := e.recipe("author", map[string]any{"title": "Borrador"})
+	e.note("author", map[string]any{"title": "Navidad", "recipe": withNotes.Id, "status": "published"})
+	e.note("author2", map[string]any{"title": "La abuela", "recipe": withNotes.Id, "status": "published"})
+	e.note("author", map[string]any{"title": "Pendiente", "recipe": withNotes.Id})
+	e.note("author", map[string]any{"title": "Sin publicar", "recipe": draft.Id, "status": "published"})
+
+	r := e.must(e.do("", "GET", "/api/sobremesa/graph", nil), 200)
+	got := map[string]any{}
+	for _, x := range r.Body["recipes"].([]any) {
+		rec := x.(map[string]any)
+		got[rec["id"].(string)] = rec["memories"]
+	}
+	if len(got) != 2 || got[withNotes.Id] != float64(2) || got[none.Id] != float64(0) {
+		t.Fatalf("memories by recipe = %v (with notes %s, none %s)", got, withNotes.Id, none.Id)
+	}
+}
+
 func TestDerivedFields(t *testing.T) {
 	e := newEnv(t)
 	pollo := e.ingredientID("pollo")

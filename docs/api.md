@@ -63,12 +63,13 @@ receta ↔ receta por similitud de contenido (las 3 más cercanas con similitud 
   "taxonomies": [{ "key": "season", "name": { "es": "Temporada" } }, …, { "key": "ingredient", "name": { "es": "Ingredientes" } }],
   "terms":   [{ "id": "…", "key": "dia_de_muertos_mx", "name": { "es": "Día de Muertos" }, "taxonomy": "season" },
               { "id": "ing:…", "key": "huevo", "name": { "es": "Huevo" }, "taxonomy": "ingredient" }],
-  "recipes": [{ "id": "…", "title": "Pan de Muerto", "slug": "pan-de-muerto", "terms": ["…", "ing:…"] }],
+  "recipes": [{ "id": "…", "title": "Pan de Muerto", "slug": "pan-de-muerto", "terms": ["…", "ing:…"], "memories": 2 }],
   "links":   [{ "source": "…", "target": "…", "s": 0.82 }]
 }
 ```
 
 Los ingredientes llevan el prefijo `ing:` en su id para no chocar con los de `terms`.
+`memories` es el número de notas publicadas (memorias) de la receta; `0` si no tiene.
 
 ### `GET /api/sobremesa/recipes/{id}/related`
 
