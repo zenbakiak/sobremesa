@@ -5,3 +5,5 @@ test-results/
 next-env.d.ts
 pnpm-lock.yaml
 AGENTS.md
+# Hallmark audit records and screenshots (local, untracked).
+.hallmark/

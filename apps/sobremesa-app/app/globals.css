@@ -1,5 +1,18 @@
+/* Hallmark · checked: 2026-11-16 · genre: editorial (inferred)
+ * floor: 1 open by owner decision (receta-acento, 2026-11-07), the rest measured or false (see the handoff) · fixed: 10a, 34, 40, 41, 44b, 44d, 81, 7b, 26b, F16, F22, F26
+ * structural: printed (44c, 58, 77, 78, 79) · built: the project · redesign: polish · v2.0.0 */
+/* Hallmark · waive 28b · videos are the memories people paste, no frame stored · a pasted video has no poster file until the server makes one */
+/* Hallmark · waive 3 · album entries pasted on the board, not feature tiles · each tile is a memory someone pasted */
+/* Hallmark · waive 49b · a sentence link naming the recipe album · the recipe title is the owner's and long */
+/* Hallmark · waive 85 · /entrar is the sign-in page itself · Entrar: the page ends on its own form to entrar */
+/* Hallmark · waive 81 · data-slot=hue is the tinted band under each title, painted over a photo · the band of every receta, not an empty picture */
+/* Hallmark · dismissed 73 · the "Saltar al contenido" skip link sits under the header until focused; coverflow cards overlap by design */
 @import "tailwindcss";
 @import "tw-animate-css";
+
+/* The site is light only: shadcn's `dark:` styles apply under a `.dark` class (never set), not the system's
+   dark mode, which tinted form fields gray on phones and computers set to dark. */
+@custom-variant dark (&:is(.dark *));
 
 /* The only place with raw color values (ADR-0009). Palette from docs/diseno/README.md (Figma "Palette" 218:92 and
    measured colors). Components use the semantic shadcn tokens below; the palette names are for decorative use. */
@@ -39,8 +52,12 @@
      its handwriting reads, the printed heading and the ink of the memory. */
   --color-postal-velo: rgba(0, 0, 0, 0.8);
   --color-postal-sombra: rgba(0, 0, 0, 0.25);
-  --color-postal-imprenta: #000;
+  --color-postal-imprenta: var(--color-tinta);
   --color-postal-tinta: #335695;
+  /* Hallmark polish: a tinta shade between the recipe panel's veil and its background image, and over a recipe
+     label's own color, so papel on them reaches 4.5:1 for small text (the veil is translucent: the server's ≥ 3:1 is
+     measured on the color alone, and the light pattern under it lowered it to 2.88). */
+  --color-receta-sombra: color-mix(in oklab, var(--color-tinta) 55%, transparent);
 
   /* Album cards ("Entrada", docs/diseno/contexto/album-y-recuerdos.md): the gray of an unpressed ♥ or bookmark and
      the paper shadow, in three layers. */
@@ -65,7 +82,6 @@
   --text-logo-hero--line-height: 1;
   --text-subtitulo: 2rem;
   --text-subtitulo--line-height: 2.5rem;
-  --aspect-hero: 1440 / 756;
   --aspect-receta: 433.57 / 682.64;
   --aspect-memoria: 571 / 375;
   /* Photo of a related-recipe card (recipe-show-v3.md: 450 × 234) and the postcard (1128 × 716). */
@@ -91,8 +107,9 @@
    foreground/background tinta on crema 13.51 · secondary crema on cobalto 9.21 · muted café on hueso 6.54 ·
    café on crema 7.53 · ring cobalto on crema 9.21 · papel on the recipe panel ≥ 3:1, for large text (the server darkens
    its color, PRD-10; focus there is papel too).
-   primary crema on caléndula 3.57 (tinta 3.78, white 3.78): passes AA only for large text (≥ 24 px, or ≥ 18.66 px
-   bold) and non-text UI. Caléndula is not a color for small text or small-text buttons. */
+   crema on caléndula 3.57 (tinta 3.78, white 3.78): passes AA only for large text and non-text UI, so --primary is
+   caléndula darkened with tinta (crema on it ≈ 5.2): buttons keep the orange and their small text reads.
+   input: café at 65 % on crema 3.37, the 3:1 a field's edge needs. */
 :root {
   --radius: 0.625rem;
   --background: var(--color-crema);
@@ -101,7 +118,7 @@
   --card-foreground: var(--color-tinta);
   --popover: var(--color-crema);
   --popover-foreground: var(--color-tinta);
-  --primary: var(--color-calendula);
+  --primary: color-mix(in oklab, var(--color-calendula) 72%, var(--color-tinta));
   --primary-foreground: var(--color-crema);
   --secondary: var(--color-cobalto);
   --secondary-foreground: var(--color-crema);
@@ -109,9 +126,9 @@
   --muted-foreground: var(--color-cafe);
   --accent: var(--color-hueso);
   --accent-foreground: var(--color-tinta);
-  --destructive: var(--color-calendula);
+  --destructive: var(--primary);
   --border: color-mix(in oklab, var(--color-cafe) 25%, transparent);
-  --input: color-mix(in oklab, var(--color-cafe) 35%, transparent);
+  --input: color-mix(in oklab, var(--color-cafe) 65%, transparent);
   --ring: var(--color-cobalto);
 }
 
@@ -162,8 +179,24 @@
   * {
     @apply border-border outline-ring;
   }
+  html,
+  body {
+    overflow-x: clip;
+  }
+  html {
+    scrollbar-color: var(--color-cafe) var(--color-hueso);
+  }
   body {
     @apply bg-background font-serif text-foreground;
+  }
+  ::selection {
+    background-color: var(--color-cobalto);
+    color: var(--color-crema);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
   /* Keyboard focus: 2 px solid cobalto, offset so it stays visible on photos and on the cream background. */
   :where(a, button, [tabindex]):focus-visible {
@@ -197,10 +230,11 @@
     aspect-ratio: var(--aspect-receta);
     transform: translate(-50%, -50%);
     border-radius: 1.73rem;
-    /* No overflow: hidden here: it would clip the focus ring; the card link inherits the radius and clips. */
+    /* No overflow: hidden here: it would clip the focus ring; the card link inherits the radius and clips.
+       Side cards shrink with scale(), not width (Hallmark polish: width can't be animated on the compositor); the
+       factors are the old widths over the active one, and the radii are divided by them to keep the 1.466rem look. */
     transition:
       transform 400ms ease,
-      width 400ms ease,
       opacity 400ms ease;
   }
   .coverflow-slide > * {
@@ -218,29 +252,28 @@
     .coverflow-slide:not([data-pos="0"]) {
       opacity: 1;
       visibility: visible;
-      border-radius: 1.466rem;
     }
     .coverflow-slide[data-pos="-1"],
     .coverflow-slide[data-pos="1"] {
-      width: 22.969rem;
       z-index: 2;
+      border-radius: calc(1.466rem / 0.8476);
     }
     .coverflow-slide[data-pos="-2"],
     .coverflow-slide[data-pos="2"] {
-      width: 19.851rem;
       z-index: 1;
+      border-radius: calc(1.466rem / 0.7326);
     }
     .coverflow-slide[data-pos="-2"] {
-      transform: translate(calc(-50% - 28.85rem), -50%);
+      transform: translate(calc(-50% - 28.85rem), -50%) scale(0.7326);
     }
     .coverflow-slide[data-pos="-1"] {
-      transform: translate(calc(-50% - 16.24rem), -50%);
+      transform: translate(calc(-50% - 16.24rem), -50%) scale(0.8476);
     }
     .coverflow-slide[data-pos="1"] {
-      transform: translate(calc(-50% + 16.24rem), -50%);
+      transform: translate(calc(-50% + 16.24rem), -50%) scale(0.8476);
     }
     .coverflow-slide[data-pos="2"] {
-      transform: translate(calc(-50% + 28.85rem), -50%);
+      transform: translate(calc(-50% + 28.85rem), -50%) scale(0.7326);
     }
     .coverflow-slide[data-pos="far"] {
       opacity: 0;
@@ -259,7 +292,12 @@
   /* Hero panel: the recipe's color as a veil over the background image. */
   .receta-panel {
     background-image:
-      linear-gradient(var(--color-receta-panel), var(--color-receta-panel)), url("/receta-fondo.png");
+      linear-gradient(var(--color-receta-panel), var(--color-receta-panel)),
+      linear-gradient(var(--color-receta-sombra), var(--color-receta-sombra)), url("/receta-fondo.png");
+  }
+  /* A recipe's label over its photo (related recipes): its own color, shaded so papel on it reads. */
+  .receta-etiqueta {
+    background-image: linear-gradient(var(--color-receta-sombra), var(--color-receta-sombra));
   }
   /* Recipe body: plain peach. */
   .receta-fondo {
@@ -286,7 +324,8 @@
    cards. Turning it over is a 3D flip; with reduced motion, a short fade. */
 @layer components {
   .postal {
-    width: min(calc(100vw - 2rem), 70.5rem, calc(90dvh * 1128 / 716));
+    /* dvw: the dialog locks scrolling while open, so there is no scrollbar to overflow. */
+    width: min(calc(100dvw - 2rem), 70.5rem, calc(90dvh * 1128 / 716));
     aspect-ratio: var(--aspect-postal);
     container-type: inline-size;
     perspective: 250cqw;
@@ -399,5 +438,5 @@
 
 /* Album board (PRD-11 §4, "Álbum de la receta"): the white sheet the memories are pasted on. */
 @theme {
-  --color-tablero: #fff;
+  --color-tablero: #fffdf6;
 }

@@ -15,7 +15,7 @@ export function SiteHeader({ search }: { search: React.ReactNode }) {
         <Link href="/" className="font-logo text-5xl leading-none md:text-logo">
           {t("site.name")}
         </Link>
-        <nav aria-label={t("nav.label")} className="flex items-center gap-5 md:gap-9">
+        <nav aria-label={t("nav.label")} className="flex items-center gap-5 lg:gap-9">
           <Link href="/memorias" className="hidden text-2xl font-medium italic hover:underline md:inline">
             {t("nav.memories")}
           </Link>

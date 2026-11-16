@@ -38,11 +38,9 @@ export function RecipeHeader({ recipe }: { recipe: RecipeDetail }) {
           />
         </RecipePostcard>
       ) : null}
-      <div className="receta-panel flex flex-col gap-8 px-5 py-10 text-papel md:px-12.5 md:py-12 lg:gap-10 [&_a:focus-visible]:outline-papel">
+      <div className="receta-panel flex flex-col gap-8 px-5 py-10 text-papel md:px-12.5 md:py-12 [&_a:focus-visible]:outline-papel">
         <h1 className="text-5xl leading-tight wrap-break-word italic md:text-7xl">{recipe.title}</h1>
-        {recipe.summary && (
-          <p className="text-lg/8 tracking-receta md:text-justify md:text-resumen">{recipe.summary}</p>
-        )}
+        {recipe.summary && <p className="text-lg/8 tracking-receta md:text-resumen">{recipe.summary}</p>}
         {(author || recipe.source) && (
           <div className="flex flex-col gap-1 text-lg tracking-receta wrap-anywhere">
             {author && <p>{t("recipe.by", { name: author })}</p>}

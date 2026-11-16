@@ -39,6 +39,8 @@ export type PhotoCardProps = VariantProps<typeof hue> &
     meta: string[];
     /** Already a full URL (fileUrl); null shows a placeholder. */
     image: string | null;
+    /** Plain text shown over the placeholder when there is no image (a memory's own words). */
+    excerpt?: string;
     /** `sizes` for next/image: how wide the card renders at each breakpoint. */
     sizes: string;
     /** On the link; with tone `receta` it must set `--color-receta-panel`. */
@@ -52,6 +54,7 @@ export function PhotoCard({
   author,
   meta,
   image,
+  excerpt,
   sizes,
   tone,
   veil: v,
@@ -67,8 +70,13 @@ export function PhotoCard({
     >
       {image ? (
         <Image src={image} alt={t("card.photoAlt", { title })} fill sizes={sizes} className="object-cover" />
+      ) : excerpt ? (
+        // Without a photo the card shows the memory's words on the recipe panel's patterned veil, not an empty block.
+        <div className="receta-panel absolute inset-0 p-5 md:p-8">
+          <p className="line-clamp-4 font-titulo text-xl italic md:text-2xl">{excerpt}</p>
+        </div>
       ) : (
-        <div role="img" aria-label={t("card.noPhoto")} className="absolute inset-0 bg-cafe" />
+        <div role="img" aria-label={t("card.noPhoto")} className="receta-panel absolute inset-0" />
       )}
       <div className={veil({ veil: v })} />
       <div className="absolute inset-x-0 bottom-0 bg-banda-velo">
