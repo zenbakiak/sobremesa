@@ -43,7 +43,7 @@ el original; el servidor acepta imágenes de 10 y 200 MB por la API aunque la we
   - lado más largo hasta **2000 px** (`maxWidthOrHeight`), objetivo **1.8 MB** (`maxSizeMB`, margen bajo el límite),
     WebP a calidad inicial 0.8 (`fileType`, `initialQuality`); si el navegador no escribe WebP, JPEG.
   - respeta la orientación EXIF y **quita los metadatos** (incluida la ubicación GPS de la foto).
-  - si el original ya pesa menos que el resultado y no se redujo de tamaño, devuelve el original (como hoy).
+  - siempre se recodifica: ninguna imagen sube con sus metadatos.
   - el avatar pide 800 px de lado (se muestra a 80 px; nunca necesita 2000).
 - `imageProblem(file)` antes de comprimir: tipo no admitido, o un original de más de **25 MB** (evita que un teléfono
   se quede sin memoria al decodificarlo).
@@ -83,11 +83,13 @@ el original; el servidor acepta imágenes de 10 y 200 MB por la API aunque la we
 6. El avatar deja de aceptar GIF y se reduce a 2 MB o menos, como las demás fotos.
 7. El worker de la biblioteca se sirve desde `public/vendor/` (copia de `node_modules`), nunca desde un CDN.
 8. HEIC: el mensaje de tipo no admitido basta por ahora.
+9. Siempre se quitan los metadatos (EXIF, incluida la ubicación GPS): `prepareImage` devuelve siempre el archivo
+   recodificado, nunca el original, aunque el resultado pese más que un original chico.
 
 ## Criterios de aceptación
 1. Vitest de `lib/images.ts` (con la biblioteca simulada): un archivo que no es JPG/PNG/WebP o un original de más de
-   25 MB tiene problema; uno de 6 MB no; la llamada pide 2000 px, 1.8 MB y WebP (800 px para el avatar); si el resultado
-   es más grande que un original chico, vuelve el original; el nombre termina en `.webp` o `.jpg` según el tipo.
+   25 MB tiene problema; uno de 6 MB no; la llamada pide 2000 px, 1.8 MB y WebP (800 px para el avatar); un original
+   chico también vuelve recodificado, sin metadatos; el nombre termina en `.webp` o `.jpg` según el tipo.
 2. Vitest de `PhotoField`, `ImageFields` y el formulario de perfil: una foto de 5 MB que comprime a 900 KB entra al
    formulario; una que sigue en 2.5 MB muestra el aviso y no entra; mientras comprime, el campo está deshabilitado.
 3. `profileSchema` rechaza un GIF y un archivo de 2 MB + 1 byte; acepta un WebP de 2 MB.

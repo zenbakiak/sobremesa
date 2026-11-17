@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IMAGE_MAX_BYTES, imageProblem, prepareImage } from "./images";
 
 // jsdom has no canvas: the library is faked, it answers `out` bytes of the asked type (PNG for one it can't write).
@@ -17,18 +17,9 @@ function writes(out: number, supports = ["image/webp", "image/jpeg"]) {
   );
 }
 
-/** The decoded size of the original, read only when the result isn't smaller. */
-function sized(width: number, height: number) {
-  vi.stubGlobal(
-    "createImageBitmap",
-    vi.fn(async () => ({ width, height, close: () => {} })),
-  );
-}
-
 beforeEach(() => {
   compress.mockReset();
 });
-afterEach(() => vi.unstubAllGlobals());
 
 describe("imageProblem", () => {
   it("refuses what is not a JPG, PNG or WebP and an original over 25 MB", () => {
@@ -72,18 +63,12 @@ describe("prepareImage", () => {
     expect(out).toMatchObject({ name: "receta.jpg", type: "image/jpeg" });
   });
 
-  it("gives back a small original when the result isn't smaller and it wasn't resized", async () => {
+  it("re-encodes a small original even when the result isn't smaller, so its metadata never goes up", async () => {
     writes(80_000);
-    sized(800, 600);
     const original = file(60_000);
-    expect(await prepareImage(original)).toBe(original);
-  });
-
-  it("keeps the result of an original that had to be resized, even if it isn't smaller", async () => {
-    writes(80_000);
-    sized(4000, 3000);
-    const out = await prepareImage(file(60_000));
-    expect(out).toMatchObject({ name: "foto.webp", size: 80_000 });
+    const out = await prepareImage(original);
+    expect(out).not.toBe(original);
+    expect(out).toMatchObject({ name: "foto.webp", type: "image/webp", size: 80_000 });
   });
 
   it("throws a useful error when the image can't be read", async () => {

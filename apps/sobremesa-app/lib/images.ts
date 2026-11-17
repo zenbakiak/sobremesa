@@ -21,19 +21,9 @@ export function imageProblem(file: File) {
     return t("images.original", { n: IMAGE_ORIGINAL_MAX_BYTES / 1024 / 1024 });
 }
 
-/** The longest side of `file` in pixels. */
-async function longestSide(file: File) {
-  const image = await createImageBitmap(file);
-  try {
-    return Math.max(image.width, image.height);
-  } finally {
-    image.close();
-  }
-}
-
 /** `file` resized to `maxSide` on its longest side and re-encoded as WebP (JPEG where the browser can't write WebP),
- *  with its metadata (GPS included) left out and its EXIF orientation applied. The original comes back when it is
- *  already within `maxSide` and the result isn't smaller. Call imageProblem first: this doesn't check the type. */
+ *  with its metadata (GPS included) left out and its EXIF orientation applied. It is always re-encoded, even when the
+ *  result isn't smaller, so no photo is uploaded with its metadata. Call imageProblem first: this doesn't check the type. */
 export async function prepareImage(
   file: File,
   { maxSide = MAX_SIDE }: { maxSide?: number } = {},
@@ -52,7 +42,6 @@ export async function prepareImage(
       });
       // A browser that can't write a type gives PNG instead: try the next one.
       if (out.type !== type) continue;
-      if (out.size >= file.size && (await longestSide(file)) <= maxSide) return file;
       const name = `${file.name.replace(/\.[^.]*$/, "") || "foto"}.${type === "image/webp" ? "webp" : "jpg"}`;
       return new File([out], name, { type, lastModified: file.lastModified });
     }
