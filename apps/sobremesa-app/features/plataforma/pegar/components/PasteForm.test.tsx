@@ -10,7 +10,10 @@ import { PasteForm } from "./PasteForm";
 // jsdom has no EventSource for PocketBase realtime, no canvas to compress photos and no object URLs.
 vi.mock("@/lib/live", () => ({ useLive: () => {} }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("../../editor/compress", () => ({ compressPhoto: async (file: File) => file }));
+vi.mock("@/lib/images", async (actual) => ({
+  ...(await actual<typeof import("@/lib/images")>()),
+  prepareImage: async (file: File) => file,
+}));
 
 const recipe = { id: "r1", slug: "caldo", title: "Caldo de verduras" };
 let fake: ReturnType<typeof fakePb> | undefined;

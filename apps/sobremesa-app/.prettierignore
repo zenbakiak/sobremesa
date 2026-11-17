@@ -3,6 +3,7 @@ node_modules/
 playwright-report/
 test-results/
 next-env.d.ts
+public/vendor/
 pnpm-lock.yaml
 AGENTS.md
 # Hallmark audit records and screenshots (local, untracked).

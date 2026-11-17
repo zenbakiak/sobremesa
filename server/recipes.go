@@ -136,12 +136,9 @@ func jsonValue(s string) any {
 	return v
 }
 
-// coverTooBig: users upload covers of up to 2 MB (the platform compresses them); the field keeps 10 MB
-// for the importer and the dashboard (superusers).
+// coverTooBig: covers of up to 2 MB (PRD-13; the web compresses them). The field has the same limit (migration 9c);
+// this answers in Spanish before the field's generic message.
 func coverTooBig(e *core.RecordRequestEvent) error {
-	if e.HasSuperuserAuth() {
-		return nil
-	}
 	for _, f := range e.Record.GetUnsavedFiles("cover") {
 		if f.Size > 2<<20 {
 			return apis.NewBadRequestError("La foto es demasiado grande.", validation.Errors{

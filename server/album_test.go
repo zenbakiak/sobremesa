@@ -200,10 +200,10 @@ func TestMediaLimitsByKind(t *testing.T) {
 	}
 	rejected(e.upload("reader", photos.Id, "f.jpg", "image/jpeg", fileOf("jpg", 0), nil)) // the sixth
 	ill := note("illustration_set")
-	rejected(e.upload("reader", ill.Id, "big.jpg", "image/jpeg", fileOf("jpg", 3*mb+mb/10), nil))
+	rejected(e.upload("reader", ill.Id, "big.jpg", "image/jpeg", fileOf("jpg", 2*mb+1), nil))
 	rejected(e.upload("reader", ill.Id, "song.mp3", "audio/mpeg", fileOf("mp3", 0), nil))
 	rejected(e.upload("reader", ill.Id, "fake.jpg", "image/jpeg", fileOf("mp3", 0), nil)) // the content counts, not the name
-	e.must(e.upload("reader", ill.Id, "ok.jpg", "image/jpeg", fileOf("jpg", 3*mb), nil), 200)
+	e.must(e.upload("reader", ill.Id, "ok.jpg", "image/jpeg", fileOf("jpg", 2*mb), nil), 200)
 
 	video := note("video")
 	rejected(e.upload("reader", video.Id, "big.mp4", "video/mp4", fileOf("mp4", 31*mb), nil))

@@ -203,14 +203,16 @@ Estados: `draft` → `in_review` → `published`, más `archived`. Lo revisan lo
 - Límites de las notas (PRD-11; `400` con el campo en `data`, hooks en `server/notes.go`):
   - `body` ≤ 10 000 caracteres, solo cuando cambia (una nota vieja más larga se edita sin tocarlo).
   - `media` por `kind` (tipo por contenido, no por nombre; 1 MB = 2²⁰ bytes): `photo_set`/`illustration_set`: JPG, PNG o
-    WebP ≤ 3 MB, hasta 5; `video`: un MP4 ≤ 30 MB y sin enlace; `audio`: uno, MP3, WAV, WebM, OGG o M4A/MP4 ≤ 10 MB;
-    `memory`, `poem`, `quote`: ningún archivo. `story` conserva los límites del campo.
+    WebP ≤ 2 MB, hasta 5; `video`: un MP4 ≤ 30 MB y sin enlace; `audio`: uno, MP3, WAV, WebM, OGG o M4A/MP4 ≤ 10 MB;
+    `memory`, `poem`, `quote`: ningún archivo. `story` conserva los límites del campo. En cualquier `kind`, una
+    imagen (`image/*`) de más de 2 MB responde `400` (PRD-13); video, audio y PDF conservan los 200 MB del campo.
   - `embeds` de un `video`: un solo enlace, de YouTube o Vimeo, y sin archivo.
 - `review_note` (observaciones al devolver) solo la escriben editor y admin (`403` para el autor); se vacía al publicar.
 - `slug` lo asigna el servidor: si el autor lo manda (al crear o al editar) con un valor distinto del actual, `403`.
 - Mandar un campo JSON igual a como se leyó (p. ej. `nutrition`) no cuenta como cambio de contenido.
-- `cover` de recetas: hasta 2 MB para usuarios (`400` con `data.cover.code = "validation_file_size_limit"`);
-  el importador y el dashboard (superusuarios) conservan el tope del campo, 10 MB.
+- Imágenes (PRD-13; migración `9c_image_limits.go`, también para superusuarios): `cover` de recetas ≤ 2 MB (`400` con
+  `data.cover.code = "validation_file_size_limit"`); `avatar` de `users` ≤ 2 MB y solo JPG, PNG o WebP (`400` en
+  `data.avatar`). Los archivos ya guardados no se tocan.
 - **Enviar a revisión** (entrar a `in_review`, lo haga quien lo haga) exige:
   - recetas: `title`, `servings ≥ 1`, un término de la taxonomía `region` en `terms`, `ingredients_text` e
     `instructions` no vacíos, `cover`, `shared_by` no vacío o `own_recipe = true`, `sharer_story` y `memory` de

@@ -61,6 +61,7 @@ export function ProfileForm({ account: initial }: { account: Account }) {
         error={errors.avatar?.message}
         inputKey={account.updated}
         onPick={(file) => form.setValue("avatar", file, { shouldDirty: true, shouldValidate: true })}
+        onProblem={(message) => form.setError("avatar", { type: "file", message })}
       />
       <TextField
         id="bio"

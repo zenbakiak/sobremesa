@@ -5,9 +5,9 @@ import { useFormContext, useWatch } from "react-hook-form";
 import { ImageUpIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
+import { IMAGE_MAX_BYTES, IMAGE_TYPES, imageProblem, prepareImage } from "@/lib/images";
 import { fileUrl } from "@/lib/pb";
 import { cn } from "@/lib/utils";
-import { compressPhoto, PHOTO_TYPES, photoProblem } from "../compress";
 import type { Photo } from "../schemas";
 import { EditorField } from "./EditorField";
 
@@ -26,8 +26,8 @@ function usePreview(photo: Photo, owner: FileOwner) {
   return { url: photo && owner ? fileUrl(owner, photo, "600x400") : undefined, show };
 }
 
-/** A drop zone (or file picker) for one photo: checks it (type, 2 MB), compresses it and puts it in the form, where
- *  autosave uploads it. "Quitar" empties the field. */
+/** A drop zone (or file picker) for one photo: checks its type, makes it smaller and puts it in the form, where
+ *  autosave uploads it; refused only if it still weighs more than 2 MB. "Quitar" empties the field. */
 export function PhotoField({
   name,
   label,
@@ -49,16 +49,18 @@ export function PhotoField({
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
-    const problem = photoProblem(file);
+    const problem = imageProblem(file);
     if (problem) return form.setError(name, { type: "file", message: problem });
     setBusy(true);
     try {
-      const small = await compressPhoto(file);
+      const small = await prepareImage(file);
+      if (small.size > IMAGE_MAX_BYTES)
+        return form.setError(name, { type: "file", message: t("recipeForm.photoTooBig") });
       preview.show(small);
       form.setValue(name, small, { shouldDirty: true, shouldValidate: true });
     } catch (err) {
       console.error("photo: could not compress", err);
-      form.setError(name, { type: "file", message: t("recipeForm.photoUnreadable") });
+      form.setError(name, { type: "file", message: t("images.unreadable") });
     } finally {
       setBusy(false);
     }
@@ -68,6 +70,7 @@ export function PhotoField({
     <EditorField id={id} label={label} hint={hint} error={error}>
       {(a11y) => (
         <div
+          aria-busy={busy || undefined}
           onDragOver={(e) => {
             e.preventDefault();
             setOver(true);
@@ -100,7 +103,7 @@ export function PhotoField({
           <input
             {...a11y}
             type="file"
-            accept={PHOTO_TYPES.join(",")}
+            accept={IMAGE_TYPES.join(",")}
             disabled={busy || undefined}
             onChange={(e) => {
               void pick(e.target.files?.[0]);
