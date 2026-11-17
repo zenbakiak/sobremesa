@@ -156,7 +156,7 @@ type mediaRule struct {
 }
 
 var (
-	imageRule  = mediaRule{[]string{"image/jpeg", "image/png", "image/webp"}, 3 << 20, 5, "JPG, PNG o WebP de hasta 3 MB"}
+	imageRule  = mediaRule{[]string{"image/jpeg", "image/png", "image/webp"}, maxImageSize, 5, "JPG, PNG o WebP de hasta 2 MB"}
 	mediaRules = map[string]mediaRule{
 		"memory": {}, "poem": {}, "quote": {},
 		"photo_set": imageRule, "illustration_set": imageRule,
@@ -167,20 +167,35 @@ var (
 	}
 )
 
+// maxImageSize: no stored image weighs more (PRD-13), whatever the note's kind; video, audio and PDF keep the field's 200 MB.
+const maxImageSize = 2 << 20
+
 // mediaLimits checks an uploaded media file against its note's kind: type (sniffed, like the file field does), size and count.
 func mediaLimits(e *core.RecordRequestEvent) error {
 	note, err := e.App.FindRecordById("notes", e.Record.GetString("note"))
 	if err != nil {
 		return e.NotFoundError("", err)
 	}
-	kind := note.GetString("kind")
-	rule, limited := mediaRules[kind]
-	files := e.Record.GetUnsavedFiles("file")
-	if !limited || len(files) == 0 {
-		return e.Next()
-	}
 	fail := func(msg string) error {
 		return apis.NewBadRequestError(msg, validation.Errors{"file": validation.NewError("validation_media_limit", msg)})
+	}
+	files := e.Record.GetUnsavedFiles("file")
+	for _, f := range files {
+		if f.Size <= maxImageSize {
+			continue
+		}
+		image, err := fileIsImage(f.Reader)
+		if err != nil {
+			return e.InternalServerError("", err)
+		}
+		if image {
+			return fail("La imagen pesa demasiado: se admite hasta 2 MB.")
+		}
+	}
+	kind := note.GetString("kind")
+	rule, limited := mediaRules[kind]
+	if !limited || len(files) == 0 {
+		return e.Next()
 	}
 	if rule.max == 0 {
 		return fail("Este tipo de recuerdo no lleva archivos.")
@@ -231,6 +246,20 @@ func fileIs(fr filesystem.FileReader, mimes []string) (bool, error) {
 		return false, err
 	}
 	return slices.ContainsFunc(mimes, mt.Is), nil
+}
+
+// fileIsImage: whether the content (sniffed, not the name) is an image of any type.
+func fileIsImage(fr filesystem.FileReader) (bool, error) {
+	rd, err := fr.Open()
+	if err != nil {
+		return false, err
+	}
+	defer rd.Close()
+	mt, err := mimetype.DetectReader(rd)
+	if err != nil {
+		return false, err
+	}
+	return strings.HasPrefix(mt.String(), "image/"), nil
 }
 
 // Extensions of the stored files each kind takes (the type was checked at upload; this catches a later change of kind).

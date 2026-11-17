@@ -62,13 +62,13 @@ describe("pasteSchema", () => {
     });
   });
 
-  it("refuses an image over 3 MB or that isn't JPG, PNG or WebP", () => {
-    const big = item(file("image/jpeg", 3 * MB + 1));
-    const fits = item(file("image/jpeg", 3 * MB));
+  it("refuses an image over 2 MB or that isn't JPG, PNG or WebP", () => {
+    const big = item(file("image/jpeg", 2 * MB + 1));
+    const fits = item(file("image/jpeg", 2 * MB));
     const svg = item(file("image/svg+xml"));
     expect(problems({ kind: "photo_set", images: [fits] })).toEqual({});
     expect(problems({ kind: "photo_set", images: [big, svg] })).toEqual({
-      "images.0.file": es["pegarRecuerdo.fileSize"].replace("{n}", "3"),
+      "images.0.file": es["pegarRecuerdo.fileSize"].replace("{n}", "2"),
       "images.1.file": es["pegarRecuerdo.imageType"],
     });
   });

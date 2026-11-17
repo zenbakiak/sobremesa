@@ -5,6 +5,7 @@
 
 import { z } from "zod";
 import { t } from "@/lib/i18n";
+import { IMAGE_MAX_BYTES, IMAGE_TYPES } from "@/lib/images";
 
 export const PASTE_KINDS = [
   "memory",
@@ -26,10 +27,8 @@ export const ALT_MAX = 300;
 
 const MB = 1024 * 1024; // as the server counts (2^20)
 export const IMAGES_MAX = 5;
-export const IMAGE_MAX_BYTES = 3 * MB;
 export const VIDEO_MAX_BYTES = 30 * MB;
 export const AUDIO_MAX_BYTES = 10 * MB;
-export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const VIDEO_TYPES = ["video/mp4"];
 /** Uploaded (MP3, WAV) or recorded in the browser (WebM/Opus, OGG, MP4/AAC). */
 export const AUDIO_TYPES = [

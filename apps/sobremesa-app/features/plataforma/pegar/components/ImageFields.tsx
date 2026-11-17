@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import { t } from "@/lib/i18n";
-import { compressPhoto } from "../../editor/compress";
-import { IMAGE_MAX_BYTES, IMAGE_TYPES, IMAGES_MAX, type PasteKind, type PasteValues } from "../schema";
+import { IMAGE_MAX_BYTES, IMAGE_TYPES, imageProblem, prepareImage } from "@/lib/images";
+import { IMAGES_MAX, type PasteKind, type PasteValues } from "../schema";
 import { DropZone } from "./DropZone";
 import { ImageItem } from "./ImageItem";
 
 /** The images of a photo or illustration set: a drop zone for up to five, each made smaller in the browser like the
- *  recipe photos and refused if it still weighs more than 3 MB; then the list, in order, with caption and
+ *  recipe photos and refused if it still weighs more than 2 MB; then the list, in order, with caption and
  *  description. */
 export function ImageFields({ kind }: { kind: PasteKind }) {
   const form = useFormContext<PasteValues>();
@@ -26,12 +26,13 @@ export function ImageFields({ kind }: { kind: PasteKind }) {
     setBusy(true);
     for (const file of files.slice(0, Math.max(0, room))) {
       // The size is checked after compression: a large photo usually fits once made smaller.
-      if (!IMAGE_TYPES.includes(file.type)) {
-        found.push(`${file.name}: ${t("pegarRecuerdo.imageType")}`);
+      const problem = imageProblem(file);
+      if (problem) {
+        found.push(`${file.name}: ${problem}`);
         continue;
       }
       try {
-        const small = await compressPhoto(file);
+        const small = await prepareImage(file);
         if (small.size > IMAGE_MAX_BYTES) found.push(t("pegarRecuerdo.imageTooBig", { name: file.name }));
         else
           images.append(

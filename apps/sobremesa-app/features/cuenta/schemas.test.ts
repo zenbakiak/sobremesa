@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { IMAGE_MAX_BYTES } from "@/lib/images";
 import es from "@/messages/es.json";
 import {
-  AVATAR_MAX_BYTES,
   BIO_MAX,
   passwordSchema,
   profileSchema,
@@ -70,15 +70,21 @@ describe("profileSchema", () => {
     });
   });
 
-  it("rejects files that are not images or are too big", () => {
+  it("rejects a GIF, a file that isn't an image and a prepared photo over 2 MB; takes a WebP of 2 MB", () => {
     const pdf = new File(["x"], "cv.pdf", { type: "application/pdf" });
     expect(errors(profileSchema.safeParse({ name: "Ana", bio: "", avatar: pdf }))).toEqual({
       avatar: es["form.avatarType"],
     });
-    const big = new File([new Uint8Array(AVATAR_MAX_BYTES + 1)], "big.png", { type: "image/png" });
-    expect(errors(profileSchema.safeParse({ name: "Ana", bio: "", avatar: big }))).toEqual({
-      avatar: es["form.avatarSize"].replace("{n}", "5"),
+    const gif = new File(["x"], "baile.gif", { type: "image/gif" });
+    expect(errors(profileSchema.safeParse({ name: "Ana", bio: "", avatar: gif }))).toEqual({
+      avatar: es["form.avatarType"],
     });
+    const big = new File([new Uint8Array(IMAGE_MAX_BYTES + 1)], "big.webp", { type: "image/webp" });
+    expect(errors(profileSchema.safeParse({ name: "Ana", bio: "", avatar: big }))).toEqual({
+      avatar: es["form.avatarSize"].replace("{n}", "2"),
+    });
+    const fits = new File([new Uint8Array(IMAGE_MAX_BYTES)], "ana.webp", { type: "image/webp" });
+    expect(profileSchema.safeParse({ name: "Ana", bio: "", avatar: fits }).success).toBe(true);
   });
 });
 
