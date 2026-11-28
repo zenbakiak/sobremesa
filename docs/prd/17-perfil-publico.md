@@ -1,6 +1,6 @@
 # PRD-17 — Perfil público de usuario (`/perfil/[id]`)
 
-- Estado: **aprobado 2026-11-28; el inicio de la implementación espera confirmación de la persona**.
+- Estado: **terminado 2026-11-28**.
 - Depende de: PRD-06 (cuenta: nombre, foto, biografía), PRD-11 (corazones, guardados y formatos de recuerdos),
   PRD-03 (tarjetas y paginación de recetas).
 - Diseño: `docs/diseno/capturas/Profile-misRecetas.png`, `Profile-favoritos.png`, `Profile-memorias.png`.
@@ -112,3 +112,11 @@ Interruptor **"Mostrar mis favoritos en mi perfil"** (activado por default) que 
 - La firma de un recuerdo siempre enlaza al perfil de quien lo subió.
 - Perfil visible aunque no haya nada publicado; "Editar perfil" en el propio.
 - El rol de cada persona no se expone públicamente (tampoco en la API de `users`).
+
+## Notas de cierre
+- Las tarjetas de Mis recetas y Favoritos usan `components/RecipeLightCard.tsx` (clara, como las capturas); la
+  tarjeta oscura sigue igual en el resto del sitio. Desviación aceptada: la tarjeta muestra el nombre del autor
+  (enlace al perfil) bajo el título.
+- `role` y `locale` de `users` son campos ocultos (`9i_profile_favorites`); solo la propia persona y el admin los reciben.
+- Pendientes fuera de alcance: la página "perfil no encontrado" usa el título por defecto; la carrera conocida
+  `inicio.spec.ts` ↔ `moderacion.spec.ts` (previa a este PRD) sigue abierta.

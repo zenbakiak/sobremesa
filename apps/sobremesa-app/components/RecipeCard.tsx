@@ -2,6 +2,7 @@ import type { Recipe, Term, User } from "@sobremesa/shared";
 import { label } from "@/lib/i18n";
 import { fileUrl } from "@/lib/pb";
 import { recipeColorStyle } from "@/lib/recipe-color";
+import { profileHref } from "@/lib/site-config";
 import { PhotoCard } from "./PhotoCard";
 
 /** A recipe as the cards show it: author and classification terms expanded, and its color ("rgba(r, g, b, a)" or "",
@@ -24,11 +25,12 @@ export function RecipeCard({
   className?: string;
 }) {
   const color = recipeColorStyle(recipe.color);
+  const author = recipe.expand?.author?.name;
   return (
     <PhotoCard
       href={`/recetas/${recipe.slug}`}
       title={recipe.title}
-      author={recipe.expand?.author?.name}
+      author={author && recipe.author ? { name: author, href: profileHref(recipe.author) } : undefined}
       meta={(recipe.expand?.terms ?? []).map((term) => label(term.name))}
       image={recipe.cover ? fileUrl(recipe, recipe.cover, "1200x800") : null}
       sizes={sizes}

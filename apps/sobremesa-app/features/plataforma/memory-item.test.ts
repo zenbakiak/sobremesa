@@ -17,6 +17,7 @@ const note = (over: Partial<NoteRecord> = {}) =>
     updated: "2026-11-14 10:00:00.000Z",
     embeds: null,
     recipe: "r1",
+    author: "u1",
     status: "in_review",
     expand: {
       author: { name: "Ana Garza" },
@@ -44,6 +45,7 @@ describe("toMemoryItem", () => {
     expect(item).toMatchObject({
       id: "n1",
       kind: "photo_set",
+      author: "u1",
       published_at: "2026-11-14 10:00:00.000Z",
       embeds: [],
       recipe: { id: "r1", slug: "caldo", title: "Caldo de verduras" },

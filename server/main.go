@@ -71,6 +71,7 @@ func register(app core.App) {
 	registerStats(app)
 	registerFaqHooks(app)
 	registerHeroSlideHooks(app)
+	registerProfileHooks(app)
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.Router.GET("/api/sobremesa/search", searchHandler)
@@ -82,6 +83,8 @@ func register(app core.App) {
 		se.Router.GET("/api/sobremesa/stats/daily", dailyStatsHandler)
 		se.Router.GET("/api/sobremesa/memories", memoriesHandler)
 		se.Router.GET("/api/sobremesa/likes/mine", myLikesHandler)
+		se.Router.GET("/api/sobremesa/profiles/{id}", profileHandler)
+		se.Router.GET("/api/sobremesa/profiles/{id}/favorites", profileFavoritesHandler)
 		se.Router.GET("/api/sobremesa/health", func(e *core.RequestEvent) error {
 			return e.JSON(200, map[string]string{"status": "ok"})
 		})

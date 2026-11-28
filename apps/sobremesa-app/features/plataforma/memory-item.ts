@@ -28,6 +28,7 @@ export function toMemoryItem(
     body: note.body,
     attribution: note.attribution ?? "",
     signature: note.signature || note.expand?.author?.name || "",
+    author: note.author,
     published_at: note.published_at || note.updated,
     embeds: note.embeds ?? [],
     recipe: { id: note.recipe, slug: recipe?.slug ?? "", title: recipe?.title ?? "" },

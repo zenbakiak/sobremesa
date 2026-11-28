@@ -11,6 +11,7 @@ const memory = (over: Partial<MemoryCardData> = {}) =>
     slug: "la-receta-de-la-tia-daniela",
     title: "La receta de la tía Daniela",
     cover: "tia.jpg",
+    author: "autora1",
     expand: { author: { name: "Mariana Ortega" }, terms: [{ id: "t1", name: { es: "Monterrey" } } as Term] },
     ...over,
   }) as MemoryCardData;
@@ -18,7 +19,11 @@ const memory = (over: Partial<MemoryCardData> = {}) =>
 describe("MemoryCard", () => {
   it("links to the memory and shows title, author, terms and the described photo", () => {
     render(<MemoryCard memory={memory()} />);
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/memorias/la-receta-de-la-tia-daniela");
+    expect(screen.getByRole("link", { name: "La receta de la tía Daniela" })).toHaveAttribute(
+      "href",
+      "/memorias/la-receta-de-la-tia-daniela",
+    );
+    expect(screen.getByRole("link", { name: "Mariana Ortega" })).toHaveAttribute("href", "/perfil/autora1");
     expect(screen.getByRole("heading", { name: "La receta de la tía Daniela" })).toBeInTheDocument();
     expect(screen.getByText("Mariana Ortega")).toBeInTheDocument();
     expect(screen.getByRole("listitem")).toHaveTextContent("Monterrey");

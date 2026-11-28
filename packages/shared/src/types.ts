@@ -34,8 +34,31 @@ export interface User extends Base {
   name: string;
   avatar: string;
   bio: string;
-  role: Role;
-  locale: string;
+  /** role and locale only reach the person themself and admins: the server leaves them out for anyone else (PRD-17). */
+  role?: Role;
+  locale?: string;
+  /** Whether the public profile lists the recipes the person hearted (default true, PRD-17). */
+  show_favorites: boolean;
+}
+
+/** GET /api/sobremesa/profiles/{id}. `avatar` is the file name in `users` (as in User); `likes` = hearts received. */
+export interface PublicProfile {
+  id: string;
+  name: string;
+  avatar: string;
+  bio: string;
+  recipes: number; // published
+  likes: number;
+  show_favorites: boolean;
+}
+
+/** GET /api/sobremesa/profiles/{id}/favorites: 24 per page; `private` (and no items) when hidden from the caller. */
+export interface FavoritesPage {
+  items: Recipe[]; // expand: author, terms
+  page: number;
+  totalPages: number;
+  totalItems: number;
+  private?: true;
 }
 
 export interface Taxonomy extends Base {
@@ -263,6 +286,7 @@ export interface MemoryItem {
   body: string;
   attribution: string;
   signature: string;
+  author: string; // users id of who uploaded it, for the profile link (even when the signature names someone else)
   published_at: string;
   embeds: Embed[];
   recipe: { id: string; slug: string; title: string };
@@ -272,11 +296,14 @@ export interface MemoryItem {
   saved?: boolean; // with a session
 }
 
-/** GET /api/sobremesa/memories; `summary` only with `recipe`. */
+/** GET /api/sobremesa/memories; `summary` only with `recipe`; `page`, `totalPages`, `totalItems` only with `page`. */
 export interface MemoriesPage {
   items: MemoryItem[];
   next: string | null; // pass as `before` for the next page
   summary?: { memories: number; people: number };
+  page?: number;
+  totalPages?: number;
+  totalItems?: number;
 }
 
 /** GET /api/sobremesa/likes/mine: the signed-in user's hearts, newest first, 25 per page. */

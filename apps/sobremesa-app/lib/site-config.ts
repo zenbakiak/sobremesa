@@ -7,6 +7,9 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://127.0.0.1:3
  *  (next.config.ts), but a client-side navigation through a redirect drops the `#contacto`. */
 export const CONTACT_HREF = "/preguntas-frecuentes#contacto";
 
+/** A person's public profile (PRD-17): where every author's name leads. */
+export const profileHref = (id: string) => `/perfil/${encodeURIComponent(id)}`;
+
 /** A link whose `label` is a key of messages/es.json. */
 export type NavLink = { href: string; label: string };
 

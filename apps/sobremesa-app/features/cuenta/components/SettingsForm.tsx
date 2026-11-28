@@ -15,9 +15,53 @@ import { FormMessage } from "./FormMessage";
 import { StaleNotice } from "./StaleNotice";
 import { useAccountLive } from "./useAccountLive";
 
-const valuesOf = (a: Account): SettingsValues => ({ emailVisibility: a.emailVisibility });
+// show_favorites is true for every account (the server's default); a record without it (an old session) shows it on.
+const valuesOf = (a: Account): SettingsValues => ({
+  emailVisibility: a.emailVisibility,
+  show_favorites: a.show_favorites ?? true,
+});
 
-/** Email visibility. Accounts stay in Spanish (the server sets `locale`), so the stored one is never sent. */
+/** The switches, by field, with the key of their label (and of its hint, `<key>Hint`). */
+const SWITCHES = [
+  { name: "emailVisibility", label: "settings.emailVisibility" },
+  { name: "show_favorites", label: "settings.showFavorites" },
+] as const;
+
+function SettingSwitch({
+  id,
+  label,
+  checked,
+  onCheckedChange,
+  onBlur,
+}: {
+  id: string;
+  label: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  onBlur: () => void;
+}) {
+  return (
+    <Field orientation="horizontal">
+      <FieldContent>
+        <FieldLabel htmlFor={id} className="text-base">
+          {t(label)}
+        </FieldLabel>
+        <FieldDescription id={`${id}-hint`}>{t(`${label}Hint`)}</FieldDescription>
+      </FieldContent>
+      <Switch
+        id={id}
+        checked={checked}
+        onCheckedChange={onCheckedChange}
+        onBlur={onBlur}
+        aria-describedby={`${id}-hint`}
+        className="data-[state=checked]:bg-secondary data-[state=unchecked]:bg-muted-foreground"
+      />
+    </Field>
+  );
+}
+
+/** Email visibility and whether the public profile lists one's favorites (PRD-17). Accounts stay in Spanish (the
+ *  server sets `locale`), so the stored one is never sent. */
 export function SettingsForm({ account: initial }: { account: Account }) {
   const queryClient = useQueryClient();
   const [account, setAccount] = useState(initial);
@@ -49,30 +93,22 @@ export function SettingsForm({ account: initial }: { account: Account }) {
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
       {stale && <StaleNotice />}
-      <Controller
-        control={form.control}
-        name="emailVisibility"
-        render={({ field }) => (
-          <Field orientation="horizontal">
-            <FieldContent>
-              <FieldLabel htmlFor="emailVisibility" className="text-base">
-                {t("settings.emailVisibility")}
-              </FieldLabel>
-              <FieldDescription id="emailVisibility-hint">
-                {t("settings.emailVisibilityHint")}
-              </FieldDescription>
-            </FieldContent>
-            <Switch
-              id="emailVisibility"
+      {SWITCHES.map(({ name, label }) => (
+        <Controller
+          key={name}
+          control={form.control}
+          name={name}
+          render={({ field }) => (
+            <SettingSwitch
+              id={name}
+              label={label}
               checked={field.value}
               onCheckedChange={field.onChange}
               onBlur={field.onBlur}
-              aria-describedby="emailVisibility-hint"
-              className="data-[state=checked]:bg-secondary data-[state=unchecked]:bg-muted-foreground"
             />
-          </Field>
-        )}
-      />
+          )}
+        />
+      ))}
       <FormMessage error={errors.root?.message} success={saved && !isDirty ? t("form.saved") : undefined} />
       <Button
         type="submit"

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Media } from "@sobremesa/shared";
 import { t } from "@/lib/i18n";
 import { fileUrl } from "@/lib/pb";
+import { profileHref } from "@/lib/site-config";
 import type { ReviewNote } from "../queries";
 
 function Item({ label, children }: { label: string; children: React.ReactNode }) {
@@ -23,7 +24,13 @@ export function MemoryDetails({ note, media }: { note: ReviewNote; media: Media[
         {t("moderation.memoryPrivate")}
       </h2>
       <dl className="flex flex-col gap-5">
-        <Item label={t("moderation.author")}>{note.expand?.author?.name}</Item>
+        <Item label={t("moderation.author")}>
+          {note.expand?.author?.name && (
+            <Link href={profileHref(note.author)} className="text-secondary underline underline-offset-4">
+              {note.expand.author.name}
+            </Link>
+          )}
+        </Item>
         <Item label={t("moderation.signature")}>{note.signature}</Item>
         <Item label={t("moderation.recipe")}>
           {recipe && (

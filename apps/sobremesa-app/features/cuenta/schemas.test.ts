@@ -89,9 +89,13 @@ describe("profileSchema", () => {
 });
 
 describe("settingsSchema", () => {
-  it("keeps only the email visibility, so saving never sends a locale", () => {
-    expect(settingsSchema.parse({ emailVisibility: true, locale: "en" })).toEqual({ emailVisibility: true });
-    expect(settingsSchema.safeParse({ emailVisibility: "sí" }).success).toBe(false);
+  it("keeps only the email visibility and the favorites switch, so saving never sends a locale", () => {
+    expect(settingsSchema.parse({ emailVisibility: true, show_favorites: false, locale: "en" })).toEqual({
+      emailVisibility: true,
+      show_favorites: false,
+    });
+    expect(settingsSchema.safeParse({ emailVisibility: "sí", show_favorites: true }).success).toBe(false);
+    expect(settingsSchema.safeParse({ emailVisibility: true, show_favorites: "no" }).success).toBe(false);
   });
 });
 

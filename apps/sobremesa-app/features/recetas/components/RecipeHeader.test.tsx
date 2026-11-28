@@ -11,6 +11,7 @@ const recipe = (over: Partial<RecipeDetail> = {}) =>
     summary: "Un postre de domingo.",
     cover: "arroz.jpg",
     memory: "En la casa de la abuela…",
+    author: "autora1",
     prep_minutes: 10,
     cook_minutes: 40,
     ...over,
@@ -48,9 +49,18 @@ describe("RecipeHeader", () => {
       <RecipeHeader recipe={recipe({ expand: { author: { name: "Lully" } } } as Partial<RecipeDetail>)} />,
     );
     expect(screen.getByText("Un postre de domingo.")).toHaveClass("tracking-receta", "md:text-resumen");
-    expect(screen.getByText("Compartida por Lully").parentElement).toHaveClass("tracking-receta");
+    const by = screen.getByRole("link", { name: "Lully" }).parentElement!;
+    expect(by).toHaveTextContent("Compartida por Lully");
+    expect(by.parentElement).toHaveClass("tracking-receta");
     const times = screen.getByLabelText("Tiempos");
     expect(times).toHaveClass("tracking-receta");
     expect(times).not.toHaveClass("font-semibold");
+  });
+
+  it("links who shared it to their profile", () => {
+    render(
+      <RecipeHeader recipe={recipe({ expand: { author: { name: "Lully" } } } as Partial<RecipeDetail>)} />,
+    );
+    expect(screen.getByRole("link", { name: "Lully" })).toHaveAttribute("href", "/perfil/autora1");
   });
 });

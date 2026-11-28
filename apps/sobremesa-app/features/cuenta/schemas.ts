@@ -40,7 +40,7 @@ export const profileSchema = z.object({
     .optional(),
 });
 
-export const settingsSchema = z.object({ emailVisibility: z.boolean() });
+export const settingsSchema = z.object({ emailVisibility: z.boolean(), show_favorites: z.boolean() });
 
 export const passwordSchema = z
   .object({ oldPassword: required, password: newPassword, passwordConfirm: z.string() })

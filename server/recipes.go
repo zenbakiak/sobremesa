@@ -292,6 +292,25 @@ func setColor(app core.App, r *core.Record) {
 	r.Set("color", color)
 }
 
+// restoreHiddenUserFields sets role and locale from the request body: they are hidden fields (so no one filters by
+// them, migrations/9i_profile_favorites.go) and PocketBase drops hidden fields from a non-superuser's body (also
+// from RequestInfo().Body, so the body is read again). The checks after it decide who may change them, as before.
+func restoreHiddenUserFields(e *core.RecordRequestEvent) error {
+	if e.HasSuperuserAuth() {
+		return nil
+	}
+	body := map[string]any{}
+	if err := e.BindBody(&body); err != nil {
+		return err
+	}
+	for _, name := range []string{"role", "locale"} {
+		if v, ok := body[name]; ok {
+			e.Record.Set(name, v)
+		}
+	}
+	return nil
+}
+
 // deferSlug marks (in memory, never stored) a recipe created by a user through the API: no slug until review.
 const deferSlug = "@sobremesaDeferSlug"
 
@@ -308,12 +327,18 @@ func registerRecipeHooks(app core.App) {
 		return e.Next()
 	})
 	app.OnRecordCreateRequest("users").BindFunc(func(e *core.RecordRequestEvent) error {
+		if err := restoreHiddenUserFields(e); err != nil {
+			return e.InternalServerError("", err)
+		}
 		if !e.HasSuperuserAuth() {
 			e.Record.Set("role", "author")
 		}
 		return e.Next()
 	})
 	app.OnRecordUpdateRequest("users").BindFunc(func(e *core.RecordRequestEvent) error {
+		if err := restoreHiddenUserFields(e); err != nil {
+			return e.InternalServerError("", err)
+		}
 		if e.Record.GetString("role") != e.Record.Original().GetString("role") && actorRole(e) != "admin" {
 			return apis.NewForbiddenError("Solo un admin puede cambiar roles.", nil)
 		}

@@ -1,6 +1,8 @@
 import Image from "next/image";
-import { t } from "@/lib/i18n";
+import Link from "next/link";
+import { t, tAround } from "@/lib/i18n";
 import { fileUrl } from "@/lib/pb";
+import { profileHref } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
 import { recipeRegion } from "../format";
 import type { RecipeDetail } from "../queries";
@@ -10,9 +12,10 @@ import { RecipeTimes } from "./RecipeTimes";
 
 /** Hero of a recipe page (recipe-show-v3.md): the cover bleeding to the left edge, a button that opens the recipe's
  *  postcard, and beside it (below on phones) the panel in the recipe's color (`--color-receta-panel`, set on the
- *  page's <article>) with the title, summary, who shared it, its classifications and its times. */
+ *  page's <article>) with the title, summary, who shared it (a link to their profile), its classifications and its times. */
 export function RecipeHeader({ recipe }: { recipe: RecipeDetail }) {
   const author = recipe.expand?.author?.name;
+  const [byBefore, byAfter] = tAround("recipe.by", "name");
   return (
     <header
       className={cn(
@@ -43,7 +46,15 @@ export function RecipeHeader({ recipe }: { recipe: RecipeDetail }) {
         {recipe.summary && <p className="text-lg/8 tracking-receta md:text-resumen">{recipe.summary}</p>}
         {(author || recipe.source) && (
           <div className="flex flex-col gap-1 text-lg tracking-receta wrap-anywhere">
-            {author && <p>{t("recipe.by", { name: author })}</p>}
+            {author && (
+              <p>
+                {byBefore}
+                <Link href={profileHref(recipe.author)} className="underline underline-offset-4">
+                  {author}
+                </Link>
+                {byAfter}
+              </p>
+            )}
             {recipe.source && <p>{t("recipe.source", { source: recipe.source })}</p>}
           </div>
         )}

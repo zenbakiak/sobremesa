@@ -11,12 +11,14 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 )
 
-// GET /api/sobremesa/memories?recipe=<slug>&kind=<kind>&slug=<note slug>&before=<cursor>&limit=20
+// GET /api/sobremesa/memories?recipe=<slug>&kind=<kind>&slug=<note slug>&author=<user id>&before=<cursor>&page=N&limit=20
 // Published notes of published recipes (recipe-less notes never show), newest first, for the recipe albums
-// (PRD-11). Each one carries its media, recipe, counters and the signature to show (or the author's name),
-// without the author's record. One query per kind of data, not per note.
+// (PRD-11) and the profiles (PRD-17). Each one carries its media, recipe, counters, the signature to show (or the
+// author's name) and the author's id, without the author's record. One query per kind of data, not per note.
+// Pages go by cursor (before) or by number (page, which adds the totals); not both.
 //
-//	{ items: [memoryItem], next: "<cursor>" | null, summary?: {memories, people} }  // summary only with recipe
+//	{ items: [memoryItem], next: "<cursor>" | null, summary?: {memories, people},  // summary only with recipe
+//	  page?, totalPages?, totalItems? }                                            // only with page
 
 var memoryKinds = []string{"memory", "poem", "quote", "photo_set", "illustration_set", "video", "audio", "story"}
 
@@ -50,6 +52,7 @@ type memoryItem struct {
 	Body        string          `json:"body"`
 	Attribution string          `json:"attribution"`
 	Signature   string          `json:"signature"`
+	Author      string          `json:"author"` // the users id, for the link to the profile
 	PublishedAt string          `json:"published_at"`
 	Embeds      json.RawMessage `json:"embeds"`
 	Recipe      memoryRecipe    `json:"recipe"`
@@ -69,6 +72,7 @@ type memoryRow struct {
 	Signature   string `db:"signature"`
 	PublishedAt string `db:"published_at"`
 	Embeds      string `db:"embeds"`
+	Author      string `db:"author"`
 	AuthorName  string `db:"author_name"`
 	RecipeId    string `db:"recipe_id"`
 	RecipeSlug  string `db:"recipe_slug"`
@@ -95,14 +99,7 @@ func memoriesHandler(e *core.RequestEvent) error {
 	qp := e.Request.URL.Query()
 	limit := min(50, max(1, atoiOr(qp.Get("limit"), 20)))
 
-	q := app.DB().Select("n.id", "n.slug", "n.kind", "n.title", "n.body", "n.attribution", "n.signature", "n.published_at",
-		"n.embeds", "u.name AS author_name", "r.id AS recipe_id", "r.slug AS recipe_slug", "r.title AS recipe_title").
-		From("notes n").
-		InnerJoin("recipes r", dbx.NewExp("r.id = n.recipe")).
-		LeftJoin("users u", dbx.NewExp("u.id = n.author")).
-		Where(dbx.NewExp(`n.status = 'published' AND r.status = 'published'`)).
-		OrderBy("n.published_at DESC", "n.id DESC").
-		Limit(int64(limit + 1))
+	where := []dbx.Expression{dbx.NewExp(`n.status = 'published' AND r.status = 'published'`)}
 
 	var recipe *core.Record
 	if slug := qp.Get("recipe"); slug != "" {
@@ -111,25 +108,49 @@ func memoriesHandler(e *core.RequestEvent) error {
 			return e.NotFoundError("", err)
 		}
 		recipe = r
-		q.AndWhere(dbx.NewExp("n.recipe = {:recipe}", dbx.Params{"recipe": r.Id}))
+		where = append(where, dbx.NewExp("n.recipe = {:recipe}", dbx.Params{"recipe": r.Id}))
 	}
 	if kind := qp.Get("kind"); kind != "" {
 		if !slices.Contains(memoryKinds, kind) {
 			return e.BadRequestError("kind debe ser uno de: "+strings.Join(memoryKinds, ", ")+".", nil)
 		}
-		q.AndWhere(dbx.NewExp("n.kind = {:kind}", dbx.Params{"kind": kind}))
+		where = append(where, dbx.NewExp("n.kind = {:kind}", dbx.Params{"kind": kind}))
 	}
 	noteSlug := qp.Get("slug")
 	if noteSlug != "" {
-		q.AndWhere(dbx.NewExp("n.slug = {:slug}", dbx.Params{"slug": noteSlug}))
+		where = append(where, dbx.NewExp("n.slug = {:slug}", dbx.Params{"slug": noteSlug}))
 	}
-	if before := qp.Get("before"); before != "" {
+	if author := qp.Get("author"); author != "" {
+		where = append(where, dbx.NewExp("n.author = {:author}", dbx.Params{"author": author}))
+	}
+	before, byPage := qp.Get("before"), qp.Has("page")
+	if before != "" && byPage {
+		return e.BadRequestError("Usa before o page, no los dos.", nil)
+	}
+	if before != "" {
 		pa, id, ok := parseMemoryCursor(before)
 		if !ok {
 			return e.BadRequestError("Cursor before inválido.", nil)
 		}
-		q.AndWhere(dbx.NewExp("(n.published_at < {:pa} OR (n.published_at = {:pa} AND n.id < {:id}))",
+		where = append(where, dbx.NewExp("(n.published_at < {:pa} OR (n.published_at = {:pa} AND n.id < {:id}))",
 			dbx.Params{"pa": pa, "id": id}))
+	}
+
+	q := app.DB().Select("n.id", "n.slug", "n.kind", "n.title", "n.body", "n.attribution", "n.signature", "n.published_at",
+		"n.embeds", "n.author", "u.name AS author_name", "r.id AS recipe_id", "r.slug AS recipe_slug", "r.title AS recipe_title").
+		From("notes n").
+		InnerJoin("recipes r", dbx.NewExp("r.id = n.recipe")).
+		LeftJoin("users u", dbx.NewExp("u.id = n.author")).
+		Where(dbx.And(where...)).
+		OrderBy("n.published_at DESC", "n.id DESC").
+		Limit(int64(limit + 1))
+	page, total := max(1, atoiOr(qp.Get("page"), 1)), 0
+	if byPage {
+		q.Offset(int64((page - 1) * limit))
+		if err := app.DB().Select("COUNT(*)").From("notes n").InnerJoin("recipes r", dbx.NewExp("r.id = n.recipe")).
+			Where(dbx.And(where...)).Row(&total); err != nil {
+			return e.InternalServerError("", err)
+		}
 	}
 
 	rows := []memoryRow{}
@@ -151,6 +172,9 @@ func memoriesHandler(e *core.RequestEvent) error {
 		return e.InternalServerError("", err)
 	}
 	out := map[string]any{"items": items, "next": next}
+	if byPage {
+		out["page"], out["totalPages"], out["totalItems"] = page, (total+limit-1)/limit, total
+	}
 	if recipe != nil {
 		summary := struct {
 			Memories int `db:"memories" json:"memories"`
@@ -184,7 +208,7 @@ func memoryItems(e *core.RequestEvent, rows []memoryRow) ([]memoryItem, error) {
 			sig = r.AuthorName
 		}
 		items[i] = memoryItem{Id: r.Id, Slug: r.Slug, Kind: r.Kind, Title: r.Title, Body: r.Body, Attribution: r.Attribution,
-			Signature: sig, PublishedAt: r.PublishedAt, Embeds: embeds,
+			Signature: sig, Author: r.Author, PublishedAt: r.PublishedAt, Embeds: embeds,
 			Recipe: memoryRecipe{Id: r.RecipeId, Slug: r.RecipeSlug, Title: r.RecipeTitle}, Media: []memoryMedia{}}
 		ids[i], targets[i] = r.Id, "notes/"+r.Id
 		byTarget["notes/"+r.Id] = &items[i]

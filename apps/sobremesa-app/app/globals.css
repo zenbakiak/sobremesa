@@ -84,6 +84,10 @@
   --color-faq-enlace: color-mix(in oklab, #826c51 75%, var(--color-cafe));
   /* Nosotrxs (AboutUs.png, PRD-19): the page's cream, under public/nosotrxs-mosaicos.webp. */
   --color-nosotrxs-fondo: #f5f1ea;
+  /* Public profile (Profile-*.png, PRD-17): the page's cream (under public/perfil-cabecera.webp too) and the brown gray
+     of the name and the bio (8.9:1 on that cream). */
+  --color-perfil-fondo: #f5f0e9;
+  --color-perfil-nombre: #48413b;
 
   /* Cenefa relief (not in Figma, asked by the user): a light edge along its bottom, a tight contact shadow and a soft
      one, so the strip reads as raised a little over the content. */
@@ -107,6 +111,8 @@
   --aspect-postal: 1128 / 716;
   /* A carousel photo of /nosotrxs on desktop (AboutUs.png: 783 × 337). */
   --aspect-nosotrxs: 783 / 337;
+  /* Photo of a light recipe card of the public profile (Profile-misRecetas.png: 280 × 250). */
+  --aspect-perfil-receta: 280 / 250;
   /* Recipe page v3: hero summary and step text (24 and 22 px on a 38 px line), section titles (40 px), step titles
      (a bit bigger than v2's 30 px, decision 3 of PRD-10) and related-card titles (28 px). */
   --text-resumen: 1.5rem;
@@ -322,6 +328,14 @@
 @layer components {
   .nosotrxs-fondo {
     background: var(--color-nosotrxs-fondo) url("/nosotrxs-mosaicos.webp") top center / 51.25rem auto repeat;
+  }
+}
+
+/* Public profile (PRD-17): the band of rosettes at its top, repeated sideways at the capture's size (a rosette every
+   ~100 px of the 1440 px frame; scripts/perfil.ts fades them into the cream). */
+@layer components {
+  .perfil-cabecera {
+    background: var(--color-perfil-fondo) url("/perfil-cabecera.webp") top left / 31.25rem auto repeat-x;
   }
 }
 

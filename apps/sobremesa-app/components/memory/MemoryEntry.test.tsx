@@ -320,6 +320,16 @@ describe("MemoryEntry frame", () => {
     );
   });
 
+  it("links the signature to the profile of who uploaded it, even when it names someone else", async () => {
+    const onOpen = vi.fn();
+    renderEntry(memoryItem({ signature: "Mi abuela Chelo", author: "autora2xxxxxxxx" }), { onOpen });
+    const link = screen.getByRole("link", { name: "Mi abuela Chelo" });
+    expect(link).toHaveAttribute("href", "/perfil/autora2xxxxxxxx");
+    expect(link).toHaveClass("relative", "z-1");
+    await userEvent.click(link);
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
   it("has no ♥ nor Guardar in a preview, and keeps the signature", () => {
     const { unmount } = renderEntry(memoryItem(), { large: true });
     expect(screen.getByRole("button", { name: es["stats.like"] })).toBeInTheDocument();

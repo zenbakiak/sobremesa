@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { label, t, tn } from "./i18n";
+import { label, t, tAround, tn } from "./i18n";
 
 describe("t", () => {
   it("returns the Spanish text for a key", () => {
@@ -14,6 +14,17 @@ describe("t", () => {
 
   it("falls back to the key when it is missing", () => {
     expect(t("no.existe")).toBe("no.existe");
+  });
+});
+
+describe("tAround", () => {
+  it("splits the text around the placeholder and fills the others", () => {
+    expect(tAround("De {name}, {n} veces", "name", { n: 2 })).toEqual(["De ", ", 2 veces"]);
+    expect(tAround("recipe.by", "name")).toEqual(["Compartida por ", ""]);
+  });
+
+  it("leaves everything before when the placeholder is missing", () => {
+    expect(tAround("Sin nombre", "name")).toEqual(["Sin nombre", ""]);
   });
 });
 

@@ -9,11 +9,16 @@ import (
 
 func TestSignupIsAlwaysAuthor(t *testing.T) {
 	e := newEnv(t)
-	r := e.must(e.do("", "POST", "/api/collections/users/records", map[string]any{
+	e.must(e.do("", "POST", "/api/collections/users/records", map[string]any{
 		"email": "nueva@test.mx", "password": "secreto123", "passwordConfirm": "secreto123", "name": "Nueva", "role": "admin",
 	}), 200)
-	if r.str("role") != "author" {
-		t.Fatalf("role = %q, want author", r.str("role"))
+	// read from the database: the response hides role from an anonymous caller (profiles.go)
+	u, err := e.app.FindAuthRecordByEmail("users", "nueva@test.mx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u.GetString("role") != "author" {
+		t.Fatalf("role = %q, want author", u.GetString("role"))
 	}
 }
 
