@@ -40,6 +40,7 @@ test("un autor escribe una receta paso a paso, recarga a la mitad, sigue donde i
   await signIn(page);
   await expect(page).toHaveURL("/plataforma/recetas/new");
   await expect(page.getByRole("note")).toContainText(es["recipeForm.tipsTitle"]);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(es["recipeForm.newTitle"]);
 
   // Step 1: the draft exists once it has a title, and the URL becomes its /editar without reloading.
   await page.getByLabel(es["recipeForm.title"]).fill(TITLE);
@@ -154,4 +155,44 @@ test("al volver a abrir una receta desde Mis recetas el editor muestra y conserv
   await page.getByLabel(es["recipeForm.summary"]).fill("Un pan húmedo para las fiestas.");
   await expect.poll(async () => (await stored(id)).summary).toBe("Un pan húmedo para las fiestas.");
   expect(await kept()).toEqual([ingredients, instructions, true]);
+});
+
+// PRD-15: a draft opens on its saved step, under "Editar Receta" and its title; the preview of the ingredients shows
+// their "####" titles as headings and only hides the textarea, which keeps what was written.
+test("editar un borrador lo reanuda en su paso y la vista previa de ingredientes muestra sus títulos", async ({
+  page,
+}) => {
+  const pb = await adminPb();
+  const author = (await pb.collection("users").getList(1, 1, { sort: "created" })).items[0];
+  const title = "e2e Salsa de molcajete";
+  const ingredients = "#### Salsa\n4 jitomates\n2 chiles serranos";
+  const { id } = await pb.collection("recipes").create({
+    slug: "e2e-salsa-de-molcajete",
+    title,
+    status: "draft",
+    author: author.id,
+    servings: 4,
+    wizard_step: 2,
+    terms: [await termId("region:nuevo_leon")],
+    ingredients_text: ingredients,
+  });
+
+  await page.goto(`/plataforma/recetas/${id}/editar`);
+  await signIn(page);
+  await expect(page).toHaveURL(`/plataforma/recetas/${id}/editar`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(es["recipeForm.editTitle"]);
+  await expect(page.getByText(title, { exact: true })).toBeVisible();
+  await expect(openStep(page)).toContainText(es["recipeForm.step2.title"]);
+
+  const textarea = page.getByLabel(es["recipeForm.ingredients"], { exact: true });
+  await expect(textarea).toHaveValue(ingredients);
+  await openStep(page).getByRole("button", { name: es["recipeForm.preview"] }).first().click();
+  const preview = page.getByRole("region", {
+    name: es["recipeForm.previewOf"].replace("{label}", es["recipeForm.ingredients"]),
+  });
+  await expect(preview.getByRole("heading", { name: "Salsa" })).toBeVisible();
+  await expect(preview).toContainText("4 jitomates");
+  await expect(preview).not.toContainText("####");
+  await expect(textarea).toBeHidden();
+  await expect(textarea).toHaveValue(ingredients);
 });

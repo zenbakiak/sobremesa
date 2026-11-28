@@ -6,8 +6,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { label as termName } from "@/lib/i18n";
 
-/** Several terms of one taxonomy (occasions, dish types) as checkboxes, in the recipe stepper or the memory form;
- *  nothing when the taxonomy has none. */
+/** Several terms of one taxonomy (occasions, dish types) as checkboxes in the recipe stepper, under a question in serif
+ *  (PRD-15); nothing when the taxonomy has none. */
 export function TermChecks({
   name,
   legend,
@@ -21,7 +21,7 @@ export function TermChecks({
   if (!terms.length) return null;
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-3 text-lg font-medium">{legend}</legend>
+      <legend className="mb-4 font-serif text-2xl leading-tight text-cafe md:text-3xl">{legend}</legend>
       <Controller
         control={form.control}
         name={name}
@@ -42,7 +42,7 @@ export function TermChecks({
                     }
                     className="size-5 bg-background"
                   />
-                  <Label htmlFor={id} className="text-base font-normal">
+                  <Label htmlFor={id} className="font-cuenta text-base font-normal">
                     {termName(term.name)}
                   </Label>
                 </div>

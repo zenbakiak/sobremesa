@@ -1,13 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { EyeIcon, HeadingIcon, PencilIcon } from "lucide-react";
 import { Markdown } from "@/components/Markdown";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/i18n";
-import { EditorField } from "./EditorField";
+import { cn } from "@/lib/utils";
+import { EditorField, FieldLookContext, QUESTION_CONTROL } from "./EditorField";
 
 /** The text fields of the recipe stepper and the memory form (`body`). */
 type TextField = "ingredients_text" | "instructions" | "summary" | "sharer_story" | "memory" | "body";
@@ -50,6 +51,8 @@ export function MarkdownField({
   const area = useRef<HTMLTextAreaElement | null>(null);
   const { ref, ...field } = form.register(name);
   const id = `recipe-${name}`;
+  const question = useContext(FieldLookContext) === "pregunta";
+  const pill = question ? "rounded-full font-cuenta" : undefined;
 
   const addHeading = () => {
     const el = area.current;
@@ -84,12 +87,18 @@ export function MarkdownField({
           {preview && (
             <div className="flex flex-wrap gap-2">
               {!showPreview && (
-                <Button type="button" variant="outline" onClick={addHeading} aria-controls={id}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={addHeading}
+                  aria-controls={id}
+                  className={pill}
+                >
                   <HeadingIcon aria-hidden />
                   {t("recipeForm.heading")}
                 </Button>
               )}
-              <Button type="button" variant="outline" onClick={togglePreview}>
+              <Button type="button" variant="outline" onClick={togglePreview} className={pill}>
                 {showPreview ? <PencilIcon aria-hidden /> : <EyeIcon aria-hidden />}
                 {t(showPreview ? "recipeForm.keepWriting" : "recipeForm.preview")}
               </Button>
@@ -104,12 +113,12 @@ export function MarkdownField({
               ref(el);
               area.current = el;
             }}
-            className="min-h-40 bg-background text-lg md:text-lg"
+            className={cn("min-h-40 bg-background text-lg md:text-lg", question && QUESTION_CONTROL)}
           />
           {preview && showPreview && (
             <section
               aria-label={t("recipeForm.previewOf", { label })}
-              className="rounded-md border bg-papel px-4 py-3"
+              className={cn("rounded-md border bg-papel px-4 py-3", question && "rounded-xl")}
             >
               {value.trim() ? (
                 <Markdown>{preview(value)}</Markdown>

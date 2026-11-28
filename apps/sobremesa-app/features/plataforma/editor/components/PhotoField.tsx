@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { ImageUpIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { IMAGE_MAX_BYTES, IMAGE_TYPES, imageProblem, prepareImage } from "@/lib/
 import { fileUrl } from "@/lib/pb";
 import { cn } from "@/lib/utils";
 import type { Photo } from "../schemas";
-import { EditorField } from "./EditorField";
+import { EditorField, FieldLookContext } from "./EditorField";
 
 type PhotoName = "cover" | "manuscript_photo" | "family_photo";
 
@@ -46,6 +46,7 @@ export function PhotoField({
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const id = `recipe-${name}`;
+  const question = useContext(FieldLookContext) === "pregunta";
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
@@ -84,6 +85,7 @@ export function PhotoField({
           className={cn(
             "relative flex flex-col items-center gap-3 rounded-lg border-2 border-dashed border-input bg-background p-5 text-center",
             "focus-within:border-ring",
+            question && "rounded-xl bg-transparent font-cuenta",
             over && "border-ring bg-muted",
           )}
         >

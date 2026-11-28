@@ -1,12 +1,11 @@
-import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 
 export type StepInfo = { title: string; description: string };
 
 /**
- * Vertical stepper after shadcn/studio "Stepper 12" (docs/diseno/capturas/shadcn-studio-steper-12.png), in the app's
- * tokens: a number in a rounded square, the title and description of each step, and the open step's content (with
- * its buttons) below its own header. A step whose header `canOpen` is a button; the others are plain text.
+ * Vertical stepper of CrearReceta.png (PRD-15): the three steps always listed, each a number in a small blue square,
+ * its title in serif and its description; only the open step shows its content (with its buttons), below its own
+ * header and on the page's background. A step whose header `canOpen` is a button; the others are plain text.
  */
 export function RecipeStepper({
   steps,
@@ -22,23 +21,21 @@ export function RecipeStepper({
   children: React.ReactNode;
 }) {
   return (
-    <ol aria-label={t("recipeForm.steps")} className="flex flex-col gap-6">
+    <ol aria-label={t("recipeForm.steps")} className="flex flex-col gap-12">
       {steps.map((step, i) => {
         const header = (
           <>
             <span
               aria-hidden
-              className={cn(
-                "flex size-10 shrink-0 items-center justify-center rounded-lg font-cuenta text-lg",
-                i <= active ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground",
-                i === active && "ring-2 ring-ring ring-offset-2 ring-offset-background",
-              )}
+              className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-formulario-azul font-serif text-base text-crema md:size-12"
             >
               {i + 1}
             </span>
-            <span className="flex flex-col gap-1 text-left">
-              <span className="font-titulo text-xl font-bold text-cafe italic md:text-2xl">{step.title}</span>
-              <span className="text-base text-muted-foreground">{step.description}</span>
+            <span className="flex flex-col gap-2 text-left">
+              <span className="font-serif text-2xl font-semibold text-foreground md:text-titulo-seccion">
+                {step.title}
+              </span>
+              <span className="font-cuenta text-base text-foreground md:text-xl">{step.description}</span>
             </span>
           </>
         );
@@ -46,7 +43,7 @@ export function RecipeStepper({
           <li
             key={step.title}
             aria-current={i === active ? "step" : undefined}
-            className="flex flex-col gap-5"
+            className="flex flex-col gap-10"
           >
             {i !== active && canOpen(i) ? (
               <button
@@ -59,7 +56,7 @@ export function RecipeStepper({
             ) : (
               <div className="flex items-start gap-4">{header}</div>
             )}
-            {i === active && <div className="flex flex-col gap-6 md:pl-14">{children}</div>}
+            {i === active && <div className="flex flex-col gap-10">{children}</div>}
           </li>
         );
       })}
