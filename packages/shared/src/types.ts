@@ -188,6 +188,30 @@ export interface HeroSlide extends Base {
   updated: string;
 }
 
+/** A section of the FAQ page (PRD-16). Anyone reads them; admins write them. */
+export interface FaqCategory extends Base {
+  name: string; // up to 80 characters
+  nav_label: string; // short label for the side menu, up to 40; "" = use name
+  slug: string; // anchor #<slug>, unique; generated from name when sent empty
+  order: number; // ascending
+  author: string; // set by the server: whoever created it
+  created: string;
+  updated: string;
+}
+
+/** A frequently asked question (PRD-16). Admins write them; anyone reads the active ones. */
+export interface Faq extends Base {
+  question: string; // up to 200 characters
+  answer: string; // markdown, up to 5000 characters
+  category: string; // FaqCategory id
+  order: number; // ascending within its category
+  active: boolean; // true when not sent on create
+  author: string; // set by the server: whoever created it
+  created: string;
+  updated: string;
+  expand?: { category?: FaqCategory };
+}
+
 /** GET /api/sobremesa/stats: public totals per target, plus whether the caller gave a heart. */
 export interface Stats {
   impressions: number;

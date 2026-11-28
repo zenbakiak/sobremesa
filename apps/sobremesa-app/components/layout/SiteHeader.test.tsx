@@ -40,7 +40,7 @@ describe("SiteHeader", () => {
       [es["nav.ourRecipes"], "/nuestras-recetas"],
       [es["nav.blog"], "/blog"],
       [es["nav.faq"], "/preguntas-frecuentes"],
-      [es["nav.contact"], "/contacto"],
+      [es["nav.contact"], "/preguntas-frecuentes#contacto"],
     ]);
   });
 });

@@ -5,6 +5,7 @@ import {
   BookmarkIcon,
   BookOpenIcon,
   LogOutIcon,
+  MessageCircleQuestionMarkIcon,
   NotebookPenIcon,
   PresentationIcon,
   SettingsIcon,
@@ -42,7 +43,7 @@ function Option({ link, Icon }: { link: NavLink; Icon: LucideIcon }) {
 
 /** Account menu (Figma 357:3947, PRD-07): a side sheet, on phones and desktop alike, with the welcome, the name and
  *  the options between rules: the person's recipes, memories and saved things (plus moderation for editors and
- *  admins, and the home's hero for admins), the profile, then settings and signing out. */
+ *  admins, and the home's hero and the FAQ for admins), the profile, then settings and signing out. */
 export function AccountSheet({ name, role, className }: { name: string; role: Role; className?: string }) {
   const signOut = useSignOut();
   return (
@@ -65,6 +66,7 @@ export function AccountSheet({ name, role, className }: { name: string; role: Ro
             <Option link={accountLinks.saved} Icon={BookmarkIcon} />
             {canModerate(role) && <Option link={accountLinks.moderation} Icon={ShieldCheckIcon} />}
             {canAdmin(role) && <Option link={accountLinks.heroSlides} Icon={PresentationIcon} />}
+            {canAdmin(role) && <Option link={accountLinks.faqs} Icon={MessageCircleQuestionMarkIcon} />}
           </li>
           <li className="border-b border-foreground/60">
             <Option link={accountLinks.profile} Icon={UserIcon} />

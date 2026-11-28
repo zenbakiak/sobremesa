@@ -7,7 +7,7 @@
 | [02](02-inicio.md) | Inicio | terminado 2026-10-30 |
 | [03](03-recetas-y-busqueda.md) | Recetas y búsqueda | terminado 2026-10-30 |
 | [04](04-memorias.md) | Memorias | reemplazado por PRD-11 |
-| [05](05-paginas-institucionales.md) | Historia, nuestras recetas, blog, FAQ, contacto | bloqueado (preguntas de PRD-00) |
+| [05](05-paginas-institucionales.md) | Historia, nuestras recetas, blog, FAQ, contacto | bloqueado (preguntas de PRD-00); FAQ y contacto pasan a PRD-16 |
 | [06](06-cuenta.md) | Entrar, perfil, configuración, salir | terminado 2026-11-07 |
 | [07](07-plataforma-autor.md) | Plataforma del autor: mis recetas, mis memorias, moderación | terminado 2026-11-08 |
 | [08](08-lectura-en-voz-alta.md) | Lectura en voz alta y avisos por paso (voz del navegador) | terminado 2026-11-13 |
@@ -18,6 +18,7 @@
 | [13](13-compresion-de-imagenes.md) | Compresión de imágenes en el navegador (≤ 2 MB): recetas, recuerdos y perfil | terminado 2026-11-16 |
 | [14](14-portada-slides.md) | Portada v2: hero con slides animados (anime.js) y su administración | terminado 2026-11-28 |
 | [15](15-formulario-receta-v2.md) | Formulario de receta v2 (crear y editar) | terminado 2026-11-28 |
+| [16](16-preguntas-frecuentes.md) | Preguntas frecuentes y contacto (administrables) | terminado 2026-11-28 |
 
 Formato: objetivo, rutas, requisitos y **criterios de aceptación verificables** (son los que recibe `qa`).
 Al cerrar un PRD, el orquestador cambia su estado aquí.

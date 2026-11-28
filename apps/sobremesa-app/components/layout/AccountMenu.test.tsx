@@ -97,13 +97,28 @@ describe("AccountMenu", () => {
     );
   });
 
-  it.each(["reader", "author", "editor"] as const)("offers no Portada to an %s", async (role) => {
-    signInAs({ id: "u1", name: "Dayla", role });
+  it("offers the frequently asked questions to an admin only", async () => {
+    signInAs({ id: "u1", name: "Dayla", role: "admin" });
     renderMenu();
     await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
     const menu = screen.getByRole("dialog", { name: es["account.menu"] });
-    expect(within(menu).queryByRole("link", { name: es["account.heroSlides"] })).not.toBeInTheDocument();
+    expect(within(menu).getByRole("link", { name: es["account.faqs"] })).toHaveAttribute(
+      "href",
+      "/plataforma/preguntas",
+    );
   });
+
+  it.each(["reader", "author", "editor"] as const)(
+    "offers no Portada nor Preguntas frecuentes to an %s",
+    async (role) => {
+      signInAs({ id: "u1", name: "Dayla", role });
+      renderMenu();
+      await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
+      const menu = screen.getByRole("dialog", { name: es["account.menu"] });
+      expect(within(menu).queryByRole("link", { name: es["account.heroSlides"] })).not.toBeInTheDocument();
+      expect(within(menu).queryByRole("link", { name: es["account.faqs"] })).not.toBeInTheDocument();
+    },
+  );
 
   it("opens a side sheet at every width: one trigger, never a dropdown menu", async () => {
     signInAs({ id: "u1", name: "Dayla" });

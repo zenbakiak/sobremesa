@@ -10,6 +10,10 @@ const config: NextConfig = {
   htmlLimitedBots: /.*/,
   // `make dev-app` and Playwright open the dev server at 127.0.0.1, which Next only allows when listed.
   allowedDevOrigins: ["127.0.0.1"],
+  // The contact lives at the foot of the FAQ (PRD-16); the footer and the menu still link to /contacto.
+  redirects: async () => [
+    { source: "/contacto", destination: "/preguntas-frecuentes#contacto", permanent: true },
+  ],
   images: {
     // Covers come from PocketBase's file API (lib/pb.ts fileUrl). An object, not a URL: a URL pins the query
     // string to empty and would reject thumbnails (?thumb=600x400).

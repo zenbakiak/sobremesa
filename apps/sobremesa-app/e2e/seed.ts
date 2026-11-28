@@ -92,7 +92,7 @@ export async function adminPb() {
 
 /** Deletes every seeded record (slug starts with "e2e-"), including leftovers of an interrupted run. Recipes written
  *  through the stepper have no slug while they are drafts: those go by their title ("e2e …"); hero slides, which
- *  have neither, by their content. */
+ *  have neither, by their content, and questions (preguntas.spec.ts) by their question. */
 export async function clean(pb: PocketBase) {
   for (const name of ["notes", "recipes"]) {
     const filter = name === "recipes" ? 'slug ~ "e2e-%" || title ~ "e2e %"' : 'slug ~ "e2e-%"';
@@ -101,4 +101,6 @@ export async function clean(pb: PocketBase) {
   }
   const slides = await pb.collection("hero_slides").getFullList({ filter: 'content ~ "e2e"', fields: "id" });
   await Promise.all(slides.map((r) => pb.collection("hero_slides").delete(r.id)));
+  const faqs = await pb.collection("faqs").getFullList({ filter: 'question ~ "e2e"', fields: "id" });
+  await Promise.all(faqs.map((r) => pb.collection("faqs").delete(r.id)));
 }

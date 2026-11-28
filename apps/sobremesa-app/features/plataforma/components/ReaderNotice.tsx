@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
+import { CONTACT_HREF } from "@/lib/site-config";
 
 /** What a `reader` sees in /plataforma instead of lists and forms: they can't publish yet. */
 export function ReaderNotice() {
@@ -11,7 +12,7 @@ export function ReaderNotice() {
       </h1>
       <p className="max-w-2xl text-lg">{t("platform.readerBody")}</p>
       <Button asChild variant="secondary" size="lg" className="text-lg">
-        <Link href="/contacto">{t("platform.contact")}</Link>
+        <Link href={CONTACT_HREF}>{t("platform.contact")}</Link>
       </Button>
     </div>
   );
