@@ -19,7 +19,18 @@ const settledBackground = (section: Locator) =>
     return getComputedStyle(el).backgroundColor;
   });
 
-const nutrition = (page: Page) => page.getByRole("region", { name: es["nutrition.title"] });
+const nutritionLink = (page: Page) => page.getByRole("button", { name: es["nutrition.open"] });
+
+/** Opens the nutrition dialog; clicks before hydration are lost, so it retries until React has the trigger. */
+async function openNutrition(page: Page) {
+  const dialog = page.getByRole("dialog", { name: es["nutrition.title"] });
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await nutritionLink(page).click();
+    await expect(dialog).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await expect(dialog.getByRole("table")).toBeVisible();
+  return dialog;
+}
 
 test.describe("a 1440 px", () => {
   test.beforeEach(async ({ page }) => {
@@ -51,16 +62,22 @@ test.describe("a 1440 px", () => {
     }
   });
 
-  test("la tabla nutrimental está abierta, sin botón, en la columna de ingredientes", async ({ page }) => {
-    const facts = nutrition(page);
-    await expect(facts.getByRole("table")).toBeVisible();
-    await expect(facts.getByText(es["nutrition.disclaimer"])).toBeVisible();
-    await expect(facts.getByRole("button")).toBeHidden();
-    const table = (await facts.boundingBox())!;
+  test("la columna de ingredientes termina en el enlace a la información nutrimental, que abre la tabla", async ({
+    page,
+  }) => {
+    await expect(page.getByRole("table")).toHaveCount(0);
+    const open = nutritionLink(page);
+    const link = (await open.boundingBox())!;
     const ingredients = (await page.getByRole("region", { name: es["recipe.ingredients"] }).boundingBox())!;
     const steps = (await page.getByRole("region", { name: es["recipe.instructions"] }).boundingBox())!;
-    expect(table.y).toBeGreaterThan(ingredients.y + ingredients.height - 1); // under the ingredients…
-    expect(table.x + table.width).toBeLessThan(steps.x); // …left of Preparación, inside its column
+    expect(link.y).toBeGreaterThan(ingredients.y + ingredients.height - 1); // under the ingredients…
+    expect(link.x + link.width).toBeLessThan(steps.x); // …left of Preparación, inside its column
+
+    const dialog = await openNutrition(page);
+    await expect(dialog.getByText(es["nutrition.disclaimer"])).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(open).toBeFocused();
   });
 
   test("el corazón y Guardar van en la fila de Preparación, a la derecha, y no la tiñen", async ({
@@ -141,37 +158,22 @@ test.describe("a 1440 px", () => {
   });
 });
 
-test("a 402 px la tabla nutrimental va entre ingredientes y Preparación, cerrada; su título la abre", async ({
+test("a 402 px el enlace a la información nutrimental va entre ingredientes y Preparación; su tabla cabe", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 402, height: 874 });
   await page.goto(`/recetas/${seed.full.slug}`);
-  const facts = nutrition(page);
-  const toggle = facts.getByRole("button", { name: es["nutrition.title"] });
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(facts.getByRole("table")).toBeHidden();
-  const box = (await facts.boundingBox())!;
+  const box = (await nutritionLink(page).boundingBox())!;
   const ingredients = (await page.getByRole("region", { name: es["recipe.ingredients"] }).boundingBox())!;
   const steps = (await page.getByRole("region", { name: es["recipe.instructions"] }).boundingBox())!;
   expect(box.y).toBeGreaterThan(ingredients.y + ingredients.height - 1);
   expect(box.y + box.height).toBeLessThan(steps.y);
 
-  // The title is the trigger: a click on its text (where the button's stretched area lies) opens it.
-  const heading = facts.getByRole("heading", { name: es["nutrition.title"] });
-  await heading.scrollIntoViewIfNeeded();
-  const title = (await heading.boundingBox())!;
-  await expect(async () => {
-    // Clicks before hydration are lost: retry until React has the button.
-    if ((await toggle.getAttribute("aria-expanded")) === "false")
-      await page.mouse.click(title.x + title.width / 2, title.y + title.height / 2);
-    await expect(toggle).toHaveAttribute("aria-expanded", "true", { timeout: 500 });
-  }).toPass();
-  await expect(facts.getByRole("table")).toBeVisible();
-  await expect(facts.getByText(es["nutrition.disclaimer"])).toBeVisible();
-  const page_ = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(page_).toBeLessThanOrEqual(0); // the open table fits the column
+  const dialog = await openNutrition(page);
+  await expect(dialog.getByText(es["nutrition.disclaimer"])).toBeVisible();
+  const table = (await dialog.getByRole("table").boundingBox())!;
+  expect(table.x).toBeGreaterThanOrEqual(0);
+  expect(table.x + table.width).toBeLessThanOrEqual(402); // the table fits the screen
 });
 
 test("a 402 px la página no desborda en horizontal; la fila de relacionadas desplaza dentro de sí", async ({

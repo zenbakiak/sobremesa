@@ -49,9 +49,17 @@ test("el detalle de una receta muestra ingredientes, preparación y el enlace a 
   await expect(steps.getByRole("heading", { level: 3 }).first()).toHaveText("Paso 1");
   await expect(steps.getByRole("listitem").first()).toContainText(seed.full.step);
 
-  const nutrition = page.getByRole("region", { name: es["nutrition.title"] });
+  await expect(page.getByRole("table")).toHaveCount(0);
+  const nutrition = page.getByRole("dialog", { name: es["nutrition.title"] });
+  await expect(async () => {
+    // Clicks before hydration are lost: retry until React has the trigger.
+    if (!(await nutrition.isVisible()))
+      await page.getByRole("button", { name: es["nutrition.open"] }).click();
+    await expect(nutrition).toBeVisible({ timeout: 500 });
+  }).toPass();
   await expect(nutrition.getByRole("table")).toBeVisible();
   await expect(nutrition).toContainText(seed.full.unknownIngredient);
+  await page.keyboard.press("Escape");
 
   // The memories live in the recipe's album since PRD-18; the page links it.
   await expect(card(page, seed.fullMemory.title)).toHaveCount(0);

@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { t } from "@/lib/i18n";
 import { HERO_PRESETS } from "../schema";
 
-/** The transition a slide enters with, from the five the home knows (features/inicio/slides.ts). */
+/** The transition a slide enters with, from the ones the home knows (features/inicio/slides.ts). */
 export function PresetSelect({
   value,
   onChange,

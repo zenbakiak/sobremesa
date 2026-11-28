@@ -2,7 +2,10 @@ package main
 
 import (
 	"slices"
+	"strings"
 	"testing"
+
+	"github.com/pocketbase/pocketbase/core"
 )
 
 const heroURL = "/api/collections/hero_slides/records"
@@ -85,4 +88,36 @@ func TestHeroSlides(t *testing.T) {
 	}
 	e.must(e.do("admin", "PATCH", heroURL+"/"+id, map[string]any{"preset": "spin"}), 400)
 	e.must(e.do("admin", "DELETE", heroURL+"/"+id, nil), 204)
+}
+
+// Quickfix: 9h_hero_presets adds transitions; an admin creates a slide with each one, unknown values still fail.
+func TestHeroSlidePresets(t *testing.T) {
+	e := newEnv(t)
+	for _, preset := range []string{"slide-right", "slide-down", "zoom-out", "ken-burns", "wipe", "circle", "flip", "rise"} {
+		r := e.must(e.do("admin", "POST", heroURL, heroForm(map[string]string{"preset": preset})), 200)
+		if r.str("preset") != preset {
+			t.Fatalf("preset %q not kept: %s", preset, r.Raw)
+		}
+	}
+	r := e.must(e.do("admin", "POST", heroURL, heroForm(map[string]string{"preset": "spin"})), 400)
+	if !slices.Equal(errorFields(r), []string{"preset"}) {
+		t.Fatalf("the 400 should name preset: %s", r.Raw)
+	}
+
+	// Down: slides with a new preset become "fade" and the select is back to the five originals.
+	flip := e.must(e.do("admin", "POST", heroURL, heroForm(map[string]string{"preset": "flip"})), 200).str("id")
+	zoom := e.must(e.do("admin", "POST", heroURL, heroForm(map[string]string{"preset": "zoom"})), 200).str("id")
+	i := slices.IndexFunc(core.AppMigrations.Items(), func(m *core.Migration) bool { return strings.Contains(m.File, "9h_hero_presets") })
+	if i < 0 {
+		t.Fatal("9h_hero_presets is not registered")
+	}
+	if err := core.AppMigrations.Items()[i].Down(e.app); err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string]string{flip: "fade", zoom: "zoom"} {
+		if r := e.must(e.do("admin", "GET", heroURL+"/"+id, nil), 200); r.str("preset") != want {
+			t.Fatalf("after down, preset %q, want %q", r.str("preset"), want)
+		}
+	}
+	e.must(e.do("admin", "POST", heroURL, heroForm(map[string]string{"preset": "flip"})), 400)
 }

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { HeroSlide } from "@sobremesa/shared";
 import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { fileUrl } from "@/lib/pb";
 import heroPhoto from "@/public/inicio-hero.webp";
 import { HeroCarousel } from "./HeroCarousel";
@@ -16,7 +17,12 @@ const frame =
 export function Hero({ slides }: { slides: HeroSlide[] }) {
   if (slides.length)
     return (
-      <section aria-roledescription={t("home.heroCarousel")} aria-label={t("site.name")} className={frame}>
+      // The perspective is for the slides that enter turning (flip, features/inicio/slides.ts).
+      <section
+        aria-roledescription={t("home.heroCarousel")}
+        aria-label={t("site.name")}
+        className={cn(frame, "perspective-distant")}
+      >
         <h1 className="sr-only">{t("home.title")}</h1>
         <HeroCarousel
           slides={slides.map((s) => ({

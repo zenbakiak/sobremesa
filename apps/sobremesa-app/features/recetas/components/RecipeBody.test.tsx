@@ -120,13 +120,22 @@ describe("RecipeBody", () => {
     window.history.replaceState(null, "", "/");
   });
 
-  it("puts the nutrition facts in the ingredients column, after the ingredients", () => {
+  it("ends the ingredients column with the link to the nutrition facts, not the table itself", async () => {
     render(<RecipeBody recipe={recipe({ nutrition, nutrition_manual: false })} />);
     const column = ingredientsColumn();
-    const facts = within(column).getByRole("region", { name: es["nutrition.title"] });
-    expect(column.lastElementChild).toBe(facts);
-    expect(within(facts).getByRole("table", { hidden: true })).toBeInTheDocument();
-    expect(within(facts).getByText(/Estimación con 9 de 10/)).toBeInTheDocument();
+    const open = within(column).getByRole("button", { name: es["nutrition.open"] });
+    expect(column.lastElementChild).toBe(open);
+    expect(screen.queryByRole("table", { hidden: true })).not.toBeInTheDocument();
+
+    await userEvent.click(open);
+    const dialog = screen.getByRole("dialog", { name: es["nutrition.title"] });
+    expect(within(dialog).getByRole("table")).toBeInTheDocument();
+    expect(within(dialog).getByText(/Estimación con 9 de 10/)).toBeInTheDocument();
+  });
+
+  it("has no nutrition link without nutrition facts", () => {
+    render(<RecipeBody recipe={recipe({ nutrition: null, nutrition_manual: false })} />);
+    expect(screen.queryByRole("button", { name: es["nutrition.open"] })).not.toBeInTheDocument();
   });
 
   it("no longer ends the steps with «Pegar un recuerdo»: it has its own band since PRD-18", () => {

@@ -12,7 +12,7 @@ y la portada suma la sección de la cita con la ilustración de la mesa.
 |---|---|---|
 | `background_image` | file (1, imagen) | requerido; se pinta `object-cover` a todo el contenedor |
 | `content` | text (markdown) | ver "Formatos" |
-| `preset` | select: `fade`, `slide-left`, `slide-up`, `zoom`, `blur` | default `fade` |
+| `preset` | select: `fade`, `slide-left`, `slide-right`, `slide-up`, `slide-down`, `zoom`, `zoom-out`, `ken-burns`, `blur`, `wipe`, `circle`, `flip`, `rise` | default `fade`; ampliado en quickfix (`9h_hero_presets`, antes: `fade`, `slide-left`, `slide-up`, `zoom`, `blur`) |
 | `duration` | number entero | ms en pantalla antes de transicionar; default 5000, mín. 1000 |
 | `order` | number entero | secuencia ascendente |
 | `active` | bool | default true; el público solo ve los activos |

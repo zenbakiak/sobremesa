@@ -8,13 +8,13 @@ import { t } from "@/lib/i18n";
 import { recipeTarget } from "@/lib/stats";
 import type { RecipeDetail } from "../queries";
 import { IngredientList } from "./IngredientList";
-import { NutritionTable } from "./NutritionTable";
+import { NutritionDialog } from "./NutritionDialog";
 import { RecipeSteps } from "./RecipeSteps";
 
-/** Ingredients and the nutrition facts beside the steps on wide screens, split by a golden rule (stacked on phones,
- *  ingredients first), then the story. Each section's ▶ plays its MP3 from `audio`, where there is one. The heart
- *  and Guardar sit at the right end of Preparación's title row; without steps, alone at the top of their column. The invitation to
- *  paste a memory has its own band under the body since PRD-18 (AddMemory). */
+/** Ingredients (and below them the link to the nutrition facts) beside the steps on wide screens, split by a golden
+ *  rule (stacked on phones, ingredients first), then the story. Each section's ▶ plays its MP3 from `audio`, where
+ *  there is one. The heart and Guardar sit at the right end of Preparación's title row; without steps, alone at the
+ *  top of their column. The invitation to paste a memory has its own band under the body since PRD-18 (AddMemory). */
 export function RecipeBody({ recipe, audio = {} }: { recipe: RecipeDetail; audio?: SectionAudio }) {
   return (
     <>
@@ -27,7 +27,7 @@ export function RecipeBody({ recipe, audio = {} }: { recipe: RecipeDetail; audio
             audio={audio}
             yield={recipe.yield}
           />
-          <NutritionTable facts={recipe.nutrition} manual={recipe.nutrition_manual} />
+          <NutritionDialog facts={recipe.nutrition} manual={recipe.nutrition_manual} />
         </div>
         {recipe.instructions && (
           <section

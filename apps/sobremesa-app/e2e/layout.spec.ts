@@ -1,13 +1,16 @@
 import { expect, test } from "@playwright/test";
 import es from "../messages/es.json" with { type: "json" };
 
-test("a 1440 px la cabecera muestra Memorias y Nosotros", async ({ page }) => {
+test("a 1440 px la cabecera muestra Nuestras recetas, Memorias y Nosotros, sin menú", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const header = page.getByRole("banner");
+  await expect(header.getByRole("link", { name: es["nav.ourRecipes"] })).toHaveAttribute("href", "/recetas");
+  await expect(header.getByRole("link", { name: es["nav.ourRecipes"] })).toBeVisible();
   await expect(header.getByRole("link", { name: es["nav.memories"] })).toBeVisible();
   await expect(header.getByRole("link", { name: es["nav.about"] })).toBeVisible();
   await expect(header.getByRole("link", { name: es["nav.write"] })).toBeVisible();
+  await expect(header.getByRole("button", { name: es["nav.menu"] })).toBeHidden();
   await expect(page.getByRole("contentinfo").getByRole("link", { name: es["nav.faq"] })).toBeVisible();
 });
 
@@ -15,6 +18,7 @@ test("a 402 px la navegación vive en el menú", async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 874 });
   await page.goto("/");
   const header = page.getByRole("banner");
+  await expect(header.getByRole("link", { name: es["nav.ourRecipes"] })).toBeHidden();
   await expect(header.getByRole("link", { name: es["nav.memories"] })).toBeHidden();
   await expect(header.getByRole("link", { name: es["nav.about"] })).toBeHidden();
   await expect(header.getByRole("link", { name: es["nav.search"] })).toBeVisible();
@@ -23,6 +27,20 @@ test("a 402 px la navegación vive en el menú", async ({ page }) => {
   await header.getByRole("button", { name: es["nav.menu"] }).click();
   const menu = page.getByRole("dialog", { name: es["nav.menuTitle"] });
   await expect(menu.getByRole("link", { name: es["nav.contact"] })).toBeVisible();
+  await expect(menu.getByRole("link", { name: es["nav.ourRecipes"] })).toHaveAttribute("href", "/recetas");
+});
+
+test("a 768 px, donde los enlaces no caben junto al logo, siguen en el menú y la cabecera no se corta", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/");
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("link", { name: es["nav.ourRecipes"] })).toBeHidden();
+  await expect(header.getByRole("link", { name: es["nav.write"] })).toBeVisible();
+  const menuButton = header.getByRole("button", { name: es["nav.menu"] });
+  await expect(menuButton).toBeVisible();
+  expect((await menuButton.boundingBox())!.x + 32).toBeLessThanOrEqual(768);
 });
 
 test("el enlace para saltar al contenido lleva a main", async ({ page }) => {

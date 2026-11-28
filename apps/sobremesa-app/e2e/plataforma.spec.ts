@@ -18,13 +18,13 @@ test.describe("plataforma", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(es["myRecipes.title"]);
   });
 
-  test("el ícono «Escribir receta» lleva a entrar y, tras entrar, a Mis recetas", async ({ page }) => {
+  test("el ícono «Escribir receta» lleva a entrar y, tras entrar, a una receta nueva", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     await page.getByRole("banner").getByRole("link", { name: es["nav.write"] }).click();
-    await expect(page).toHaveURL("/entrar?next=%2Fplataforma%2Frecetas");
+    await expect(page).toHaveURL("/entrar?next=%2Fplataforma%2Frecetas%2Fnew");
     await signIn(page);
-    await expect(page).toHaveURL("/plataforma/recetas");
+    await expect(page).toHaveURL("/plataforma/recetas/new");
   });
 
   test("Mis recetas busca y filtra por estado desde la URL", async ({ page }) => {
