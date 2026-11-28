@@ -14,6 +14,11 @@ export const seed = {
   /** In review too, for the moderation flow (moderacion.spec.ts), which publishes it. */
   moderation: { slug: "e2e-receta-para-moderar", title: "e2e Receta para moderar" },
   memory: { slug: "e2e-memoria-portada", title: "e2e Memoria de portada" },
+  /** A hero slide of the home (PRD-14), first in order; its photo is docs/diseno/assets/Home/Slide1.png made smaller. */
+  heroSlide: {
+    quote: "“e2e La pérdida de un platillo deja el mundo un poquito más oscuro”",
+    signature: "e2e Firma",
+  },
   // A recipe with everything its page shows, classified with two terms of the seeded taxonomy
   // (server/migrations/seed_taxonomy.json and the states of 7_region_states.go), and a memory about it.
   full: {
@@ -86,11 +91,14 @@ export async function adminPb() {
 }
 
 /** Deletes every seeded record (slug starts with "e2e-"), including leftovers of an interrupted run. Recipes written
- *  through the stepper have no slug while they are drafts: those go by their title ("e2e …"). */
+ *  through the stepper have no slug while they are drafts: those go by their title ("e2e …"); hero slides, which
+ *  have neither, by their content. */
 export async function clean(pb: PocketBase) {
   for (const name of ["notes", "recipes"]) {
     const filter = name === "recipes" ? 'slug ~ "e2e-%" || title ~ "e2e %"' : 'slug ~ "e2e-%"';
     const items = await pb.collection(name).getFullList({ filter, fields: "id" });
     await Promise.all(items.map((r) => pb.collection(name).delete(r.id)));
   }
+  const slides = await pb.collection("hero_slides").getFullList({ filter: 'content ~ "e2e"', fields: "id" });
+  await Promise.all(slides.map((r) => pb.collection("hero_slides").delete(r.id)));
 }

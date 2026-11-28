@@ -109,6 +109,8 @@
   --text-tarjeta: 1.75rem;
   --text-tarjeta--line-height: 1.3;
   --tracking-receta: 0.1em;
+  /* Home v2 (PRD-14, HomeSlide1.png, HomeV2.png): the wide letter spacing of the quotes. */
+  --tracking-cita: 0.12em;
   --spacing-memoria: 35.6875rem;
 }
 
