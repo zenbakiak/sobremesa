@@ -21,7 +21,7 @@ describe("SiteFooter", () => {
     ]);
     expect(links(es["footer.support"])).toEqual([
       [es["nav.faq"], "/preguntas-frecuentes"],
-      [es["nav.contact"], "/contacto"],
+      [es["nav.contact"], "/preguntas-frecuentes#contacto"],
     ]);
   });
 

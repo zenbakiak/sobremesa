@@ -76,6 +76,13 @@
   --color-formulario-azul: #7da6be;
   --color-formulario-durazno: #ebc5a3;
 
+  /* Frequently asked questions (FAQContact.png, PRD-16): the page's cream (under public/faq-mosaicos.webp), the light
+     blue of the hero card and the questions, and the brown of the side menu and the contact labels (the capture's
+     #826c51 darkened with café to reach 4.5:1 on that cream: 4.37 as drawn). */
+  --color-faq-fondo: #f5f0e9;
+  --color-faq-cielo: #b5d2e5;
+  --color-faq-enlace: color-mix(in oklab, #826c51 75%, var(--color-cafe));
+
   /* Cenefa relief (not in Figma, asked by the user): a light edge along its bottom, a tight contact shadow and a soft
      one, so the strip reads as raised a little over the content. */
   --shadow-cenefa:
@@ -295,6 +302,14 @@
     .coverflow-slide {
       transition: none;
     }
+  }
+}
+
+/* Frequently asked questions (PRD-16): the faint tiles of the whole page, repeated at the capture's size (a tile is
+   ~340 px of the 1440 px frame; scripts/preguntas.ts fades them into the cream). */
+@layer components {
+  .faq-fondo {
+    background: var(--color-faq-fondo) url("/faq-mosaicos.webp") top center / 128rem auto repeat;
   }
 }
 

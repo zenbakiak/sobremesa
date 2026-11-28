@@ -10,8 +10,9 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { EditorField, FieldLookContext, QUESTION_CONTROL } from "./EditorField";
 
-/** The text fields of the recipe stepper and the memory form (`body`). */
-type TextField = "ingredients_text" | "instructions" | "summary" | "sharer_story" | "memory" | "body";
+/** The text fields of the recipe stepper, the memory form (`body`) and the FAQ form (`answer`). */
+type TextField =
+  "ingredients_text" | "instructions" | "summary" | "sharer_story" | "memory" | "body" | "answer";
 
 /** `text` with a Markdown title ("#### ") at the start of the line where the cursor is (once). */
 export function withHeading(text: string, cursor: number) {

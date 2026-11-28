@@ -1,11 +1,10 @@
 import { expect, test } from "@playwright/test";
 import es from "../messages/es.json" with { type: "json" };
 
-// Sections the header and footer already link to, with a placeholder page until their PRD lands.
+// Sections the header and footer already link to, with a placeholder page until their PRD lands. The FAQ and the
+// contact have theirs since PRD-16 (preguntas.spec.ts).
 const sections = [
   { place: "banner", link: es["nav.about"], path: "/nuestra-historia", title: es["nav.ourStory"] },
-  { place: "contentinfo", link: es["nav.faq"], path: "/preguntas-frecuentes", title: es["nav.faq"] },
-  { place: "contentinfo", link: es["nav.contact"], path: "/contacto", title: es["nav.contact"] },
 ] as const;
 
 for (const s of sections) {
