@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { RecordService } from "pocketbase";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Recipe, Taxonomy, Term } from "@sobremesa/shared";
 import { Toaster } from "@/components/ui/sonner";
@@ -12,8 +13,14 @@ import es from "@/messages/es.json";
 import { termOptions } from "../values";
 import { RecipeForm } from "./RecipeForm";
 
-// jsdom has no EventSource for PocketBase realtime, nor the ResizeObserver of Radix's checkbox.
+// jsdom has no EventSource for PocketBase realtime, nor the ResizeObserver of Radix's checkbox; nor the canvas that
+// prepareImage needs: it is a spy each photo has to go through.
 vi.mock("@/lib/live", () => ({ useLive: () => {} }));
+const prepare = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/images", async (actual) => ({
+  ...(await actual<typeof import("@/lib/images")>()),
+  prepareImage: prepare,
+}));
 vi.stubGlobal(
   "ResizeObserver",
   class {
@@ -25,7 +32,11 @@ vi.stubGlobal(
 
 const base = { collectionId: "c", collectionName: "x" };
 const options = termOptions({
-  taxonomies: [{ ...base, id: "tr", key: "region", name: { es: "Región" } } as Taxonomy],
+  taxonomies: [
+    { ...base, id: "tr", key: "region", name: { es: "Región" } },
+    { ...base, id: "to", key: "occasion", name: { es: "Ocasión" } },
+    { ...base, id: "td", key: "dish_type", name: { es: "Tipo de platillo" } },
+  ] as Taxonomy[],
   terms: [
     {
       ...base,
@@ -36,6 +47,8 @@ const options = termOptions({
       parent: "",
       active: true,
     },
+    { ...base, id: "fi", taxonomy: "to", key: "party", name: { es: "Fiesta" }, parent: "", active: true },
+    { ...base, id: "po", taxonomy: "td", key: "stew", name: { es: "Guiso" }, parent: "", active: true },
   ] as Term[],
 });
 
@@ -141,17 +154,74 @@ describe("RecipeForm", () => {
     });
   });
 
-  it("shows the summary in step 1 and the times, under «Más opciones…», only take digits", async () => {
+  it("shows the 8 fields of step 1 in the order of PRD-15, without «Más opciones…»; the times only take digits", async () => {
     server.use(http.patch(`${records}/r1`, () => HttpResponse.json(recipe())));
     renderForm(recipe({ wizard_step: 1 }));
-    expect(screen.getByLabelText(es["recipeForm.summary"])).toBeVisible();
-    expect(screen.queryByLabelText(es["recipeForm.prep_minutes"])).not.toBeInTheDocument();
-    await userEvent.click(button(es["recipeForm.more"]));
+    const step = within(current());
+    const field = (key: keyof typeof es) => step.getByLabelText(es[key]);
+    const group = (key: keyof typeof es) => step.getByRole("group", { name: es[key] });
+    const fields = [
+      field("recipeForm.title"),
+      field("recipeForm.servings"),
+      field("recipeForm.region"),
+      field("recipeForm.municipality"),
+      field("recipeForm.summary"),
+      group("recipeForm.occasions"),
+      field("recipeForm.prep_minutes"),
+      field("recipeForm.cook_minutes"),
+      group("recipeForm.dishTypes"),
+    ];
+    for (const [i, node] of fields.slice(1).entries())
+      expect(fields[i].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /más opciones/i })).not.toBeInTheDocument();
     for (const name of ["prep_minutes", "cook_minutes"] as const) {
       const input = screen.getByLabelText(es[`recipeForm.${name}`]);
       await userEvent.type(input, "4a5 min.");
       expect(input).toHaveValue("45");
     }
+  });
+
+  it("makes each of the three photos smaller with prepareImage before saving it", async () => {
+    server.use(http.patch(`${records}/r1`, () => HttpResponse.json(recipe())));
+    // What autosave hands to the SDK (jsdom can't read a multipart body back in MSW).
+    const update = vi.spyOn(RecordService.prototype, "update");
+    const saved = () =>
+      Object.fromEntries(
+        update.mock.calls.flatMap(([, body]) =>
+          Object.entries(body as Record<string, unknown>).flatMap(([name, value]) =>
+            value instanceof File ? [[name, value.name]] : [],
+          ),
+        ),
+      );
+    prepare.mockImplementation(
+      async (file: File) => new File(["chica"], `chica-${file.name}`, { type: "image/webp" }),
+    );
+    URL.createObjectURL = vi.fn(() => "blob:vista");
+    URL.revokeObjectURL = vi.fn();
+    const photo = (name: string) => new File([new Uint8Array(3 * 1024 * 1024)], name, { type: "image/jpeg" });
+
+    renderForm(recipe({ wizard_step: 2 }));
+    await userEvent.upload(screen.getByLabelText(es["recipeForm.cover"]), photo("platillo.jpg"));
+    await userEvent.click(button(es["recipeForm.next"]));
+    expect(current()).toHaveTextContent(es["recipeForm.step3.title"]);
+    await userEvent.upload(screen.getByLabelText(es["recipeForm.manuscript"]), photo("libreta.jpg"));
+    await userEvent.upload(screen.getByLabelText(es["recipeForm.family"]), photo("familia.jpg"));
+
+    expect(prepare.mock.calls.map(([file]) => file.name)).toEqual([
+      "platillo.jpg",
+      "libreta.jpg",
+      "familia.jpg",
+    ]);
+    await waitFor(
+      () =>
+        expect(saved()).toEqual({
+          cover: "chica-platillo.jpg",
+          manuscript_photo: "chica-libreta.jpg",
+          family_photo: "chica-familia.jpg",
+        }),
+      { timeout: 4000 },
+    );
+    update.mockRestore();
   });
 
   it("gives the story and the memory titles and a preview, like the preparation", async () => {

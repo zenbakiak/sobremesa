@@ -12,6 +12,7 @@ import { firstInvalidStep, type RecipeValues, STEP_FIELDS, STEP_SCHEMAS } from "
 import { AUTOSAVE_TOAST } from "../useAutosave";
 import { useRecipeDraft } from "../useRecipeDraft";
 import { EMPTY_VALUES, type TermOptions, valuesFrom } from "../values";
+import { FieldLookContext } from "./EditorField";
 import { RecipeStepper } from "./RecipeStepper";
 import { RecipeTips } from "./RecipeTips";
 import { StaleNotice } from "./StaleNotice";
@@ -26,7 +27,7 @@ const STEPS = [1, 2, 3].map((n) => ({
   description: t(`recipeForm.step${n}.description`),
 }));
 
-/** The recipe stepper (PRD-07 §3) for a new recipe (`recipe` null) or a stored one, filled once from it. Each step
+/** The recipe stepper (PRD-07 §3, look of PRD-15) for a new recipe (`recipe` null) or a stored one, filled once from it. Each step
  *  is validated with its own schema; only drafts are edited. */
 export function RecipeForm({
   recipe,
@@ -117,7 +118,7 @@ export function RecipeForm({
   const owner = meta ? { collectionId: meta.collectionId, id: meta.id } : undefined;
   return (
     <FormProvider {...form}>
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-12">
         <RecipeTips />
         {draft.stale && <StaleNotice messages="recipeForm" />}
         {meta && meta.status !== "draft" && (
@@ -137,14 +138,14 @@ export function RecipeForm({
             canOpen={(i) => i < step || !editable}
             onOpen={(i) => goTo(i)}
           >
-            <fieldset
-              disabled={!editable || sending}
-              className="flex min-w-0 flex-col gap-8 rounded-xl border bg-card p-5 md:p-8"
-            >
+            {/* On the page's background, no card around (PRD-15). */}
+            <fieldset disabled={!editable || sending} className="flex min-w-0 flex-col gap-10">
               <legend className="sr-only">{STEPS[step].title}</legend>
-              {step === 0 && <StepDish options={options} />}
-              {step === 1 && <StepPreparation owner={owner} />}
-              {step === 2 && <StepStory owner={owner} />}
+              <FieldLookContext value="pregunta">
+                {step === 0 && <StepDish options={options} />}
+                {step === 1 && <StepPreparation owner={owner} />}
+                {step === 2 && <StepStory owner={owner} />}
+              </FieldLookContext>
             </fieldset>
             <StepNav
               step={step}

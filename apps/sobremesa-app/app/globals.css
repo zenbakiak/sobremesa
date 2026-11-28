@@ -67,6 +67,15 @@
     0 6px 10px -2px color-mix(in oklab, var(--color-cafe) 28%, transparent),
     0 20px 30px -10px color-mix(in oklab, var(--color-cafe) 38%, transparent);
 
+  /* Recipe form v2 (CrearReceta.png, PRD-15): the header's cream (under public/receta-mosaicos.webp), its title (the
+     capture's #ab8e6c darkened with café to reach 3:1 on that cream: 2.75 as drawn), the recommendations card, the step
+     numbers and the "Anterior" button ("Siguiente" is --color-receta-acento). */
+  --color-formulario-cabecera: #f7f2e1;
+  --color-formulario-titulo: color-mix(in oklab, #ab8e6c 75%, var(--color-cafe));
+  --color-formulario-salmon: #f1d8c5;
+  --color-formulario-azul: #7da6be;
+  --color-formulario-durazno: #ebc5a3;
+
   /* Cenefa relief (not in Figma, asked by the user): a light edge along its bottom, a tight contact shadow and a soft
      one, so the strip reads as raised a little over the content. */
   --shadow-cenefa:
