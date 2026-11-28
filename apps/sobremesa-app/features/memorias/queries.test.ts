@@ -1,7 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/lib/test/msw";
-import { getLatestMemories, getRecipeMemories, latestMemoriesQuery } from "./queries";
+import { getLatestMemories, hasRecipeMemories, latestMemoriesQuery } from "./queries";
 
 const list = "*/api/collections/notes/records";
 
@@ -46,33 +46,45 @@ describe("getLatestMemories", () => {
   });
 });
 
-describe("getRecipeMemories", () => {
+describe("hasRecipeMemories", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it("asks for the published notes of the recipe in their order", async () => {
+  it("looks for one published note of the recipe", async () => {
     let params: URLSearchParams | undefined;
     server.use(
       http.get(list, ({ request }) => {
         params = new URL(request.url).searchParams;
         return HttpResponse.json({
           page: 1,
-          perPage: 1000,
-          totalItems: 1,
-          totalPages: 1,
+          perPage: 1,
+          totalItems: -1,
+          totalPages: -1,
           items: [{ id: "n1" }],
         });
       }),
     );
-    expect(await getRecipeMemories("r1")).toEqual([{ id: "n1" }]);
+    expect(await hasRecipeMemories("r1")).toBe(true);
     expect(params?.get("filter")).toBe('status = "published" && recipe = "r1"');
-    expect(params?.get("sort")).toBe("sort,-published_at");
-    expect(params?.get("expand")).toBe("author,terms");
+    expect(params?.get("perPage")).toBe("1");
   });
 
-  it("returns no memories and logs when PocketBase fails", async () => {
+  it("is false without published notes", async () => {
+    server.use(
+      http.get(list, () =>
+        HttpResponse.json({ page: 1, perPage: 1, totalItems: -1, totalPages: -1, items: [] }),
+      ),
+    );
+    expect(await hasRecipeMemories("r1")).toBe(false);
+  });
+
+  it("is false and logs when PocketBase fails", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     server.use(http.get(list, () => HttpResponse.json({ message: "boom" }, { status: 500 })));
-    expect(await getRecipeMemories("r1")).toEqual([]);
-    expect(log).toHaveBeenCalledWith("recipe page: could not list the memories of", "r1", expect.anything());
+    expect(await hasRecipeMemories("r1")).toBe(false);
+    expect(log).toHaveBeenCalledWith(
+      "recipe page: could not look for the memories of",
+      "r1",
+      expect.anything(),
+    );
   });
 });

@@ -1,8 +1,5 @@
-import Link from "next/link";
-import { ImagePlusIcon } from "lucide-react";
 import { Heart } from "@/components/Heart";
 import { SaveButton } from "@/components/SaveButton";
-import { Button } from "@/components/ui/button";
 import { Markdown } from "@/components/Markdown";
 import { cn } from "@/lib/utils";
 import type { SectionAudio } from "@/features/voz/audio";
@@ -16,8 +13,8 @@ import { RecipeSteps } from "./RecipeSteps";
 
 /** Ingredients and the nutrition facts beside the steps on wide screens, split by a golden rule (stacked on phones,
  *  ingredients first), then the story. Each section's ▶ plays its MP3 from `audio`, where there is one. The heart
- *  and Guardar sit at the right end of Preparación's title row; without steps, alone at the top of their column. After the steps,
- *  "Pegar un recuerdo" opens the form for the recipe's album. */
+ *  and Guardar sit at the right end of Preparación's title row; without steps, alone at the top of their column. The invitation to
+ *  paste a memory has its own band under the body since PRD-18 (AddMemory). */
 export function RecipeBody({ recipe, audio = {} }: { recipe: RecipeDetail; audio?: SectionAudio }) {
   return (
     <>
@@ -52,14 +49,6 @@ export function RecipeBody({ recipe, audio = {} }: { recipe: RecipeDetail; audio
               </div>
             </div>
             <RecipeSteps audio={audio}>{recipe.instructions}</RecipeSteps>
-            {/* Provisional (PRD-11, decision 6), besides the album's own button. Without a session, the platform
-                sends the person to /entrar and back here. */}
-            <Button asChild variant="secondary" className="h-12 self-start px-6 font-cuenta text-base">
-              <Link href={`/plataforma/recetas/${recipe.slug}/memorias/new`}>
-                <ImagePlusIcon aria-hidden />
-                {t("pegarRecuerdo.cta")}
-              </Link>
-            </Button>
           </section>
         )}
         {!recipe.instructions && (

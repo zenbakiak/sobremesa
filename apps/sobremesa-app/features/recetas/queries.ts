@@ -1,7 +1,7 @@
 import { cache } from "react";
 import type PocketBase from "pocketbase";
 import { ClientResponseError } from "pocketbase";
-import type { Recipe, Term } from "@sobremesa/shared";
+import type { Media, Recipe, Term } from "@sobremesa/shared";
 import type { RecipeCardData } from "@/components/RecipeCard";
 import { serverPb } from "@/lib/pb";
 
@@ -102,6 +102,19 @@ export async function getVariants(
     });
   } catch (err) {
     console.error("recipes: could not list the variants of", r.id, err);
+    return [];
+  }
+}
+
+/** The extra photos of a recipe's story (PRD-18), in their order. None if PocketBase fails: the story shows the rest. */
+export async function getStoryMedia(recipeId: string, pb: PocketBase = serverPb()): Promise<Media[]> {
+  try {
+    return await pb.collection("media").getFullList<Media>({
+      filter: pb.filter("recipe = {:id}", { id: recipeId }),
+      sort: "sort,created",
+    });
+  } catch (err) {
+    console.error("recipes: could not list the story photos of", recipeId, err);
     return [];
   }
 }

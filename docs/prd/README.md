@@ -20,7 +20,7 @@
 | [15](15-formulario-receta-v2.md) | Formulario de receta v2 (crear y editar) | terminado 2026-11-28 |
 | [16](16-preguntas-frecuentes.md) | Preguntas frecuentes y contacto (administrables) | terminado 2026-11-28 |
 | [17](17-perfil-publico.md) | Perfil público de usuario (`/perfil/[id]`): recetas, memorias y favoritos | aprobado (en espera) |
-| [18](18-semblanza-receta.md) | Semblanza y "Agregar recuerdo" en el detalle de receta | aprobado |
+| [18](18-semblanza-receta.md) | Semblanza y "Agregar recuerdo" en el detalle de receta | terminado 2026-11-28 |
 
 Formato: objetivo, rutas, requisitos y **criterios de aceptación verificables** (son los que recibe `qa`).
 Al cerrar un PRD, el orquestador cambia su estado aquí.

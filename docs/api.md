@@ -182,7 +182,7 @@ saltan recuerdos. `next` es `null` en la última página.
 | `ingredients` | ✅ | `editor`, `admin` | Catálogo canónico con `aliases` |
 | `recipes` | solo `published` | autor (solo en `draft`); `editor`/`admin` | Flujo editorial abajo |
 | `notes` | solo `published` | cualquiera con sesión, `reader` incluido (solo en `draft`); `editor`/`admin` | Un recuerdo del álbum de una receta (PRD-11): al crear, `recipe` es obligatoria y publicada (o propia); las notas viejas sin receta siguen válidas. `kind`, `attribution` (≤ 200), `signature` (≤ 120), `embeds`, mismo flujo editorial que las recetas |
-| `media` | si la nota está publicada | autor de la nota (solo con la nota en `draft`); `editor`/`admin` editan, `admin` borra | Un archivo con `title` (pie), `alt` (≤ 300), `description`, `tags`; límites según el `kind` de la nota (abajo) |
+| `media` | si la nota (o la receta) está publicada | nota: autor de la nota (solo con la nota en `draft`); `editor`/`admin` editan, `admin` borra. Receta: su autor crea, edita y borra mientras la receta está en `draft`; `editor`/`admin` editan y borran | Un archivo con `title` (pie), `alt` (≤ 300), `description`, `tags`, `sort`. Pertenece a una nota (`note`) **o** a una receta (`recipe`, fotos de la semblanza, PRD-18), nunca a ambas ni a ninguna; ninguna de las dos cambia al editar. Límites según el `kind` de la nota o de receta (abajo) |
 | `bookmarks` | solo los propios | crear y borrar los propios (`user` = quien llama); no se editan | Guardados: `target` como en `stats`; debe existir y estar publicado o ser propio (`400` si no); el mismo `target` dos veces → `400` |
 | `hero_slides` | solo `active = true` (`admin` ve todos) | `admin` | Portada (PRD-14): `background_image` (1 imagen JPG/PNG/WebP ≤ 2 MB, requerida, thumb `400x0`), `content` (markdown ≤ 5000), `preset` (`fade`, `slide-left`, `slide-up`, `zoom`, `blur`; vacío → `fade`), `duration` (ms, entero ≥ 1000; vacío o 0 → `5000`), `order` (entero, ascendente), `active` (si no se manda al crear → `true`). `author` lo fija el servidor con quien crea e ignora lo enviado; no cambia al editar. Pídelos con `?sort=order`; con sesión de admin llegan también los inactivos (agrega `filter=active=true`) |
 | `faq_categories` | ✅ | `admin` | Secciones de `/preguntas-frecuentes` (PRD-16): `name` (≤ 80, requerido), `nav_label` (≤ 40; vacío → usar `name`), `slug` (único; si llega vacío, al crear o editar, el servidor lo genera de `name`: minúsculas, sin acentos, guiones, y `-2`, `-3`… si ya existe; uno enviado se respeta y uno repetido → `400`), `order` (entero). `author` lo fija el servidor como en `hero_slides`. Borrar una categoría que tiene preguntas → `400` ("La categoría tiene preguntas…") |
@@ -210,6 +210,20 @@ Estados: `draft` → `in_review` → `published`, más `archived`. Lo revisan lo
     `memory`, `poem`, `quote`: ningún archivo. `story` conserva los límites del campo. En cualquier `kind`, una
     imagen (`image/*`) de más de 2 MB responde `400` (PRD-13); video, audio y PDF conservan los 200 MB del campo.
   - `embeds` de un `video`: un solo enlace, de YouTube o Vimeo, y sin archivo.
+- `media` de una receta (PRD-18; migración `9g_media_recipe.go`, hooks en `server/notes.go`): fotos adicionales de la
+  semblanza, con `recipe = <id>` y `note = ""`. Solo JPG, PNG o WebP (por contenido) de hasta 2 MB y **máximo 3** por
+  receta (`400` en `data.file`, también al moverla a otra receta desde el dashboard). `note` y `recipe` a la vez, o
+  ninguno, → `400` en `data.note` y `data.recipe`. Crear exige que `recipe` sea un borrador propio (si no, `400`, como
+  toda regla de creación); editar o borrar fuera de `draft` → `404` para el autor. Se borran con la receta. Cuentan
+  como contenido de la receta en `stats`/`like` (`media/<id>`: solo si la receta está publicada). Pídelas con
+  `?filter=recipe='<id>'&sort=sort`:
+
+  ```json
+  { "id": "k2j4h6g8f0d1s3a", "collectionId": "sm_media", "collectionName": "media",
+    "note": "", "recipe": "r1e2c3i4p5e6i7d", "file": "familia_a1b2c3d4e5.jpg",
+    "title": "", "alt": "", "description": "Mi abuela Chela en Linares", "tags": null, "sort": 0,
+    "created": "2026-11-28 18:00:00.000Z", "updated": "2026-11-28 18:00:00.000Z" }
+  ```
 - `review_note` (observaciones al devolver) solo la escriben editor y admin (`403` para el autor); se vacía al publicar.
 - `slug` lo asigna el servidor: si el autor lo manda (al crear o al editar) con un valor distinto del actual, `403`.
 - Mandar un campo JSON igual a como se leyó (p. ej. `nutrition`) no cuenta como cambio de contenido.

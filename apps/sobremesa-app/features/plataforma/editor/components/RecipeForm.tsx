@@ -144,7 +144,7 @@ export function RecipeForm({
               <FieldLookContext value="pregunta">
                 {step === 0 && <StepDish options={options} />}
                 {step === 1 && <StepPreparation owner={owner} />}
-                {step === 2 && <StepStory owner={owner} />}
+                {step === 2 && <StepStory owner={owner} editable={editable} />}
               </FieldLookContext>
             </fieldset>
             <StepNav

@@ -76,8 +76,9 @@ func registerNoteHooks(app core.App) {
 
 	// A note's media items are part of its content: like the note itself, only drafts change
 	// for their author. Runs after the API rules, so whoever gets here may touch the note.
+	// A recipe's media items (PRD-18) need no check here: their API rules already keep authors to drafts.
 	draftOnly := func(e *core.RecordRequestEvent) error {
-		if role := actorRole(e); role == "editor" || role == "admin" {
+		if role := actorRole(e); role == "editor" || role == "admin" || e.Record.GetString("note") == "" {
 			return e.Next()
 		}
 		note, err := e.App.FindRecordById("notes", e.Record.GetString("note"))
@@ -89,6 +90,8 @@ func registerNoteHooks(app core.App) {
 		}
 		return e.Next()
 	}
+	app.OnRecordCreateRequest("media").BindFunc(oneParent)
+	app.OnRecordUpdateRequest("media").BindFunc(oneParent)
 	app.OnRecordCreateRequest("media").BindFunc(draftOnly)
 	app.OnRecordUpdateRequest("media").BindFunc(draftOnly)
 	app.OnRecordDeleteRequest("media").BindFunc(draftOnly)
@@ -170,8 +173,61 @@ var (
 // maxImageSize: no stored image weighs more (PRD-13), whatever the note's kind; video, audio and PDF keep the field's 200 MB.
 const maxImageSize = 2 << 20
 
+// oneParent: a media item belongs to a note or to a recipe (PRD-18), never to both nor to neither.
+func oneParent(e *core.RecordRequestEvent) error {
+	if (e.Record.GetString("note") == "") == (e.Record.GetString("recipe") == "") {
+		msg := "Un archivo pertenece a un recuerdo o a una receta, no a ambos ni a ninguno."
+		err := validation.NewError("validation_media_parent", msg)
+		return apis.NewBadRequestError(msg, validation.Errors{"note": err, "recipe": err})
+	}
+	return e.Next()
+}
+
+// recipeMediaMax: extra photos of a recipe's story (PRD-18).
+const recipeMediaMax = 3
+
+// recipeMediaLimits: a recipe takes up to 3 images, JPG, PNG or WebP of up to 2 MB, like its cover. The count is also
+// checked when a media item moves to another recipe (superusers from the dashboard), and so is its stored file's type.
+func recipeMediaLimits(e *core.RecordRequestEvent) error {
+	fail := func(msg string) error {
+		return apis.NewBadRequestError(msg, validation.Errors{"file": validation.NewError("validation_media_limit", msg)})
+	}
+	r := e.Record
+	recipe := r.GetString("recipe")
+	files := r.GetUnsavedFiles("file")
+	if recipe != r.Original().GetString("recipe") {
+		n, err := e.App.CountRecords("media", dbx.HashExp{"recipe": recipe})
+		if err != nil {
+			return e.InternalServerError("", err)
+		}
+		if n >= recipeMediaMax {
+			return fail(fmt.Sprintf("Una receta admite hasta %d fotos de su historia.", recipeMediaMax))
+		}
+		if !r.IsNew() && len(files) == 0 && !slices.Contains(imageExt, strings.ToLower(filepath.Ext(r.GetString("file")))) {
+			return fail("Solo se admiten imágenes " + imageRule.label + ".")
+		}
+	}
+	for _, f := range files {
+		if f.Size > maxImageSize {
+			return fail("La imagen pesa demasiado: se admite hasta 2 MB.")
+		}
+		ok, err := fileIs(f.Reader, imageRule.mimes)
+		if err != nil {
+			return e.InternalServerError("", err)
+		}
+		if !ok {
+			return fail("Tipo de archivo no admitido: se admite " + imageRule.label + ".")
+		}
+	}
+	return e.Next()
+}
+
 // mediaLimits checks an uploaded media file against its note's kind: type (sniffed, like the file field does), size and count.
+// A recipe's media items follow recipeMediaLimits.
 func mediaLimits(e *core.RecordRequestEvent) error {
+	if e.Record.GetString("recipe") != "" {
+		return recipeMediaLimits(e)
+	}
 	note, err := e.App.FindRecordById("notes", e.Record.GetString("note"))
 	if err != nil {
 		return e.NotFoundError("", err)

@@ -59,6 +59,25 @@ async function seedSpeech(pb: PocketBase, recipe: SpeechRecipe & { id: string })
   }
 }
 
+/** The recipe with a story (PRD-18): its text, family and manuscript photos, and 3 extra photos as its `media`. */
+async function seedStory(pb: PocketBase, author: string) {
+  const { story } = seed;
+  const form = new FormData();
+  for (const [k, v] of Object.entries({ slug: story.slug, title: story.title, status: "published", author }))
+    form.append(k, v);
+  form.append("sharer_story", story.sharerStory);
+  form.append("family_photo", await colorPhoto("familia.png", { r: 200, g: 150, b: 90 }));
+  form.append("manuscript_photo", await colorPhoto("libreta.png", { r: 230, g: 220, b: 190 }));
+  const recipe = await pb.collection("recipes").create(form);
+  for (const sort of [0, 1, 2]) {
+    const media = new FormData();
+    media.append("recipe", recipe.id);
+    media.append("sort", String(sort));
+    media.append("file", await colorPhoto(`extra-${sort}.png`, { r: 90, g: 120 + sort * 40, b: 160 }));
+    await pb.collection("media").create(media);
+  }
+}
+
 /** Creates the records of the home, recipe and search flows: published, draft and in-review recipes, a complete
  *  recipe (light red cover, memory, audio) with a memory note about it, a recipe of another region, three more
  *  for its related row, a published memory and a hero slide. The newest published recipe and memory are the home's. */
@@ -158,6 +177,7 @@ export default async function globalSetup() {
     card.append("cover", await photo("inicio-hero.webp", "image/webp"));
     await pb.collection("recipes").create(card);
   }
+  await seedStory(pb, author.id);
   await pb.collection("recipes").create({ ...seed.recipe, status: "published", author: author.id });
   const slide = new FormData();
   slide.set("content", `> ${seed.heroSlide.quote}\n\n— ${seed.heroSlide.signature}`);
