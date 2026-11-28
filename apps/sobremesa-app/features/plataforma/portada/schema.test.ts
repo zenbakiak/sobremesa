@@ -1,7 +1,7 @@
 import type { HeroSlide } from "@sobremesa/shared";
 import { describe, expect, it } from "vitest";
 import es from "@/messages/es.json";
-import { slideFormData, slideSchema, slideValues } from "./schema";
+import { HERO_PRESETS, slideFormData, slideSchema, slideValues } from "./schema";
 
 const image = (size: number, type = "image/webp") => new File([new Uint8Array(size)], "fondo.webp", { type });
 const valid = { content: "### Hola", preset: "zoom", duration: 5000, order: 0, active: true } as const;
@@ -34,8 +34,28 @@ describe("slideSchema", () => {
     expect(errors(true, { ...valid, order: -3 })).toEqual({});
   });
 
-  it("only takes the five presets", () => {
+  it("offers the thirteen presets in order, each with its label", () => {
+    expect(HERO_PRESETS).toEqual([
+      "fade",
+      "slide-left",
+      "slide-right",
+      "slide-up",
+      "slide-down",
+      "zoom",
+      "zoom-out",
+      "ken-burns",
+      "blur",
+      "wipe",
+      "circle",
+      "flip",
+      "rise",
+    ]);
+    for (const preset of HERO_PRESETS) expect(es).toHaveProperty([`heroSlides.preset.${preset}`]);
+  });
+
+  it("only takes the thirteen presets", () => {
     expect(errors(true, { ...valid, preset: "spin" })).toHaveProperty("preset");
+    for (const preset of HERO_PRESETS) expect(errors(true, { ...valid, preset })).toEqual({});
   });
 });
 

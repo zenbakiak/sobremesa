@@ -12,22 +12,26 @@ const search = (
 );
 
 describe("SiteHeader", () => {
-  it("links the logo, sections, search and the book icon to the author's recipes", () => {
+  it("links the logo, sections, search and the book icon to a new recipe", () => {
     render(<SiteHeader search={search} />);
     expect(screen.getByRole("link", { name: es["site.name"] })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: es["nav.ourRecipes"] })).toHaveAttribute("href", "/recetas");
     expect(screen.getByRole("link", { name: es["nav.memories"] })).toHaveAttribute("href", "/memorias");
     expect(screen.getByRole("link", { name: es["nav.about"] })).toHaveAttribute("href", "/nuestra-historia");
     expect(screen.getByRole("link", { name: es["nav.search"] })).toHaveAttribute("href", "/buscar");
     expect(screen.getByRole("link", { name: es["nav.write"] })).toHaveAttribute(
       "href",
-      "/plataforma/recetas",
+      "/plataforma/recetas/new",
     );
   });
 
-  it("opens the full navigation in a sheet", async () => {
+  it("opens the full navigation in a sheet from a button hidden where the links show", async () => {
     render(<SiteHeader search={search} />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: es["nav.menu"] }));
+    const trigger = screen.getByRole("button", { name: es["nav.menu"] });
+    expect(trigger).toHaveClass("lg:hidden");
+    expect(screen.getByRole("link", { name: es["nav.ourRecipes"] })).toHaveClass("hidden", "lg:inline");
+    await userEvent.click(trigger);
 
     const menu = screen.getByRole("dialog", { name: es["nav.menuTitle"] });
     const hrefs = within(menu)
@@ -35,9 +39,8 @@ describe("SiteHeader", () => {
       .map((a) => [a.textContent, a.getAttribute("href")]);
     expect(hrefs).toEqual([
       [es["nav.memories"], "/memorias"],
-      [es["nav.recipes"], "/recetas"],
       [es["nav.ourStory"], "/nuestra-historia"],
-      [es["nav.ourRecipes"], "/nuestras-recetas"],
+      [es["nav.ourRecipes"], "/recetas"],
       [es["nav.blog"], "/blog"],
       [es["nav.faq"], "/preguntas-frecuentes"],
       [es["nav.contact"], "/preguntas-frecuentes#contacto"],

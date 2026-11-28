@@ -12,9 +12,8 @@ export type NavLink = { href: string; label: string };
 
 export const menuLinks: NavLink[] = [
   { href: "/memorias", label: "nav.memories" },
-  { href: "/recetas", label: "nav.recipes" },
   { href: "/nuestra-historia", label: "nav.ourStory" },
-  { href: "/nuestras-recetas", label: "nav.ourRecipes" },
+  { href: "/recetas", label: "nav.ourRecipes" },
   { href: "/blog", label: "nav.blog" },
   { href: "/preguntas-frecuentes", label: "nav.faq" },
   { href: CONTACT_HREF, label: "nav.contact" },

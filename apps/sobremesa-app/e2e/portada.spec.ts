@@ -13,6 +13,22 @@ const reader = {
 };
 const photo = fileURLToPath(new URL("../../../docs/diseno/assets/Home/Slide0.jpg", import.meta.url));
 const NEW_CONTENT = "### e2e Nueva diapositiva";
+// The dropdown's order (HeroPreset, packages/shared).
+const PRESETS = [
+  "fade",
+  "slide-left",
+  "slide-right",
+  "slide-up",
+  "slide-down",
+  "zoom",
+  "zoom-out",
+  "ken-burns",
+  "blur",
+  "wipe",
+  "circle",
+  "flip",
+  "rise",
+];
 
 let admin: PocketBase;
 let readerId: string;
@@ -90,7 +106,10 @@ test("una admin crea una diapositiva desde su menú, con la foto reducida y la t
   await expect(page.getByRole("img", { name: es["heroSlides.imagePreview"] })).toBeVisible();
   await page.getByLabel(es["heroSlides.content"]).fill(NEW_CONTENT);
   await page.getByLabel(es["heroSlides.preset"]).click();
-  await page.getByRole("option", { name: es["heroSlides.preset.zoom"] }).click();
+  await expect(page.getByRole("option")).toHaveText(
+    PRESETS.map((p) => es[`heroSlides.preset.${p}` as keyof typeof es]),
+  );
+  await page.getByRole("option", { name: es["heroSlides.preset.ken-burns"] }).click();
   await page.getByLabel(es["heroSlides.duration"]).fill("7000");
   await page.getByLabel(es["heroSlides.active"]).click(); // inactive: the home of the other flows stays as seeded
   await page.getByRole("button", { name: es["heroSlides.create"] }).click();
@@ -100,7 +119,7 @@ test("una admin crea una diapositiva desde su menú, con la foto reducida y la t
   const created = await admin
     .collection("hero_slides")
     .getFirstListItem(admin.filter("content = {:c}", { c: NEW_CONTENT }), { expand: "author" });
-  expect(created).toMatchObject({ preset: "zoom", duration: 7000, active: false });
+  expect(created).toMatchObject({ preset: "ken-burns", duration: 7000, active: false });
   expect(created.expand?.author.email).toBe("admin@sobremesa.local");
   await expect(page.getByText(es["heroSlides.isInactive"])).toBeVisible();
 

@@ -14,9 +14,10 @@ import {
 import { t } from "@/lib/i18n";
 import { menuLinks } from "@/lib/site-config";
 
-/** Hamburger button that opens the full site navigation in a side sheet. Closing it gives focus back to the button,
- *  except after a link to a section (`#contacto`): the button sits at the top of the page and focusing it would
- *  scroll back up, undoing the jump; focus goes to the section instead. */
+/** Hamburger button, below `lg` only (from there the header shows the links), that opens the full site navigation in
+ *  a side sheet. Closing it gives focus back to the button, except after a link to a section (`#contacto`): the
+ *  button sits at the top of the page and focusing it would scroll back up, undoing the jump; focus goes to the
+ *  section instead. */
 export function SiteMenu() {
   const section = useRef<string | null>(null);
   const onCloseAutoFocus = (e: Event) => {
@@ -28,7 +29,7 @@ export function SiteMenu() {
   };
   return (
     <Sheet>
-      <SheetTrigger aria-label={t("nav.menu")} className="rounded-sm">
+      <SheetTrigger aria-label={t("nav.menu")} className="rounded-sm lg:hidden">
         <MenuIcon className="size-8" aria-hidden />
       </SheetTrigger>
       <SheetContent aria-describedby={undefined} onCloseAutoFocus={onCloseAutoFocus}>

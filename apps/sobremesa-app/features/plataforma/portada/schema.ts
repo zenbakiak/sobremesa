@@ -9,9 +9,17 @@ import { IMAGE_MAX_BYTES, IMAGE_TYPES } from "@/lib/images";
 export const HERO_PRESETS = [
   "fade",
   "slide-left",
+  "slide-right",
   "slide-up",
+  "slide-down",
   "zoom",
+  "zoom-out",
+  "ken-burns",
   "blur",
+  "wipe",
+  "circle",
+  "flip",
+  "rise",
 ] as const satisfies readonly HeroPreset[];
 export const CONTENT_MAX = 5000;
 export const DURATION_MIN = 1000;
