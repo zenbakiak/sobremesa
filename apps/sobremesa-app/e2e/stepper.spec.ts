@@ -137,8 +137,14 @@ test("al volver a abrir una receta desde Mis recetas el editor muestra y conserv
   };
   await expect.poll(kept).toEqual([ingredients, instructions, true]);
 
-  // Back to the list and into the same recipe again, without reloading.
+  // Out to a new recipe (the header's book icon), back to the list and into the same recipe again, without reloading.
   await page.getByRole("banner").getByRole("link", { name: es["nav.write"] }).click();
+  await expect(page).toHaveURL("/plataforma/recetas/new");
+  await page.getByRole("banner").getByRole("button", { name: es["account.menu"] }).click();
+  await page
+    .getByRole("dialog", { name: es["account.menu"] })
+    .getByRole("link", { name: es["account.recipes"] })
+    .click();
   await expect(page).toHaveURL("/plataforma/recetas");
   await page.getByLabel(es["myRecipes.search"]).fill(title);
   await page

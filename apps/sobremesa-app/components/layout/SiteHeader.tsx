@@ -22,10 +22,7 @@ export function SiteHeader({ search }: { search: React.ReactNode }) {
           <Link href="/memorias" className="hidden text-2xl font-medium italic hover:underline lg:inline">
             {t("nav.memories")}
           </Link>
-          <Link
-            href="/nuestra-historia"
-            className="hidden text-2xl font-medium italic hover:underline lg:inline"
-          >
+          <Link href="/nosotrxs" className="hidden text-2xl font-medium italic hover:underline lg:inline">
             {t("nav.about")}
           </Link>
           {search}

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import es from "../messages/es.json" with { type: "json" };
 
-test("a 1440 px la cabecera muestra Nuestras recetas, Memorias y Nosotros, sin menú", async ({ page }) => {
+test("a 1440 px la cabecera muestra Nuestras recetas, Memorias y Nosotrxs, sin menú", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const header = page.getByRole("banner");

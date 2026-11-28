@@ -12,7 +12,7 @@ export type NavLink = { href: string; label: string };
 
 export const menuLinks: NavLink[] = [
   { href: "/memorias", label: "nav.memories" },
-  { href: "/nuestra-historia", label: "nav.ourStory" },
+  { href: "/nosotrxs", label: "nav.about" },
   { href: "/recetas", label: "nav.ourRecipes" },
   { href: "/blog", label: "nav.blog" },
   { href: "/preguntas-frecuentes", label: "nav.faq" },
@@ -37,7 +37,7 @@ export const footerColumns: { title: string; links: NavLink[] }[] = [
   {
     title: "footer.aboutUs",
     links: [
-      { href: "/nuestra-historia", label: "nav.ourStory" },
+      { href: "/nosotrxs", label: "nav.about" },
       { href: "/nuestras-recetas", label: "nav.ourRecipes" },
       { href: "/blog", label: "nav.blog" },
     ],
