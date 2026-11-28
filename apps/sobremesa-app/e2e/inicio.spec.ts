@@ -116,7 +116,7 @@ test.describe("gestos del carrusel", () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 402);
     // A swipe leaves no click behind: the first Enter on the card in front opens it.
-    await page.locator('[data-pos="0"] a').focus();
+    await page.locator('[data-pos="0"] a').first().focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/recetas\/[^/]+$/);
     await context.close();
@@ -145,7 +145,7 @@ test.describe("gestos del carrusel", () => {
   test("un clic simple en la receta del frente la abre", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await page.locator('[data-pos="0"] a').click();
+    await page.locator('[data-pos="0"] a').first().click();
     await expect(page).toHaveURL(/\/recetas\/[^/]+$/);
   });
 });

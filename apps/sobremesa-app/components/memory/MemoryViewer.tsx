@@ -6,7 +6,7 @@ import type { MemoryItem } from "@sobremesa/shared";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { t } from "@/lib/i18n";
 import { noteTarget, track } from "@/lib/stats";
-import { useMemoryUrl } from "../useMemoryUrl";
+import { useMemoryUrl } from "./useMemoryUrl";
 import { MemoryEntry } from "@/components/memory/MemoryEntry";
 
 export type MemoryViewerProps = {

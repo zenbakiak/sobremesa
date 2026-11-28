@@ -11,7 +11,7 @@ import { ListPending } from "@/components/memory/list-pending";
 import { useColumns } from "../useColumns";
 import { LoadMore } from "./LoadMore";
 import { MemoryEntry } from "@/components/memory/MemoryEntry";
-import { MemoryViewer } from "./MemoryViewer";
+import { MemoryViewer } from "@/components/memory/MemoryViewer";
 import { PasteLink } from "./PasteLink";
 
 export type AlbumBoardProps = {

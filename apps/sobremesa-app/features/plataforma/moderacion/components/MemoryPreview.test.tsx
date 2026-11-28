@@ -25,6 +25,7 @@ const base = {
   updated: "2026-11-14 10:00:00.000Z",
   embeds: null,
   recipe: "r1",
+  author: "uana",
   status: "in_review",
   expand: { author: { name: "Ana Garza" }, recipe: { slug: "caldo", title: "Caldo de verduras" } },
 };
@@ -74,8 +75,13 @@ describe("MemoryPreview", () => {
       within(screen.getByRole("article")).getByRole("img", { name: "Platos de Talavera" }),
     ).toBeInTheDocument();
     const details = screen.getByRole("region", { name: es["moderation.memoryPrivate"] });
-    expect(details).toHaveTextContent("Ana Garza");
+    expect(within(details).getByRole("link", { name: "Ana Garza" })).toHaveAttribute("href", "/perfil/uana");
     expect(details).toHaveTextContent("Tu nieta");
+    // The card's signature also leads to whoever uploaded it.
+    expect(within(screen.getByRole("article")).getByRole("link", { name: "Tu nieta" })).toHaveAttribute(
+      "href",
+      "/perfil/uana",
+    );
     expect(details).toHaveTextContent("Platos de Talavera");
     expect(within(details).getByRole("link", { name: "Caldo de verduras" })).toHaveAttribute(
       "href",

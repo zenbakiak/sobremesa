@@ -14,12 +14,12 @@ import type { ReviewKind } from "./params";
  *  editor may change it). */
 export type QueueItem = Pick<
   Recipe,
-  "id" | "collectionId" | "collectionName" | "title" | "cover" | "updated"
+  "id" | "collectionId" | "collectionName" | "title" | "cover" | "updated" | "author"
 > & {
   expand?: { author?: Pick<User, "name"> };
 };
 
-const QUEUE_FIELDS = "id,collectionId,collectionName,title,cover,updated,expand.author.name";
+const QUEUE_FIELDS = "id,collectionId,collectionName,title,cover,updated,author,expand.author.name";
 const IN_REVIEW = 'status = "in_review"';
 
 /** In review, matching the search in the title or the author's name. */

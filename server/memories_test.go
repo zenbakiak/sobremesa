@@ -133,10 +133,14 @@ func TestMemoriesItem(t *testing.T) {
 	}
 
 	page := e.must(e.do("", "GET", memoriesURL+"?recipe="+r.GetString("slug"), nil), 200)
-	if strings.Contains(page.Raw, "@test.mx") || strings.Contains(page.Raw, `"author"`) || strings.Contains(page.Raw, `"email"`) {
+	// only the author's id (for the profile link, PRD-17), never the record or the email
+	if strings.Contains(page.Raw, "@test.mx") || strings.Contains(page.Raw, `"email"`) || strings.Contains(page.Raw, `"expand"`) {
 		t.Fatalf("leaks the author: %s", page.Raw)
 	}
 	items := page.items()
+	if items[0]["author"] != e.users["author"].Id || items[1]["author"] != e.users["author2"].Id {
+		t.Fatalf("authors = %v, %v", items[0]["author"], items[1]["author"])
+	}
 	if items[0]["signature"] != "La tía Chela" || items[1]["signature"] != "author2" {
 		t.Fatalf("signatures = %v, %v", items[0]["signature"], items[1]["signature"])
 	}

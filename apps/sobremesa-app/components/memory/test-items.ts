@@ -20,6 +20,7 @@ export function memoryItem(over: Partial<MemoryItem> = {}): MemoryItem {
     body: "Mi abuela Chelo hacía este caldo.",
     attribution: "",
     signature: "Maru Treviño",
+    author: "autora1xxxxxxxx",
     published_at: "2026-11-10 18:00:00.000Z",
     embeds: [],
     recipe: { id: "receta1xxxxxxxx", slug: "caldo-de-verduras", title: "Caldo de verduras" },

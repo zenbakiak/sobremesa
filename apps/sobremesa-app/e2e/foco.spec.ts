@@ -36,7 +36,7 @@ for (const [width, height] of [
   test(`a ${width} px el anillo de foco de las tarjetas no se recorta`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
-    expect(await clippedRing(page.locator('[data-pos="0"] a'))).toEqual(none);
+    expect(await clippedRing(page.locator('[data-pos="0"] a').first())).toEqual(none);
     expect(
       await clippedRing(page.locator('section[aria-labelledby="inicio-memorias"] li a').first()),
     ).toEqual(none);

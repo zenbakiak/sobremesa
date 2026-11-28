@@ -127,24 +127,30 @@ del mismo día, el último corazón dado primero. Solo corazones a la receta o n
 ### `GET /api/sobremesa/memories`
 
 Los recuerdos (`notes`) **publicados** de recetas **publicadas**, para los álbumes (`/recetas/[slug]/memorias`,
-`/memorias`, `/memorias/[slug]`). No requiere sesión. Las notas viejas sin receta no aparecen.
+`/memorias`, `/memorias/[slug]`) y los perfiles (`/perfil/[id]/memorias`). No requiere sesión. Las notas viejas sin
+receta no aparecen.
 
 | Parámetro | Ejemplo | Significado |
 |---|---|---|
 | `recipe` | `cabrito-al-pastor` | Slug de la receta; solo sus recuerdos y agrega `summary`. Si no existe o no está publicada, `404` |
 | `kind` | `poem` | `memory` · `poem` · `quote` · `photo_set` · `illustration_set` · `video` · `audio` · `story`; otro → `400` |
 | `slug` | `la-tia-chela` | Slug de la nota: devuelve solo esa (en `items`); `404` si no existe o no está publicada |
+| `author` | `p8k2m4n6q1w3e5r` | Id de `users`: solo sus recuerdos (id desconocido → `items` vacío) |
 | `before` | `MjAyNi0x…` | El `next` de la página anterior; cursor inválido → `400` |
+| `page` | `2` | Paginación por número (1 por defecto), `limit` por página; agrega `page`, `totalPages` y `totalItems`. Con `before` a la vez → `400`. Fuera de rango → `items` vacío |
 | `limit` | `20` | De 1 a 50, 20 por defecto |
 
 Orden `published_at` descendente y, en empate, `id` descendente; el cursor codifica ambos, así las páginas no repiten ni
-saltan recuerdos. `next` es `null` en la última página.
+saltan recuerdos. `next` es `null` en la última página (también viene con `page`).
+
+Con `page` (p. ej. `?author=p8k2m4n6q1w3e5r&page=2&limit=20`) la respuesta agrega
+`"page": 2, "totalPages": 3, "totalItems": 47`; `totalItems` cuenta con los mismos filtros.
 
 ```json
 {
   "items": [{
     "id": "k3m9xq2v7t1pzab", "slug": "la-tia-chela", "kind": "photo_set", "title": "La tía Chela",
-    "body": "Cada Navidad…", "attribution": "", "signature": "Ana",
+    "body": "Cada Navidad…", "attribution": "", "signature": "Ana", "author": "p8k2m4n6q1w3e5r",
     "published_at": "2026-11-14 18:03:12.511Z",
     "embeds": [],
     "recipe": { "id": "vgon56mptva8rza", "slug": "cabrito-al-pastor", "title": "Cabrito al pastor" },
@@ -160,14 +166,53 @@ saltan recuerdos. `next` es `null` en la última página.
 }
 ```
 
-- `signature`: la firma de la nota o, si está vacía, el `name` público del autor. Nunca se devuelve el autor
-  (ni su id ni su correo).
+- `signature`: la firma de la nota o, si está vacía, el `name` público del autor.
+- `author`: el id (`users`) de quien subió el recuerdo, para enlazar a su perfil aunque la firma diga otro nombre.
+  Nunca su registro ni su correo.
 - `embeds`: como en `notes.embeds` (`[{url, provider, src}]`), `[]` si no hay.
 - `media`: ordenada por `sort`; `url` es relativa a la base del servidor (agrega miniatura con `?thumb=600x400`).
 - `stats`: totales de `notes/<id>` (ver arriba). `liked` solo viene con sesión o `X-Visitor`; `saved` (en
   `bookmarks`) solo con sesión.
 - `summary` (solo con `recipe`): `memories` = recuerdos publicados de la receta, `people` = autores distintos. No
   depende de `kind` ni de la página.
+
+### `GET /api/sobremesa/profiles/{id}`
+
+Perfil público de una persona (`/perfil/[id]`, PRD-17). No requiere sesión. `404` si el id no existe en `users`.
+
+```json
+{ "id": "p8k2m4n6q1w3e5r", "name": "Mariana Ortega", "avatar": "foto_a1b2c3d4e5.jpg", "bio": "Cocinera de Linares…",
+  "recipes": 4, "likes": 31, "show_favorites": true }
+```
+
+- `avatar`: nombre del archivo en `users` (`""` sin foto); URL `/api/files/_pb_users_auth_/<id>/<avatar>`.
+- `recipes`: recetas `published` de la persona.
+- `likes`: suma de `stats.likes` de lo suyo que está publicado: sus recetas publicadas (`recipes/<id>`) y las fotos que
+  siguen en su galería (`recipes/<id>/<archivo>`), los `media` de esas recetas, sus recuerdos publicados de receta
+  publicada (`notes/<id>`) y los `media` de esos recuerdos. Lo despublicado deja de sumar (y vuelve si se republica).
+- Nunca devuelve correo, `role` ni `locale`.
+
+### `GET /api/sobremesa/profiles/{id}/favorites`
+
+Recetas **publicadas** a las que la persona dio corazón (`likes` con `liker = "u:<id>"` y `target = "recipes/<id>"`;
+no cuentan los corazones a fotos de galería), para `/perfil/[id]/favoritos`. `404` si el usuario no existe.
+
+| Parámetro | Ejemplo | Significado |
+|---|---|---|
+| `page` | `2` | Página, 24 por página (1 por defecto); fuera de rango → `items` vacío |
+
+```json
+{ "items": [{ "id": "vgon56mptva8rza", "title": "Cabrito al pastor", "…": "…",
+              "expand": { "author": { "id": "…", "name": "Ana", "avatar": "", "bio": "" }, "terms": [{ "…": "…" }] } }],
+  "page": 1, "totalPages": 2, "totalItems": 30 }
+```
+
+- `items`: registros de `recipes` como los da la API de colecciones, con `expand` de `author` y `terms` (como
+  `/api/sobremesa/search`); `?expand=` agrega más.
+- Orden: del corazón más reciente al más antiguo. `likes` no guarda hora: por `day` (día en Monterrey) descendente y,
+  dentro del mismo día, el último corazón dado primero (orden de inserción), como `/likes/mine`.
+- Si la persona apagó `show_favorites` y quien pide no es ella (anónimo, otra persona o admin):
+  `{ "private": true, "items": [], "page": 1, "totalPages": 0, "totalItems": 0 }`. La propia persona los sigue viendo.
 
 ### `GET /api/sobremesa/health`
 
@@ -177,7 +222,7 @@ saltan recuerdos. `next` es `null` en la última página.
 
 | Colección | Lectura pública | Escritura | Notas |
 |---|---|---|---|
-| `users` | perfil (sin email) | el propio usuario; `admin` | `role` solo lo cambia un admin |
+| `users` | perfil: `name`, `avatar`, `bio`, `show_favorites` (sin email; `role` y `locale` son campos ocultos: solo los ven la propia persona y `admin`, también en `expand`; filtrar u ordenar por ellos, incluso vía `author.role`, da `400` salvo a superusuarios) | el propio usuario; `admin` | `role` solo lo cambia un admin; `show_favorites` (bool, `true` por defecto; migración `9i_profile_favorites`) solo la propia persona (`403` a un admin) |
 | `taxonomies`, `terms` | ✅ | `admin` | La taxonomía editable |
 | `ingredients` | ✅ | `editor`, `admin` | Catálogo canónico con `aliases` |
 | `recipes` | solo `published` | autor (solo en `draft`); `editor`/`admin` | Flujo editorial abajo |

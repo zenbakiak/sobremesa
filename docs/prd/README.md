@@ -19,7 +19,7 @@
 | [14](14-portada-slides.md) | Portada v2: hero con slides animados (anime.js) y su administración | terminado 2026-11-28 |
 | [15](15-formulario-receta-v2.md) | Formulario de receta v2 (crear y editar) | terminado 2026-11-28 |
 | [16](16-preguntas-frecuentes.md) | Preguntas frecuentes y contacto (administrables) | terminado 2026-11-28 |
-| [17](17-perfil-publico.md) | Perfil público de usuario (`/perfil/[id]`): recetas, memorias y favoritos | aprobado (en espera) |
+| [17](17-perfil-publico.md) | Perfil público de usuario (`/perfil/[id]`): recetas, memorias y favoritos | terminado 2026-11-28 |
 | [18](18-semblanza-receta.md) | Semblanza y "Agregar recuerdo" en el detalle de receta | terminado 2026-11-28 |
 | [19](19-nosotrxs.md) | Página Nosotrxs (`/nosotrxs`) y "Nosotros" → "Nosotrxs" en el sitio | terminado 2026-11-28 |
 
