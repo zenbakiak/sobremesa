@@ -6,6 +6,8 @@ export type RecipeStatus = "draft" | "in_review" | "published" | "archived";
 export type Difficulty = "easy" | "intermediate" | "advanced";
 /** `story` only in older notes; the album form offers the rest (PRD-11). */
 export type NoteKind = "story" | "memory" | "poem" | "quote" | "photo_set" | "illustration_set" | "video" | "audio";
+/** Transition into a hero slide (PRD-14). */
+export type HeroPreset = "fade" | "slide-left" | "slide-up" | "zoom" | "blur";
 export type I18nText = { es: string; en?: string; [locale: string]: string | undefined };
 
 interface Base {
@@ -171,6 +173,19 @@ export interface Bookmark extends Base {
   user: string;
   target: string;
   created: string;
+}
+
+/** A home hero slide (PRD-14). Admins write them; anyone reads the active ones. */
+export interface HeroSlide extends Base {
+  background_image: string; // thumb "400x0"
+  content: string; // markdown, up to 5000 characters
+  preset: HeroPreset; // "fade" when sent empty
+  duration: number; // ms on screen, integer ≥ 1000; 5000 when sent empty or 0
+  order: number; // ascending
+  active: boolean; // true when not sent on create
+  author: string; // set by the server: whoever created it
+  created: string;
+  updated: string;
 }
 
 /** GET /api/sobremesa/stats: public totals per target, plus whether the caller gave a heart. */

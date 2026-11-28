@@ -17,7 +17,7 @@ const prose = cn(
   "[&_blockquote]:border-l-4 [&_blockquote]:border-cafe [&_blockquote]:pl-4 [&_blockquote]:text-cafe [&_blockquote]:italic",
 );
 
-type MdNode = {
+export type MdNode = {
   type: string;
   value?: string;
   depth?: number;
@@ -25,7 +25,8 @@ type MdNode = {
   data?: { hName?: string; hProperties?: Record<string, string | number> };
 };
 
-const remarkDropHtml = () => (tree: MdNode) => dropHtml(tree);
+/** Removes raw HTML and what it encloses (see above); for every Markdown written by people. */
+export const remarkDropHtml = () => (tree: MdNode) => dropHtml(tree);
 
 /** Wraps each top-level `####` and what follows it (shared `groupH4`, the same sections the voice reads) in a
  *  `section`, and tells each `h4` which one it is, from 1. */

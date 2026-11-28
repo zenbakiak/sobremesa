@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { Hero } from "@/features/inicio/components/Hero";
+import { TableQuote } from "@/features/inicio/components/TableQuote";
+import { getHeroSlides } from "@/features/inicio/queries";
 import { MemoryRow } from "@/features/memorias/components/MemoryRow";
 import { getLatestMemories } from "@/features/memorias/queries";
 import { RecipesSection } from "@/features/recetas/components/RecipesSection";
@@ -18,11 +20,18 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   await connection(); // published content changes: render per request, never at build time
-  const [recipes, memories] = await Promise.all([getLatestRecipes(), getLatestMemories()]);
+  const [slides, recipes, memories] = await Promise.all([
+    getHeroSlides(),
+    getLatestRecipes(),
+    getLatestMemories(),
+  ]);
   return (
     <>
-      <LiveRefresh subs={[{ collection: "recipes" }, { collection: "notes" }]} />
-      <Hero />
+      <LiveRefresh
+        subs={[{ collection: "recipes" }, { collection: "notes" }, { collection: "hero_slides" }]}
+      />
+      <Hero slides={slides} />
+      <TableQuote />
       <RecipesSection recipes={recipes} />
       <MemoryRow memories={memories} />
     </>

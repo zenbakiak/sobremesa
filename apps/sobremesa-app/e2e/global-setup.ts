@@ -20,6 +20,16 @@ async function ingredientId(pb: PocketBase, key: string) {
 const photo = async (name: string, type: string) =>
   new File([await readFile(new URL(`../public/${name}`, import.meta.url))], name, { type });
 
+/** A design asset of docs/diseno/assets/Home made smaller as the browser would (PRD-13): 2000 px WebP, ≤ 2 MB. */
+async function designPhoto(name: string) {
+  const src = new URL(`../../../docs/diseno/assets/Home/${name}`, import.meta.url);
+  const webp = await sharp(await readFile(src))
+    .resize({ width: 2000, height: 2000, fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 80 })
+    .toBuffer();
+  return new File([new Uint8Array(webp)], name.replace(/\.\w+$/, ".webp"), { type: "image/webp" });
+}
+
 /** A plain-color photo (PNG), for the server to pick its color from. */
 async function colorPhoto(name: string, { r, g, b }: { r: number; g: number; b: number }) {
   const png = await sharp({ create: { width: 600, height: 400, channels: 3, background: { r, g, b } } })
@@ -51,7 +61,7 @@ async function seedSpeech(pb: PocketBase, recipe: SpeechRecipe & { id: string })
 
 /** Creates the records of the home, recipe and search flows: published, draft and in-review recipes, a complete
  *  recipe (light red cover, memory, audio) with a memory note about it, a recipe of another region, three more
- *  for its related row and a published memory. The newest published recipe and memory are the home's. */
+ *  for its related row, a published memory and a hero slide. The newest published recipe and memory are the home's. */
 export default async function globalSetup() {
   const pb = await adminPb();
   await clean(pb);
@@ -149,6 +159,13 @@ export default async function globalSetup() {
     await pb.collection("recipes").create(card);
   }
   await pb.collection("recipes").create({ ...seed.recipe, status: "published", author: author.id });
+  const slide = new FormData();
+  slide.set("content", `> ${seed.heroSlide.quote}\n\n— ${seed.heroSlide.signature}`);
+  slide.set("preset", "fade");
+  slide.set("order", "-1000"); // before any slide made by hand in development
+  slide.set("author", author.id); // a superuser's request keeps the author it sends
+  slide.set("background_image", await designPhoto("Slide1.png"));
+  await pb.collection("hero_slides").create(slide);
   await pb.collection("notes").create({
     ...seed.memory,
     kind: "memory",

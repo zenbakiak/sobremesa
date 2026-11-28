@@ -17,12 +17,14 @@ export const menuLinks: NavLink[] = [
 ];
 
 /** Pages of the account menu (Figma 357:3947, PRD-07 and PRD-11); "Mis eventos" and "Calendario" are out of scope
- *  (PRD-00). `moderation` is only for editors and admins (lib/roles.ts). */
+ *  (PRD-00). `moderation` is only for editors and admins, `heroSlides` (the home's hero, PRD-14) for admins
+ *  (lib/roles.ts). */
 export const accountLinks = {
   recipes: { href: "/plataforma/recetas", label: "account.recipes" },
   memories: { href: "/plataforma/memorias", label: "account.memories" },
   saved: { href: "/plataforma/guardados", label: "account.saved" },
   moderation: { href: "/plataforma/moderacion", label: "account.moderation" },
+  heroSlides: { href: "/plataforma/portada", label: "account.heroSlides" },
   profile: { href: "/cuenta/perfil", label: "account.profile" },
   settings: { href: "/cuenta/configuracion", label: "account.settings" },
 } satisfies Record<string, NavLink>;
