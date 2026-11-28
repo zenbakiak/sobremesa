@@ -5,17 +5,13 @@ import { LiveRefresh } from "@/components/LiveRefresh";
 import { TrackView } from "@/components/TrackView";
 import { AddMemory } from "@/features/memorias/components/AddMemory";
 import { hasRecipeMemories } from "@/features/memorias/queries";
-import { RecipeBody } from "@/features/recetas/components/RecipeBody";
-import { RecipeGallery } from "@/features/recetas/components/RecipeGallery";
-import { RecipeHeader } from "@/features/recetas/components/RecipeHeader";
-import { RecipeStory } from "@/features/recetas/components/RecipeStory";
+import { RecipeContent } from "@/features/recetas/components/RecipeContent";
 import { RecipeVariants } from "@/features/recetas/components/RecipeVariants";
 import { RelatedRecipes } from "@/features/recetas/components/RelatedRecipes";
 import { recipeLd, recipeMetadata, recipeNotFoundMetadata } from "@/features/recetas/meta";
 import { getRecipe, getRelated, getStoryMedia, getVariants } from "@/features/recetas/queries";
 import { getSpeechAudio, sectionAudio } from "@/features/voz/audio";
 import { serverPb } from "@/lib/pb";
-import { recipeColorStyle } from "@/lib/recipe-color";
 import { jsonLdScript } from "@/lib/seo";
 import { recipeTarget } from "@/lib/stats";
 
@@ -39,8 +35,7 @@ export default async function RecipePage({ params }: Props) {
   ]);
   const audio = await sectionAudio(recipe, speech);
   return (
-    // The recipe's own color (PRD-10) paints the hero panel and the related tags without one.
-    <article style={recipeColorStyle(recipe.color)}>
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(recipeLd(recipe)) }}
@@ -54,19 +49,17 @@ export default async function RecipePage({ params }: Props) {
         ]}
       />
       <TrackView target={recipeTarget(recipe)} />
-      <RecipeHeader recipe={recipe} />
-      <RecipeStory recipe={recipe} media={storyMedia} />
-      <div className="receta-fondo pb-20">
-        <div className="mx-auto flex w-full max-w-contenido flex-col gap-14 px-5 pt-12 pb-16 md:px-7.5">
-          <RecipeBody recipe={recipe} audio={audio} />
-          <RecipeGallery recipe={recipe} />
-        </div>
+      <RecipeContent
+        recipe={recipe}
+        storyMedia={storyMedia}
+        audio={audio}
+        after={<RelatedRecipes recipes={related} />}
+      >
         <AddMemory slug={recipe.slug} hasMemories={hasMemories} />
         <div className="mx-auto w-full max-w-contenido px-5 pt-14 empty:hidden md:px-7.5">
           <RecipeVariants variants={variants} />
         </div>
-      </div>
-      <RelatedRecipes recipes={related} />
-    </article>
+      </RecipeContent>
+    </>
   );
 }
