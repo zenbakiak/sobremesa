@@ -55,6 +55,14 @@ export const seed = {
     sections: ["ingredients", "preparation", "step:1", "notice:2"],
     missing: "Paso 3",
   },
+  /** The story of who shared it (PRD-18): text, family and manuscript photos and 3 extra ones (5 in all), and no
+   *  memories (no link to its album). */
+  story: {
+    slug: "e2e-receta-semblanza",
+    title: "e2e Receta con semblanza",
+    sharerStory:
+      "Carmelita tenía un carácter firme y una risa que apuraba el hervor de la sopa.\nCocinaba para todos.",
+  },
   /** Fills the fields that ask for 100 to 1000 characters to send a recipe to review. */
   longText: "Una historia de prueba para las pruebas de punta a punta. ".repeat(3),
   fullMemory: { slug: "e2e-memoria-de-receta", title: "e2e Memoria de la receta completa" },

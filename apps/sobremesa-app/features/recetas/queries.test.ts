@@ -6,6 +6,7 @@ import {
   getRecipe,
   getRecipeList,
   getRelated,
+  getStoryMedia,
   getVariants,
   latestRecipesQuery,
   publishedWithTerms,
@@ -199,6 +200,31 @@ describe("getVariants", () => {
     server.use(http.get(list, () => HttpResponse.json({ message: "boom" }, { status: 500 })));
     expect(await getVariants({ id: "r1", variant_of: "" })).toEqual([]);
     expect(log).toHaveBeenCalledWith("recipes: could not list the variants of", "r1", expect.anything());
+  });
+});
+
+describe("getStoryMedia", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const media = "*/api/collections/media/records";
+
+  it("asks for the photos of the recipe in their order", async () => {
+    let params: URLSearchParams | undefined;
+    server.use(
+      http.get(media, ({ request }) => {
+        params = new URL(request.url).searchParams;
+        return HttpResponse.json(page([{ id: "m1" }]));
+      }),
+    );
+    expect(await getStoryMedia("r1")).toEqual([{ id: "m1" }]);
+    expect(params?.get("filter")).toBe('recipe = "r1"');
+    expect(params?.get("sort")).toBe("sort,created");
+  });
+
+  it("returns no photos and logs when PocketBase fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    server.use(http.get(media, () => HttpResponse.json({ message: "boom" }, { status: 500 })));
+    expect(await getStoryMedia("r1")).toEqual([]);
+    expect(log).toHaveBeenCalledWith("recipes: could not list the story photos of", "r1", expect.anything());
   });
 });
 

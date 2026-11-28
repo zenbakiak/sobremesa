@@ -168,9 +168,13 @@ export interface Note extends Base {
   expand?: { author?: User; recipe?: Recipe; terms?: Term[] };
 }
 
-/** A photo, audio, video or PDF of a note, with its own title, description and tags. */
+/**
+ * A photo, audio, video or PDF of a note, with its own title, description and tags; or one of the (up to 3) extra
+ * photos of a recipe's story (PRD-18). Exactly one of `note` / `recipe` is set; the other comes as "".
+ */
 export interface Media extends Base {
-  note: string;
+  note: string; // "" for a recipe's photo
+  recipe: string; // "" for a note's file
   file: string;
   title: string; // the caption
   description: string;

@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import type { Recipe } from "@sobremesa/shared";
+import type { Media, Recipe } from "@sobremesa/shared";
 import { pb } from "@/lib/pb";
 import { getTaxonomy } from "@/lib/taxonomy";
 import type { ContentKind } from "../kinds";
@@ -42,4 +42,35 @@ export function createDraft<R>(kind: ContentKind, author: string, body: Record<s
 /** Saves some fields of a draft, or moves it to another status. The SDK sends files as multipart. */
 export function updateDraft<R>(kind: ContentKind, id: string, body: Record<string, unknown>) {
   return pb().collection(kind.collection).update<R>(id, body, { requestKey: null });
+}
+
+/** At most this many extra photos of a recipe's story (PRD-18; the server refuses the fourth). */
+export const STORY_PHOTOS_MAX = 3;
+
+/** The extra photos of a recipe's story (`media` of the recipe), in their order. */
+export const storyPhotosQuery = (recipeId: string) =>
+  queryOptions({
+    queryKey: ["media", "recipe", recipeId],
+    queryFn: () =>
+      pb()
+        .collection("media")
+        .getFullList<Media>({
+          filter: pb().filter("recipe = {:id}", { id: recipeId }),
+          sort: "sort,created",
+          requestKey: null,
+        }),
+  });
+
+/** Stores a photo of the story of a draft recipe; the API rules ask that it is the caller's draft. */
+export function addStoryPhoto(recipe: string, file: File, sort: number) {
+  return pb().collection("media").create<Media>({ recipe, file, sort }, { requestKey: null });
+}
+
+/** Changes the order or the description of a photo of the story. */
+export function updateStoryPhoto(id: string, body: Partial<Pick<Media, "sort" | "description">>) {
+  return pb().collection("media").update<Media>(id, body, { requestKey: null });
+}
+
+export function removeStoryPhoto(id: string) {
+  return pb().collection("media").delete(id, { requestKey: null });
 }

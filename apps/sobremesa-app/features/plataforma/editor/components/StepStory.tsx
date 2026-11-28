@@ -9,11 +9,12 @@ import { type RecipeValues, STORY_MAX, STORY_MIN } from "../schemas";
 import { EditorField, QUESTION_CONTROL } from "./EditorField";
 import { MarkdownField } from "./MarkdownField";
 import { type FileOwner, PhotoField } from "./PhotoField";
+import { StoryPhotosField } from "./StoryPhotosField";
 
 const asIs = (text: string) => text;
 
-/** Step 3: who shared the recipe (or that it is one's own), their story and the memory (Markdown, with titles and a preview) and two optional photos. */
-export function StepStory({ owner }: { owner: FileOwner }) {
+/** Step 3: who shared the recipe (or that it is one's own), their story and the memory (Markdown, with titles and a preview) two optional photos and up to three more of the story (PRD-18). */
+export function StepStory({ owner, editable }: { owner: FileOwner; editable: boolean }) {
   const form = useFormContext<RecipeValues>();
   const { errors } = form.formState;
   const own = useWatch({ control: form.control, name: "own_recipe" });
@@ -90,6 +91,7 @@ export function StepStory({ owner }: { owner: FileOwner }) {
         hint={t("recipeForm.optionalPhotoHint")}
         owner={owner}
       />
+      <StoryPhotosField owner={owner} editable={editable} />
     </>
   );
 }
