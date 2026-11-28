@@ -36,7 +36,7 @@ test("filtrar por un término reduce la lista y queda en la URL", async ({ page 
   await expect(card(page, seed.full.title)).toBeVisible();
 });
 
-test("el detalle de una receta muestra ingredientes, preparación y la memoria relacionada", async ({
+test("el detalle de una receta muestra ingredientes, preparación y el enlace a sus recuerdos", async ({
   page,
 }) => {
   const res = await page.goto(`/recetas/${seed.full.slug}`);
@@ -61,7 +61,9 @@ test("el detalle de una receta muestra ingredientes, preparación y la memoria r
   await expect(nutrition).toContainText(seed.full.unknownIngredient);
   await page.keyboard.press("Escape");
 
-  await expect(card(page, seed.fullMemory.title)).toBeVisible();
+  // The memories live in the recipe's album since PRD-18; the page links it.
+  await expect(card(page, seed.fullMemory.title)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: es["addMemory.album"] })).toBeVisible();
   const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}");
   expect(ld).toMatchObject({ "@type": "Recipe", name: seed.full.title });
 });

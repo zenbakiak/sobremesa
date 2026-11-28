@@ -47,7 +47,7 @@ const submit = (page: Page) => page.getByRole("button", { name: es["pegarRecuerd
 
 test("una lectora entra desde la receta, pega una frase y ve que va en camino", async ({ page }) => {
   await page.goto(`/recetas/${slug}`);
-  await page.getByRole("link", { name: es["pegarRecuerdo.cta"] }).click();
+  await page.getByRole("link", { name: es["addMemory.cta"] }).click();
   await expect(page).toHaveURL(`/entrar?next=${encodeURIComponent(formUrl)}`);
   await signIn(page);
   await expect(page).toHaveURL(formUrl);

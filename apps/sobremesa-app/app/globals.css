@@ -329,6 +329,14 @@
   .receta-fondo {
     background-color: var(--color-receta-velo);
   }
+  /* Story of who shared the recipe and "¿Esta receta te evocó algún recuerdo?" (PRD-18, RecipeDetailV4.png): their
+     tiles, already faded into the color under them by scripts/semblanza.ts, at the capture's size. */
+  .semblanza-fondo {
+    background: var(--color-crema) url("/semblanza-mosaico.webp") top center / 25rem auto repeat;
+  }
+  .recuerdo-fondo {
+    background: var(--color-receta-velo) url("/recuerdo-mosaicos.webp") center / 77rem auto repeat;
+  }
   /* Related recipes: a row that starts aligned with the content (x 30 of the 1440 px frame, centered beyond it) and
      runs to the right edge of the window, scrolling sideways. */
   .relacionadas-fila {

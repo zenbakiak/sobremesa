@@ -1,6 +1,6 @@
 # PRD-18 — Semblanza y "Agregar recuerdo" en el detalle de receta
 
-- Estado: **aprobado 2026-11-28**.
+- Estado: **terminado 2026-11-28**.
 - Depende de: PRD-07 (campos `sharer_story`, `family_photo`, `manuscript_photo`), PRD-10 (detalle v3),
   PRD-11 (pegar un recuerdo, álbum, `media`), PRD-13 (compresión), PRD-15 (formulario v2).
 - Diseño: `docs/diseno/capturas/RecipeDetailV4.png`. Assets: `docs/diseno/assets/recipe-show/mosaico-semblanza.png`
@@ -97,3 +97,11 @@ Migración nueva:
 
 ## Preguntas abiertas
 - Ninguna.
+
+## Notas de cierre (2026-11-28)
+Diferencias aceptadas en la revisión de qa:
+- Si falta la foto de familia (o el manuscrito), el hueco lo ocupa la siguiente foto en orden; siguen siendo máximo 3 visibles.
+- "Agregar recuerdo" con texto oscuro sobre el ocre, por contraste.
+- Los mosaicos se mezclan de antemano al 10 % y 5 % (`scripts/semblanza.ts`); el tono queda un poco más amarillo que la captura.
+- La carga de "Más fotos de la historia" reutiliza el `DropZone` de pegar un recuerdo.
+- Se quitó el botón provisional "Pegar un recuerdo" del final de la preparación (PRD-11); el del álbum sigue.

@@ -138,12 +138,8 @@ describe("RecipeBody", () => {
     expect(screen.queryByRole("button", { name: es["nutrition.open"] })).not.toBeInTheDocument();
   });
 
-  it("ends the steps with «Pegar un recuerdo», to the form of the recipe's album", () => {
+  it("no longer ends the steps with «Pegar un recuerdo»: it has its own band since PRD-18", () => {
     render(<RecipeBody recipe={recipe()} />);
-    const steps = screen.getByRole("region", { name: "Preparación" });
-    expect(within(steps).getByRole("link", { name: es["pegarRecuerdo.cta"] })).toHaveAttribute(
-      "href",
-      "/plataforma/recetas/atole/memorias/new",
-    );
+    expect(screen.queryByRole("link", { name: "Pegar un recuerdo" })).not.toBeInTheDocument();
   });
 });
