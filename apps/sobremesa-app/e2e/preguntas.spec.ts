@@ -78,30 +78,29 @@ for (const viewport of [
 }
 
 // The menu sheet closes after the click and Radix gives focus back to «Abrir menú», at the top of the page: that
-// must not undo the jump to the section.
-for (const viewport of [
-  { width: 1440, height: 900 },
-  { width: 402, height: 874 },
-]) {
-  for (const from of ["/", "/recetas", "/preguntas-frecuentes"]) {
-    test(`a ${viewport.width} px «${es["nav.contact"]}» del menú en ${from} deja el contacto a la vista`, async ({
-      page,
-    }) => {
-      await page.setViewportSize(viewport);
-      await page.goto(from);
-      await page.getByRole("banner").getByRole("button", { name: es["nav.menu"] }).click();
-      const menu = page.getByRole("dialog", { name: es["nav.menuTitle"] });
-      await menu.getByRole("link", { name: es["nav.contact"] }).click();
-      await expect(menu).toBeHidden();
-      await expect(page).toHaveURL("/preguntas-frecuentes#contacto");
-      await page.waitForTimeout(500); // past the sheet's closing animation, when focus goes back
-      await expect(page.locator("#contacto")).toBeInViewport();
-      await expect(page.locator("#contacto")).toBeFocused();
-    });
-  }
+// must not undo the jump to the section. The menu only exists on phones (from `md` the header shows the links).
+const phone = { width: 402, height: 874 };
+for (const from of ["/", "/recetas", "/preguntas-frecuentes"]) {
+  test(`a 402 px «${es["nav.contact"]}» del menú en ${from} deja el contacto a la vista`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(phone);
+    await page.goto(from);
+    await page.getByRole("banner").getByRole("button", { name: es["nav.menu"] }).click();
+    const menu = page.getByRole("dialog", { name: es["nav.menuTitle"] });
+    await menu.getByRole("link", { name: es["nav.contact"] }).click();
+    await expect(menu).toBeHidden();
+    await expect(page).toHaveURL("/preguntas-frecuentes#contacto");
+    await page.waitForTimeout(500); // past the sheet's closing animation, when focus goes back
+    await expect(page.locator("#contacto")).toBeInViewport();
+    await expect(page.locator("#contacto")).toBeFocused();
+  });
 }
 
-test("los demás enlaces del menú devuelven el foco al botón del menú al cerrarse", async ({ page }) => {
+test("a 402 px los demás enlaces del menú devuelven el foco al botón del menú al cerrarse", async ({
+  page,
+}) => {
+  await page.setViewportSize(phone);
   await page.goto("/");
   const trigger = page.getByRole("banner").getByRole("button", { name: es["nav.menu"] });
   await trigger.click();
@@ -110,7 +109,7 @@ test("los demás enlaces del menú devuelven el foco al botón del menú al cerr
   await trigger.click();
   await page
     .getByRole("dialog", { name: es["nav.menuTitle"] })
-    .getByRole("link", { name: es["nav.recipes"], exact: true })
+    .getByRole("link", { name: es["nav.ourRecipes"], exact: true })
     .click();
   await expect(page).toHaveURL("/recetas");
   await expect(trigger).toBeFocused();

@@ -7,7 +7,20 @@ export type Difficulty = "easy" | "intermediate" | "advanced";
 /** `story` only in older notes; the album form offers the rest (PRD-11). */
 export type NoteKind = "story" | "memory" | "poem" | "quote" | "photo_set" | "illustration_set" | "video" | "audio";
 /** Transition into a hero slide (PRD-14). */
-export type HeroPreset = "fade" | "slide-left" | "slide-up" | "zoom" | "blur";
+export type HeroPreset =
+  | "fade"
+  | "slide-left"
+  | "slide-right"
+  | "slide-up"
+  | "slide-down"
+  | "zoom"
+  | "zoom-out"
+  | "ken-burns"
+  | "blur"
+  | "wipe"
+  | "circle"
+  | "flip"
+  | "rise";
 export type I18nText = { es: string; en?: string; [locale: string]: string | undefined };
 
 interface Base {

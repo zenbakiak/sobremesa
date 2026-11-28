@@ -2,7 +2,7 @@
 
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import Image from "next/image";
-import { animate } from "animejs";
+import { type JSAnimation, animate } from "animejs";
 import { PauseIcon, PlayIcon } from "lucide-react";
 import { useReducedMotion } from "@/components/memory/useReducedMotion";
 import { t } from "@/lib/i18n";
@@ -19,13 +19,17 @@ export type CarouselSlide = {
 };
 
 /** The hero's slides (PRD-14), stacked over the whole hero: each one stays its `duration`, then the next enters over
- *  it with its preset's animation (anime.js). With reduced motion they change by a plain cut. A button pauses the
+ *  it with its preset's animation (anime.js); `ken-burns` also zooms in slowly while it is on screen. With reduced
+ *  motion they change by a plain cut. A button pauses the
  *  rotation (WCAG 2.2.2: anything that moves on its own for more than 5 s can be stopped). */
 export function HeroCarousel({ slides }: { slides: CarouselSlide[] }) {
   const [state, setState] = useState<{ current: number; previous?: number }>({ current: 0 });
   const [paused, setPaused] = useState(false);
   const reduced = useReducedMotion();
   const layers = useRef<(HTMLDivElement | null)[]>([]);
+  // Each layer's slow zoom (ken-burns). It isn't undone when the next slide enters, which may leave it in sight
+  // (slide, wipe…), but the next time its own slide enters.
+  const holds = useRef<(JSAnimation | undefined)[]>([]);
   // A live refresh may bring fewer slides than the one on screen.
   const current = state.current < slides.length ? state.current : 0;
   const previous = state.previous;
@@ -41,18 +45,28 @@ export function HeroCarousel({ slides }: { slides: CarouselSlide[] }) {
     return () => clearTimeout(timer);
   }, [current, count, duration, paused]);
 
-  const enter = useEffectEvent((index: number) => {
+  const show = useEffectEvent((index: number, entering: boolean) => {
     const layer = layers.current[index];
     if (!layer || reduced) return; // a cut
-    return animate(layer, { ...entranceFor(slides[index].preset), duration: TRANSITION_MS, ease: "outQuad" });
+    const { tween, ease, hold } = entranceFor(slides[index].preset);
+    holds.current[index]?.revert();
+    holds.current[index] = hold
+      ? animate(layer, { ...hold, duration: slideDuration(slides[index]), ease: "linear" })
+      : undefined;
+    return entering ? animate(layer, { ...tween, duration: TRANSITION_MS, ease }) : undefined;
   });
 
   useEffect(() => {
-    if (previous === undefined) return; // the first slide is there from the start
-    const animation = enter(current);
+    // The first slide is there from the start: it doesn't enter, but it does zoom.
+    const animation = show(current, previous !== undefined);
     // Interrupted or done, the slide ends in its final state; the next entrance starts from clean styles.
     return () => void animation?.revert();
   }, [current, previous]);
+
+  useEffect(() => {
+    const running = holds.current;
+    return () => running.forEach((hold) => hold?.revert());
+  }, []);
 
   return (
     <>
