@@ -17,7 +17,7 @@ describe("SiteHeader", () => {
     expect(screen.getByRole("link", { name: es["site.name"] })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: es["nav.ourRecipes"] })).toHaveAttribute("href", "/recetas");
     expect(screen.getByRole("link", { name: es["nav.memories"] })).toHaveAttribute("href", "/memorias");
-    expect(screen.getByRole("link", { name: es["nav.about"] })).toHaveAttribute("href", "/nuestra-historia");
+    expect(screen.getByRole("link", { name: es["nav.about"] })).toHaveAttribute("href", "/nosotrxs");
     expect(screen.getByRole("link", { name: es["nav.search"] })).toHaveAttribute("href", "/buscar");
     expect(screen.getByRole("link", { name: es["nav.write"] })).toHaveAttribute(
       "href",
@@ -39,11 +39,13 @@ describe("SiteHeader", () => {
       .map((a) => [a.textContent, a.getAttribute("href")]);
     expect(hrefs).toEqual([
       [es["nav.memories"], "/memorias"],
-      [es["nav.ourStory"], "/nuestra-historia"],
+      [es["nav.about"], "/nosotrxs"],
       [es["nav.ourRecipes"], "/recetas"],
       [es["nav.blog"], "/blog"],
       [es["nav.faq"], "/preguntas-frecuentes"],
       [es["nav.contact"], "/preguntas-frecuentes#contacto"],
     ]);
+    expect(es["nav.about"]).toBe("Nosotrxs");
+    expect(within(menu).queryByText(/nuestra historia|nosotros/i)).not.toBeInTheDocument();
   });
 });

@@ -82,6 +82,8 @@
   --color-faq-fondo: #f5f0e9;
   --color-faq-cielo: #b5d2e5;
   --color-faq-enlace: color-mix(in oklab, #826c51 75%, var(--color-cafe));
+  /* Nosotrxs (AboutUs.png, PRD-19): the page's cream, under public/nosotrxs-mosaicos.webp. */
+  --color-nosotrxs-fondo: #f5f1ea;
 
   /* Cenefa relief (not in Figma, asked by the user): a light edge along its bottom, a tight contact shadow and a soft
      one, so the strip reads as raised a little over the content. */
@@ -103,6 +105,8 @@
   /* Photo of a related-recipe card (recipe-show-v3.md: 450 × 234) and the postcard (1128 × 716). */
   --aspect-relacionada: 450 / 234;
   --aspect-postal: 1128 / 716;
+  /* A carousel photo of /nosotrxs on desktop (AboutUs.png: 783 × 337). */
+  --aspect-nosotrxs: 783 / 337;
   /* Recipe page v3: hero summary and step text (24 and 22 px on a 38 px line), section titles (40 px), step titles
      (a bit bigger than v2's 30 px, decision 3 of PRD-10) and related-card titles (28 px). */
   --text-resumen: 1.5rem;
@@ -310,6 +314,14 @@
 @layer components {
   .faq-fondo {
     background: var(--color-faq-fondo) url("/faq-mosaicos.webp") top center / 128rem auto repeat;
+  }
+}
+
+/* Nosotrxs (PRD-19): the faint tiles of the whole page, repeated at the capture's size (a tile is ~137 px of the
+   1440 px frame; scripts/nosotrxs.ts fades them into the cream). */
+@layer components {
+  .nosotrxs-fondo {
+    background: var(--color-nosotrxs-fondo) url("/nosotrxs-mosaicos.webp") top center / 51.25rem auto repeat;
   }
 }
 
