@@ -69,6 +69,7 @@ func register(app core.App) {
 	registerNoteHooks(app)
 	registerSpeechHooks(app)
 	registerStats(app)
+	registerHeroSlideHooks(app)
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.Router.GET("/api/sobremesa/search", searchHandler)

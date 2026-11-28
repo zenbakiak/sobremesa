@@ -86,6 +86,25 @@ describe("AccountMenu", () => {
     expect(within(menu).queryByRole("link", { name: es["account.moderation"] })).not.toBeInTheDocument();
   });
 
+  it("offers the home's hero (Portada) to an admin only", async () => {
+    signInAs({ id: "u1", name: "Dayla", role: "admin" });
+    renderMenu();
+    await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
+    const menu = screen.getByRole("dialog", { name: es["account.menu"] });
+    expect(within(menu).getByRole("link", { name: es["account.heroSlides"] })).toHaveAttribute(
+      "href",
+      "/plataforma/portada",
+    );
+  });
+
+  it.each(["reader", "author", "editor"] as const)("offers no Portada to an %s", async (role) => {
+    signInAs({ id: "u1", name: "Dayla", role });
+    renderMenu();
+    await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
+    const menu = screen.getByRole("dialog", { name: es["account.menu"] });
+    expect(within(menu).queryByRole("link", { name: es["account.heroSlides"] })).not.toBeInTheDocument();
+  });
+
   it("opens a side sheet at every width: one trigger, never a dropdown menu", async () => {
     signInAs({ id: "u1", name: "Dayla" });
     renderMenu();

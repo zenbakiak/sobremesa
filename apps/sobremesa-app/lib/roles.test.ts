@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canModerate, canWrite } from "./roles";
+import { canAdmin, canModerate, canWrite } from "./roles";
 
 describe("roles", () => {
   it("lets every role but reader write", () => {
@@ -19,5 +19,15 @@ describe("roles", () => {
       canModerate("editor"),
       canModerate("admin"),
     ]).toEqual([false, false, true, true]);
+  });
+
+  it("lets only admins manage the site", () => {
+    expect([canAdmin("reader"), canAdmin("author"), canAdmin("editor"), canAdmin("admin")]).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ]);
+    expect(canAdmin(undefined)).toBe(false);
   });
 });
