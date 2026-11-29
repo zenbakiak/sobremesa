@@ -56,14 +56,29 @@ export const queueCountQuery = (kind: ReviewKind) =>
         .then((res) => res.totalItems),
   });
 
+/** A recipe in review with the extra photos of its story (`media` of the recipe, in their order; editors see those
+ *  of a draft too: the listRule of `media`, PRD-18). */
+export type ReviewRecipeData = { recipe: RecipeCardData; media: Media[] };
+
 /** A recipe as its public page shows it, plus the fields only its author and the editors see. */
 export const reviewRecipeQuery = (id: string) =>
   queryOptions({
     queryKey: ["moderation", "recipes", "one", id],
-    queryFn: () =>
-      pb()
-        .collection("recipes")
-        .getOne<RecipeCardData>(id, { expand: "author,terms,terms.taxonomy", requestKey: null }),
+    queryFn: async (): Promise<ReviewRecipeData> => {
+      const [recipe, media] = await Promise.all([
+        pb()
+          .collection("recipes")
+          .getOne<RecipeCardData>(id, { expand: "author,terms,terms.taxonomy", requestKey: null }),
+        pb()
+          .collection("media")
+          .getFullList<Media>({
+            filter: pb().filter("recipe = {:id}", { id }),
+            sort: "sort,created",
+            requestKey: null,
+          }),
+      ]);
+      return { recipe, media };
+    },
   });
 
 export type ReviewNote = Note & { expand?: { author?: User; recipe?: Recipe } };
