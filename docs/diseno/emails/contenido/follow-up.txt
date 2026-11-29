@@ -1,0 +1,14 @@
+Correo de seguimiento
+Asunto: ¿Qué vamos a cocinar esta semana?
+
+¡Hola! Creemos que hay algunas recetas que podrían interesarte:
+
+1. Receta 1
+2. Receta 2
+3. Receta 3
+
+¿Quieres compartir un platillo con nosotros?
+Link
+
+Por favor no respondas a este correo. Si tienes dudas, escríbelas al {{admin.email}}.
+Si deseas dejar de recibir notificaciones, da clic a este [enlace]({{link}}).

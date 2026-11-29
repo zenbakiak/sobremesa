@@ -28,19 +28,18 @@ export async function getLatestMemories(pb: PocketBase = serverPb()): Promise<Me
   }
 }
 
-/** Published notes about one recipe, in the order its authors set, for the recipe page. */
-export async function getRecipeMemories(
-  recipeId: string,
-  pb: PocketBase = serverPb(),
-): Promise<MemoryCardData[]> {
+/** Whether a recipe has a published memory, for the link to its album on the recipe page (PRD-18). False if
+ *  PocketBase fails: the link is left out. */
+export async function hasRecipeMemories(recipeId: string, pb: PocketBase = serverPb()): Promise<boolean> {
   try {
-    return await pb.collection("notes").getFullList<MemoryCardData>({
+    const res = await pb.collection("notes").getList(1, 1, {
       filter: pb.filter('status = "published" && recipe = {:id}', { id: recipeId }),
-      sort: "sort,-published_at",
-      expand: "author,terms",
+      fields: "id",
+      skipTotal: true,
     });
+    return res.items.length > 0;
   } catch (err) {
-    console.error("recipe page: could not list the memories of", recipeId, err);
-    return [];
+    console.error("recipe page: could not look for the memories of", recipeId, err);
+    return false;
   }
 }

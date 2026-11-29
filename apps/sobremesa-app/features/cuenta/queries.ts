@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { pb } from "@/lib/pb";
 import type { Session } from "@/lib/session";
-import type { PasswordValues, ProfileValues, SettingsValues } from "./schemas";
+import type { PasswordValues, ProfileValues, ResetValues, SettingsValues } from "./schemas";
 
 export type Account = NonNullable<Session>;
 
@@ -29,6 +29,31 @@ export async function changePassword(account: Pick<Account, "id" | "email">, val
   await pb().collection("users").update(account.id, values);
   await pb().collection("users").authWithPassword(account.email, values.password);
 }
+
+// Mails of the account (PRD-20, docs/api.md). PocketBase answers the requests for a mail with 204 whether the
+// account exists or not, so the pages never tell.
+
+/** Mails a link to /restablecer. */
+export const requestPasswordReset = (email: string) =>
+  pb().collection("users").requestPasswordReset(email, { requestKey: null });
+
+export const confirmPasswordReset = (token: string, { password, passwordConfirm }: ResetValues) =>
+  pb().collection("users").confirmPasswordReset(token, password, passwordConfirm, { requestKey: null });
+
+/** Mails the verification link again (the server sends at most one a minute). */
+export const requestVerification = (email: string) =>
+  pb().collection("users").requestVerification(email, { requestKey: null });
+
+export const confirmVerification = (token: string) =>
+  pb().collection("users").confirmVerification(token, { requestKey: null });
+
+/** Mails "¿Te vas?" with the link to /cuenta/baja (needs the session; 429 within a minute of the last one). */
+export const requestAccountDeletion = () =>
+  pb().send("/api/sobremesa/account/delete-request", { method: "POST", requestKey: null });
+
+/** Cancels the account of the mailed token (no session needed): it is anonymized, its published work stays. */
+export const deleteAccount = (token: string) =>
+  pb().send("/api/sobremesa/account/delete", { method: "POST", body: { token }, requestKey: null });
 
 /** OAuth2 providers configured for `users` (none in a fresh install). */
 export const authMethodsQuery = queryOptions({

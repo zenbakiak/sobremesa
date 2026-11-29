@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/labnl/sobremesa/server/nutrition"
+	"github.com/labnl/sobremesa/server/recipecolor"
 	validation "github.com/pocketbase/ozzo-validation/v4"
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
@@ -20,6 +21,7 @@ import (
 
 // Editorial workflow. Editors and admins may move a recipe to any status;
 // authors only along these edges ("" = creating). published → draft unpublishes it to edit it.
+// Readers follow them too on their notes (the API rules keep them off recipes).
 var authorTransitions = map[string][]string{
 	"":          {"draft", "in_review"},
 	"draft":     {"in_review", "archived"},
@@ -32,7 +34,7 @@ func canTransition(role, from, to string) bool {
 	if from == to || role == "editor" || role == "admin" {
 		return true
 	}
-	return role == "author" && slices.Contains(authorTransitions[from], to)
+	return (role == "author" || role == "reader") && slices.Contains(authorTransitions[from], to)
 }
 
 // actorRole is the role used for permission checks; superusers act as admins.
@@ -106,13 +108,13 @@ func editorial(e *core.RecordRequestEvent, missing func(core.App, *core.Record) 
 	return nil
 }
 
-// contentChanged: the request changes something besides the status. JSON fields compare by value,
+// contentChanged: the request changes something besides the status (color is ignored: derive overwrites it). JSON fields compare by value,
 // so resending the same JSON (e.g. nutrition as read) is not a change.
 func contentChanged(r *core.Record) bool {
 	orig := r.Original()
 	for _, f := range r.Collection().Fields {
 		name := f.GetName()
-		if name == "status" || f.Type() == core.FieldTypeAutodate {
+		if name == "status" || name == "color" || f.Type() == core.FieldTypeAutodate {
 			continue
 		}
 		a, b := r.GetRaw(name), orig.GetRaw(name)
@@ -134,12 +136,9 @@ func jsonValue(s string) any {
 	return v
 }
 
-// coverTooBig: users upload covers of up to 2 MB (the platform compresses them); the field keeps 10 MB
-// for the importer and the dashboard (superusers).
+// coverTooBig: covers of up to 2 MB (PRD-13; the web compresses them). The field has the same limit (migration 9c);
+// this answers in Spanish before the field's generic message.
 func coverTooBig(e *core.RecordRequestEvent) error {
-	if e.HasSuperuserAuth() {
-		return nil
-	}
 	for _, f := range e.Record.GetUnsavedFiles("cover") {
 		if f.Size > 2<<20 {
 			return apis.NewBadRequestError("La foto es demasiado grande.", validation.Errors{
@@ -278,6 +277,40 @@ func uniqueSlug(app core.App, collection, base, fallback, selfId string) string 
 	}
 }
 
+// setColor: the colour is the cover's (recipecolor), recomputed when the recipe is created or its cover changes;
+// whatever color a request sent is replaced. A cover that can't be read leaves it empty and doesn't stop the save.
+func setColor(app core.App, r *core.Record) {
+	orig := r.Original()
+	if !r.IsNew() && len(r.GetUnsavedFiles("cover")) == 0 && r.GetString("cover") == orig.GetString("cover") {
+		r.Set("color", orig.GetString("color"))
+		return
+	}
+	color, err := recipecolor.Cover(app, r)
+	if err != nil {
+		app.Logger().Warn("recipe color: cover not read", "recipe", r.Id, "cover", r.GetString("cover"), "error", err)
+	}
+	r.Set("color", color)
+}
+
+// restoreHiddenUserFields sets role, locale and email_notifications from the request body: they are hidden fields (so
+// no one filters by them, migrations/9i_profile_favorites.go and 9j_mail.go) and PocketBase drops hidden fields from a non-superuser's body (also
+// from RequestInfo().Body, so the body is read again). The checks after it decide who may change them, as before.
+func restoreHiddenUserFields(e *core.RecordRequestEvent) error {
+	if e.HasSuperuserAuth() {
+		return nil
+	}
+	body := map[string]any{}
+	if err := e.BindBody(&body); err != nil {
+		return err
+	}
+	for _, name := range []string{"role", "locale", "email_notifications"} {
+		if v, ok := body[name]; ok {
+			e.Record.Set(name, v)
+		}
+	}
+	return nil
+}
+
 // deferSlug marks (in memory, never stored) a recipe created by a user through the API: no slug until review.
 const deferSlug = "@sobremesaDeferSlug"
 
@@ -294,12 +327,18 @@ func registerRecipeHooks(app core.App) {
 		return e.Next()
 	})
 	app.OnRecordCreateRequest("users").BindFunc(func(e *core.RecordRequestEvent) error {
+		if err := restoreHiddenUserFields(e); err != nil {
+			return e.InternalServerError("", err)
+		}
 		if !e.HasSuperuserAuth() {
 			e.Record.Set("role", "author")
 		}
 		return e.Next()
 	})
 	app.OnRecordUpdateRequest("users").BindFunc(func(e *core.RecordRequestEvent) error {
+		if err := restoreHiddenUserFields(e); err != nil {
+			return e.InternalServerError("", err)
+		}
 		if e.Record.GetString("role") != e.Record.Original().GetString("role") && actorRole(e) != "admin" {
 			return apis.NewForbiddenError("Solo un admin puede cambiar roles.", nil)
 		}
@@ -355,6 +394,7 @@ func registerRecipeHooks(app core.App) {
 		if err := nutrition.Apply(e.App, r); err != nil {
 			return err
 		}
+		setColor(e.App, r)
 		return e.Next()
 	}
 	app.OnRecordCreate("recipes").BindFunc(derive)

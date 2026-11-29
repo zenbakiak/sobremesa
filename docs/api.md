@@ -63,12 +63,13 @@ receta ↔ receta por similitud de contenido (las 3 más cercanas con similitud 
   "taxonomies": [{ "key": "season", "name": { "es": "Temporada" } }, …, { "key": "ingredient", "name": { "es": "Ingredientes" } }],
   "terms":   [{ "id": "…", "key": "dia_de_muertos_mx", "name": { "es": "Día de Muertos" }, "taxonomy": "season" },
               { "id": "ing:…", "key": "huevo", "name": { "es": "Huevo" }, "taxonomy": "ingredient" }],
-  "recipes": [{ "id": "…", "title": "Pan de Muerto", "slug": "pan-de-muerto", "terms": ["…", "ing:…"] }],
+  "recipes": [{ "id": "…", "title": "Pan de Muerto", "slug": "pan-de-muerto", "terms": ["…", "ing:…"], "memories": 2 }],
   "links":   [{ "source": "…", "target": "…", "s": 0.82 }]
 }
 ```
 
 Los ingredientes llevan el prefijo `ing:` en su id para no chocar con los de `terms`.
+`memories` es el número de notas publicadas (memorias) de la receta; `0` si no tiene.
 
 ### `GET /api/sobremesa/recipes/{id}/related`
 
@@ -104,6 +105,186 @@ contenido publicado. Sin sesión, el navegador manda un id aleatorio propio en `
 
 `likes` por día es neto (corazones dados menos retirados ese día).
 
+### `GET /api/sobremesa/likes/mine`
+
+Los corazones de quien tiene sesión (los anónimos no se listan), para `/plataforma/guardados`. Sin sesión, `401`.
+
+| Parámetro | Ejemplo | Significado |
+|---|---|---|
+| `type` | `recipes` | `recipes` o `notes` (obligatorio; otro valor → `400`) |
+| `page` | `2` | Página, 25 por página (1 por defecto) |
+
+```json
+{ "items": [{ "target": "recipes/vgon56mptva8rza", "id": "vgon56mptva8rza", "day": "2026-11-14" }],
+  "page": 1, "totalPages": 1 }
+```
+
+Más recientes primero: `likes` no guarda hora, así que el orden es por `day` (día en Monterrey) descendente y, dentro
+del mismo día, el último corazón dado primero. Solo corazones a la receta o nota misma (no a fotos de galería ni a
+`media`). Se omite lo que ya no existe o no está publicado (en notas, también si su receta dejó de estarlo, como en
+`/memories`). La web carga los registros por `id` con el SDK.
+
+### `GET /api/sobremesa/memories`
+
+Los recuerdos (`notes`) **publicados** de recetas **publicadas**, para los álbumes (`/recetas/[slug]/memorias`,
+`/memorias`, `/memorias/[slug]`) y los perfiles (`/perfil/[id]/memorias`). No requiere sesión. Las notas viejas sin
+receta no aparecen.
+
+| Parámetro | Ejemplo | Significado |
+|---|---|---|
+| `recipe` | `cabrito-al-pastor` | Slug de la receta; solo sus recuerdos y agrega `summary`. Si no existe o no está publicada, `404` |
+| `kind` | `poem` | `memory` · `poem` · `quote` · `photo_set` · `illustration_set` · `video` · `audio` · `story`; otro → `400` |
+| `slug` | `la-tia-chela` | Slug de la nota: devuelve solo esa (en `items`); `404` si no existe o no está publicada |
+| `author` | `p8k2m4n6q1w3e5r` | Id de `users`: solo sus recuerdos (id desconocido → `items` vacío) |
+| `before` | `MjAyNi0x…` | El `next` de la página anterior; cursor inválido → `400` |
+| `page` | `2` | Paginación por número (1 por defecto), `limit` por página; agrega `page`, `totalPages` y `totalItems`. Con `before` a la vez → `400`. Fuera de rango → `items` vacío |
+| `limit` | `20` | De 1 a 50, 20 por defecto |
+
+Orden `published_at` descendente y, en empate, `id` descendente; el cursor codifica ambos, así las páginas no repiten ni
+saltan recuerdos. `next` es `null` en la última página (también viene con `page`).
+
+Con `page` (p. ej. `?author=p8k2m4n6q1w3e5r&page=2&limit=20`) la respuesta agrega
+`"page": 2, "totalPages": 3, "totalItems": 47`; `totalItems` cuenta con los mismos filtros.
+
+```json
+{
+  "items": [{
+    "id": "k3m9xq2v7t1pzab", "slug": "la-tia-chela", "kind": "photo_set", "title": "La tía Chela",
+    "body": "Cada Navidad…", "attribution": "", "signature": "Ana", "author": "p8k2m4n6q1w3e5r",
+    "published_at": "2026-11-14 18:03:12.511Z",
+    "embeds": [],
+    "recipe": { "id": "vgon56mptva8rza", "slug": "cabrito-al-pastor", "title": "Cabrito al pastor" },
+    "media": [{ "id": "p0q8w7e6r5t4y3u", "file": "mesa_a1b2c3d4e5.jpg",
+                "url": "/api/files/sm_media/p0q8w7e6r5t4y3u/mesa_a1b2c3d4e5.jpg",
+                "title": "La mesa en 1998", "alt": "Tamales en una mesa de madera", "description": "", "sort": 0 }],
+    "stats": { "likes": 3, "views": 41 },
+    "liked": true,
+    "saved": false
+  }],
+  "next": "MjAyNi0xMS0xNCAxODowMzoxMi41MTFafGszbTl4cTJ2N3QxcHphYg",
+  "summary": { "memories": 12, "people": 7 }
+}
+```
+
+- `signature`: la firma de la nota o, si está vacía, el `name` público del autor.
+- `author`: el id (`users`) de quien subió el recuerdo, para enlazar a su perfil aunque la firma diga otro nombre.
+  `""` si la persona canceló su cuenta (PRD-20): no hay perfil que enlazar y la firma ya dice "Invitadx".
+  Nunca su registro ni su correo.
+- `embeds`: como en `notes.embeds` (`[{url, provider, src}]`), `[]` si no hay.
+- `media`: ordenada por `sort`; `url` es relativa a la base del servidor (agrega miniatura con `?thumb=600x400`).
+- `stats`: totales de `notes/<id>` (ver arriba). `liked` solo viene con sesión o `X-Visitor`; `saved` (en
+  `bookmarks`) solo con sesión.
+- `summary` (solo con `recipe`): `memories` = recuerdos publicados de la receta, `people` = autores distintos. No
+  depende de `kind` ni de la página.
+
+### `GET /api/sobremesa/profiles/{id}`
+
+Perfil público de una persona (`/perfil/[id]`, PRD-17). No requiere sesión. `404` si el id no existe en `users` o si
+la cuenta se canceló (`deleted = true`, PRD-20).
+
+```json
+{ "id": "p8k2m4n6q1w3e5r", "name": "Mariana Ortega", "avatar": "foto_a1b2c3d4e5.jpg", "bio": "Cocinera de Linares…",
+  "recipes": 4, "likes": 31, "show_favorites": true }
+```
+
+- `avatar`: nombre del archivo en `users` (`""` sin foto); URL `/api/files/_pb_users_auth_/<id>/<avatar>`.
+- `recipes`: recetas `published` de la persona.
+- `likes`: suma de `stats.likes` de lo suyo que está publicado: sus recetas publicadas (`recipes/<id>`) y las fotos que
+  siguen en su galería (`recipes/<id>/<archivo>`), los `media` de esas recetas, sus recuerdos publicados de receta
+  publicada (`notes/<id>`) y los `media` de esos recuerdos. Lo despublicado deja de sumar (y vuelve si se republica).
+- Nunca devuelve correo, `role` ni `locale`.
+
+### `GET /api/sobremesa/profiles/{id}/favorites`
+
+Recetas **publicadas** a las que la persona dio corazón (`likes` con `liker = "u:<id>"` y `target = "recipes/<id>"`;
+no cuentan los corazones a fotos de galería), para `/perfil/[id]/favoritos`. `404` si el usuario no existe o canceló
+su cuenta.
+
+| Parámetro | Ejemplo | Significado |
+|---|---|---|
+| `page` | `2` | Página, 24 por página (1 por defecto); fuera de rango → `items` vacío |
+
+```json
+{ "items": [{ "id": "vgon56mptva8rza", "title": "Cabrito al pastor", "…": "…",
+              "expand": { "author": { "id": "…", "name": "Ana", "avatar": "", "bio": "" }, "terms": [{ "…": "…" }] } }],
+  "page": 1, "totalPages": 2, "totalItems": 30 }
+```
+
+- `items`: registros de `recipes` como los da la API de colecciones, con `expand` de `author` y `terms` (como
+  `/api/sobremesa/search`); `?expand=` agrega más.
+- Orden: del corazón más reciente al más antiguo. `likes` no guarda hora: por `day` (día en Monterrey) descendente y,
+  dentro del mismo día, el último corazón dado primero (orden de inserción), como `/likes/mine`.
+- Si la persona apagó `show_favorites` y quien pide no es ella (anónimo, otra persona o admin):
+  `{ "private": true, "items": [], "page": 1, "totalPages": 0, "totalItems": 0 }`. La propia persona los sigue viendo.
+
+### Correos (PRD-20)
+
+Todos los correos salen con la plantilla activa (`mail_settings.template`: `cenefa`, `mosaico` o `carta`), incluidos
+los de PocketBase (verificación y restablecer contraseña), cuyos enlaces apuntan a la web:
+`PUBLIC_APP_URL/verificar?token=…` (→ `POST /api/collections/users/confirm-verification {token}`) y
+`PUBLIC_APP_URL/restablecer?token=…` (→ `POST /api/collections/users/confirm-password-reset {token, password,
+passwordConfirm}`). Correos (`{mail}`): `verify`, `welcome`, `likes`, `follow_up`, `reset_password`, `delete_account`,
+`auth_alert`.
+
+- **Inicio de sesión desde un dispositivo nuevo** (`auth_alert`, alerta de PocketBase): sale en español con la
+  plantilla activa, con la fecha, IP y navegador, y el botón "Cambiar mi contraseña" → `PUBLIC_APP_URL/recuperar`.
+- Los demás correos de PocketBase no salen: OTP y MFA están apagados en `users`, y
+  `POST /api/collections/users/request-email-change` responde `403` (la web no ofrece cambiar el correo).
+- Las fotos del seguimiento son la miniatura `600x400` de la portada: PocketBase la genera en JPEG (portada JPEG) o
+  PNG (cualquier otra, WebP incluida) y la sirve como `image/png`/`image/jpeg` aunque la URL conserve `.webp`.
+
+- **Registro con correo y contraseña** (`POST /api/collections/users/records`): el servidor envía la verificación;
+  la web no necesita pedirla. Sin verificar se entra y se navega, pero crear `recipes` o `notes` da `400` (regla
+  `@request.auth.verified = true`) y no llegan notificaciones.
+- **Reenviar la verificación**: `POST /api/collections/users/request-verification {email}` → siempre `204` (no revela
+  si el correo existe); envía como máximo **1 correo por minuto** por cuenta (los demás se ignoran en silencio).
+- **Bienvenida**: una sola vez, al confirmar la verificación; con OAuth, al crear la cuenta.
+- **Corazones** (cron diario 9:00 Monterrey) y **seguimiento** (lunes 10:00): solo a cuentas con
+  `email_notifications = true`, correo verificado y sin cancelar. Llevan el enlace de baja y las cabeceras
+  `List-Unsubscribe` / `List-Unsubscribe-Post: List-Unsubscribe=One-Click`.
+- Bienvenida, contraseña y baja de cuenta son transaccionales: se envían siempre.
+- Sin SMTP configurado (`SMTP_HOST` vacío), los correos se registran en el log del servidor en vez de enviarse.
+
+#### `GET /api/sobremesa/mail/preview/{template}/{mail}`
+
+Solo `admin` (o superusuario): `401` sin sesión, `403` sin rol, `404` si la plantilla o el correo no existen.
+Devuelve el HTML del correo con datos de ejemplo (`text/html`, para el `srcdoc` de un iframe: un iframe con `src` no
+manda el token). Con `?format=json` → `{ "subject": "…", "html": "…", "text": "…" }`.
+
+#### `POST /api/sobremesa/mail/test`
+
+Solo `admin`. Body `{ "template"?: "carta", "mail"?: "likes" }` (por defecto la plantilla activa y `welcome`) →
+`200 { "sent_to": "admin@…" }`: envía el correo con datos de ejemplo al correo de quien llama. `400` si la plantilla o
+el correo no existen; `500` si el envío falla.
+
+#### `GET|POST /api/sobremesa/mail/unsubscribe?token=…`
+
+Sin sesión. Apaga `email_notifications` de la persona del token (firmado; caduca en 90 días; deja de servir en cuanto
+las notificaciones están apagadas o cambia la contraseña).
+- `GET` (el enlace del correo) → `303` a `PUBLIC_APP_URL/correos/baja?estado=ok` o `?estado=invalido`.
+- `POST` (one-click de `List-Unsubscribe-Post`, o la web; el token en la query o en el body `{token}`) → `204`, o
+  `400` si el token está alterado, caducado o ya se usó.
+
+#### `POST /api/sobremesa/account/delete-request`
+
+Con sesión de `users` (`401` sin ella). Envía "¿Te vas?" con el enlace `PUBLIC_APP_URL/cuenta/baja?token=…`
+(caduca en 24 h, un solo uso) → `204`. `429` si se pide otra vez antes de un minuto.
+
+#### `POST /api/sobremesa/account/delete`
+
+Sin sesión. Body `{ "token": "…" }` → `204`; `400` si el token está alterado, caducado o ya se usó. La cuenta se
+**anonimiza** (el registro de `users` se queda porque `recipes.author` y `notes.author` lo exigen):
+- se quedan sus recetas y recuerdos **publicados**, firmados "Invitadx" (`signature` de sus notas queda vacía);
+- se borran sus recetas y notas no publicadas (borrador, en revisión, archivadas), guardados, importaciones,
+  corazones dados (y se descuentan de `stats`), vínculos OAuth, MFA/OTP;
+- `users`: `name = "Invitadx"`, correo imposible (`<id>@cuenta-borrada.invalid`), sin foto ni biografía, `role =
+  reader`, sin verificar, notificaciones y favoritos apagados, contraseña aleatoria (todas las sesiones caducan) y
+  `deleted = true`: la `authRule` (`deleted = false`) rechaza cualquier inicio de sesión (`400` con contraseña, `403`
+  al refrescar) y las rutas de perfil dan `404`. La web debe borrar su sesión y no enlazar a `/perfil/<id>` cuando
+  `author.deleted` es `true` (en `/search`, `/profiles/{id}/favorites` y la API de colecciones el registro sigue
+  trayendo el id de `author`, con `expand.author` = `{name: "Invitadx", deleted: true, …}`, sin datos personales); en
+  `/memories`, `author` llega vacío.
+
 ### `GET /api/sobremesa/health`
 
 `{"status":"ok"}`, para monitoreo.
@@ -112,15 +293,21 @@ contenido publicado. Sin sesión, el navegador manda un id aleatorio propio en `
 
 | Colección | Lectura pública | Escritura | Notas |
 |---|---|---|---|
-| `users` | perfil (sin email) | el propio usuario; `admin` | `role` solo lo cambia un admin |
+| `users` | perfil: `name`, `avatar`, `bio`, `show_favorites`, `deleted` (sin email; `role`, `locale` y `email_notifications` son campos ocultos: solo los ven la propia persona y `admin`, también en `expand`; filtrar u ordenar por ellos, incluso vía `author.role`, da `400` salvo a superusuarios; `likes_notified_at` solo lo ven superusuarios) | el propio usuario; `admin` | `role` solo lo cambia un admin; `show_favorites` (bool, `true` por defecto; migración `9i_profile_favorites`) y `email_notifications` (bool, `true` por defecto, también en cuentas existentes; migración `9j_mail`) solo la propia persona (`403` a un admin); `deleted` (cuenta cancelada, ver `/account/delete`) no se cambia por la API (`403`). Crear recetas y notas exige `verified` |
+| `mail_settings` | ❌ (solo `admin`) | `admin` edita; nadie crea ni borra (`403`) | Un solo registro: `template` (`cenefa` \| `mosaico` \| `carta`, `cenefa` por defecto). Pídelo con `GET /api/collections/mail_settings/records` (un anónimo o no-admin recibe `items: []`) y cámbialo con `PATCH …/records/<id>` |
 | `taxonomies`, `terms` | ✅ | `admin` | La taxonomía editable |
 | `ingredients` | ✅ | `editor`, `admin` | Catálogo canónico con `aliases` |
 | `recipes` | solo `published` | autor (solo en `draft`); `editor`/`admin` | Flujo editorial abajo |
-| `notes` | solo `published` | autor (solo en `draft`); `editor`/`admin` | Receta opcional (propia o publicada), `embeds`, mismo flujo editorial que las recetas |
-| `media` | si la nota está publicada | autor de la nota (solo con la nota en `draft`); `editor`/`admin` editan, `admin` borra | Un archivo (foto, audio, video, PDF; 200 MB) con `title`, `description`, `tags` |
+| `notes` | solo `published` | cualquiera con sesión, `reader` incluido (solo en `draft`); `editor`/`admin` | Un recuerdo del álbum de una receta (PRD-11): al crear, `recipe` es obligatoria y publicada (o propia); las notas viejas sin receta siguen válidas. `kind`, `attribution` (≤ 200), `signature` (≤ 120), `embeds`, mismo flujo editorial que las recetas |
+| `media` | si la nota (o la receta) está publicada; las de una receta en borrador o revisión, también su autor y `editor`/`admin` | nota: autor de la nota (solo con la nota en `draft`); `editor`/`admin` editan, `admin` borra. Receta: su autor crea, edita y borra mientras la receta está en `draft`; `editor`/`admin` editan y borran | Un archivo con `title` (pie), `alt` (≤ 300), `description`, `tags`, `sort`. Pertenece a una nota (`note`) **o** a una receta (`recipe`, fotos de la semblanza, PRD-18), nunca a ambas ni a ninguna; ninguna de las dos cambia al editar. Límites según el `kind` de la nota o de receta (abajo) |
+| `bookmarks` | solo los propios | crear y borrar los propios (`user` = quien llama); no se editan | Guardados: `target` como en `stats`; debe existir y estar publicado o ser propio (`400` si no); el mismo `target` dos veces → `400` |
+| `hero_slides` | solo `active = true` (`admin` ve todos) | `admin` | Portada (PRD-14): `background_image` (1 imagen JPG/PNG/WebP ≤ 2 MB, requerida, thumb `400x0`), `content` (markdown ≤ 5000), `preset` (`fade`, `slide-left`, `slide-right`, `slide-up`, `slide-down`, `zoom`, `zoom-out`, `ken-burns`, `blur`, `wipe`, `circle`, `flip`, `rise`; vacío → `fade`; ampliado en quickfix, migración `9h_hero_presets`), `duration` (ms, entero ≥ 1000; vacío o 0 → `5000`), `order` (entero, ascendente), `active` (si no se manda al crear → `true`). `author` lo fija el servidor con quien crea e ignora lo enviado; no cambia al editar. Pídelos con `?sort=order`; con sesión de admin llegan también los inactivos (agrega `filter=active=true`) |
+| `faq_categories` | ✅ | `admin` | Secciones de `/preguntas-frecuentes` (PRD-16): `name` (≤ 80, requerido), `nav_label` (≤ 40; vacío → usar `name`), `slug` (único; si llega vacío, al crear o editar, el servidor lo genera de `name`: minúsculas, sin acentos, guiones, y `-2`, `-3`… si ya existe; uno enviado se respeta y uno repetido → `400`), `order` (entero). `author` lo fija el servidor como en `hero_slides`. Borrar una categoría que tiene preguntas → `400` ("La categoría tiene preguntas…") |
+| `faqs` | solo `active = true` (`admin` ve todas) | `admin` | Preguntas (PRD-16): `question` (≤ 200, requerida), `answer` (markdown ≤ 5000, requerida), `category` (→ `faq_categories`, requerida, una), `order` (entero, dentro de la categoría), `active` (si no se manda al crear → `true`). `author` como en `hero_slides`. Pídelas con `?sort=order&expand=category`; con sesión de admin llegan también las inactivas. La migración `9f_seed_faqs` siembra tres categorías y dos preguntas de ejemplo |
 | `stats`, `stats_daily`, `likes` | ❌ | ❌ | Internas; se leen con `/api/sobremesa/stats` |
 | `imports` | solo el dueño | crear (dueño) | El archivo es **protegido** (se descarga con token) |
 | `recipe_index` | ❌ | ❌ (solo superusuario o worker) | Interno: texto indexado y vector |
+| `speech_audio` | si la receta o la nota está publicada | ❌ (solo superusuario o worker) | Voz pre-generada (MP3) por sección; ver abajo |
 
 ### Flujo editorial (`recipes` y `notes`)
 
@@ -128,21 +315,44 @@ Estados: `draft` → `in_review` → `published`, más `archived`. Lo revisan lo
 
 | Quién | Transiciones permitidas | Contenido |
 |---|---|---|
-| autor (`author`) | crear en `draft` o `in_review`; `draft → in_review`, `draft → archived`, `in_review → draft`, `published → draft` (despublicar), `published → archived`, `archived → draft` | Solo edita en `draft`. En otro estado, cualquier cambio que no sea `status` → `403` |
+| autor (`author`; también `reader` con sus notas) | crear en `draft` o `in_review`; `draft → in_review`, `draft → archived`, `in_review → draft`, `published → draft` (despublicar), `published → archived`, `archived → draft` | Solo edita en `draft`. En otro estado, cualquier cambio que no sea `status` → `403` |
 | `editor`, `admin` (y superusuarios) | cualquiera | Siempre |
 
 - `media` de una nota es contenido de la nota: el autor solo crea, edita o borra sus archivos mientras la nota está en
   `draft`; si no, `403` con `"Solo los borradores se editan; regrésalo a borrador primero."` (hook en `server/notes.go`).
+- Límites de las notas (PRD-11; `400` con el campo en `data`, hooks en `server/notes.go`):
+  - `body` ≤ 10 000 caracteres, solo cuando cambia (una nota vieja más larga se edita sin tocarlo).
+  - `media` por `kind` (tipo por contenido, no por nombre; 1 MB = 2²⁰ bytes): `photo_set`/`illustration_set`: JPG, PNG o
+    WebP ≤ 2 MB, hasta 5; `video`: un MP4 ≤ 30 MB y sin enlace; `audio`: uno, MP3, WAV, WebM, OGG o M4A/MP4 ≤ 10 MB;
+    `memory`, `poem`, `quote`: ningún archivo. `story` conserva los límites del campo. En cualquier `kind`, una
+    imagen (`image/*`) de más de 2 MB responde `400` (PRD-13); video, audio y PDF conservan los 200 MB del campo.
+  - `embeds` de un `video`: un solo enlace, de YouTube o Vimeo, y sin archivo.
+- `media` de una receta (PRD-18; migración `9g_media_recipe.go`, hooks en `server/notes.go`): fotos adicionales de la
+  semblanza, con `recipe = <id>` y `note = ""`. Solo JPG, PNG o WebP (por contenido) de hasta 2 MB y **máximo 3** por
+  receta (`400` en `data.file`, también al moverla a otra receta desde el dashboard). `note` y `recipe` a la vez, o
+  ninguno, → `400` en `data.note` y `data.recipe`. Crear exige que `recipe` sea un borrador propio (si no, `400`, como
+  toda regla de creación); editar o borrar fuera de `draft` → `404` para el autor. Se borran con la receta. Cuentan
+  como contenido de la receta en `stats`/`like` (`media/<id>`: solo si la receta está publicada). Pídelas con
+  `?filter=recipe='<id>'&sort=sort`:
+
+  ```json
+  { "id": "k2j4h6g8f0d1s3a", "collectionId": "sm_media", "collectionName": "media",
+    "note": "", "recipe": "r1e2c3i4p5e6i7d", "file": "familia_a1b2c3d4e5.jpg",
+    "title": "", "alt": "", "description": "Mi abuela Chela en Linares", "tags": null, "sort": 0,
+    "created": "2026-11-28 18:00:00.000Z", "updated": "2026-11-28 18:00:00.000Z" }
+  ```
 - `review_note` (observaciones al devolver) solo la escriben editor y admin (`403` para el autor); se vacía al publicar.
 - `slug` lo asigna el servidor: si el autor lo manda (al crear o al editar) con un valor distinto del actual, `403`.
 - Mandar un campo JSON igual a como se leyó (p. ej. `nutrition`) no cuenta como cambio de contenido.
-- `cover` de recetas: hasta 2 MB para usuarios (`400` con `data.cover.code = "validation_file_size_limit"`);
-  el importador y el dashboard (superusuarios) conservan el tope del campo, 10 MB.
+- Imágenes (PRD-13; migración `9c_image_limits.go`, también para superusuarios): `cover` de recetas ≤ 2 MB (`400` con
+  `data.cover.code = "validation_file_size_limit"`); `avatar` de `users` ≤ 2 MB y solo JPG, PNG o WebP (`400` en
+  `data.avatar`). Los archivos ya guardados no se tocan.
 - **Enviar a revisión** (entrar a `in_review`, lo haga quien lo haga) exige:
   - recetas: `title`, `servings ≥ 1`, un término de la taxonomía `region` en `terms`, `ingredients_text` e
     `instructions` no vacíos, `cover`, `shared_by` no vacío o `own_recipe = true`, `sharer_story` y `memory` de
     100 a 1000 caracteres;
-  - notas: `title`, `kind` y `body`.
+  - notas, según `kind`: `story`, `memory`, `poem`: `title`, `kind` y `body`; `quote`: `body`; `photo_set` e
+    `illustration_set`: de 1 a 5 imágenes, cada una con `alt`; `video`: un MP4 o un enlace (`data.media`); `audio`: un audio.
 
   Si falta algo, `400` con un error por campo (mismo formato que la validación de PocketBase):
 
@@ -161,6 +371,34 @@ Estados: `draft` → `in_review` → `published`, más `archived`. Lo revisan lo
   `ingredient_lines` que salen del parser, con `ingredient` enlazado), `shared_by`, `own_recipe`, `sharer_story`,
   `memory`, `manuscript_photo`, `family_photo` (imagen ≤ 2 MB) y `wizard_step` (0–3).
 
+### Voz pre-generada (`speech_audio`, PRD-09)
+
+El worker convierte en MP3 (Piper + ffmpeg) cada sección que la web lee en voz alta de una receta o nota publicada.
+Nunca se sintetiza en la ruta de lectura ni hay endpoint que sintetice texto arbitrario.
+
+- `speech_audio`: `recipe` o `note` (relación opcional; al borrar el padre se borran sus audios), `section`
+  (≤ 100; claves de `speechSections` en `packages/shared`: `ingredients`, `step:3`, `notice:3`, `memory`…), `hash`
+  (de las oraciones + voz + parámetros, `speechHash`), `voice`, `params` (JSON obligatorio ≤ 2 KB: los parámetros
+  exactos que entraron al hash, p. ej. `{"sentence_silence": 0.35}`), `audio` (un archivo `audio/mpeg` ≤ 5 MB) y
+  `duration_ms`. Índice único (`recipe`, `note`, `section`): una fila por sección.
+- Para saber si un audio sigue vigente, la web calcula `speechHash(oraciones actuales de la sección, fila.voice,
+  fila.params)` y lo compara con `fila.hash`; si no coincide, el texto cambió y el ▶ de esa sección no se muestra.
+- Reglas: list/view `recipe.status = "published" || note.status = "published"` (un anónimo o `reader` no ve audios de
+  borradores); create/update/delete `null` (solo superusuario: el worker). El archivo es público como el resto de los
+  archivos de la receta: `/api/files/speech_audio/{id}/{audio}`. Se guarda en el almacenamiento normal de PocketBase
+  (`pb_data/storage` o S3 si está configurado); el worker lo sube por la API, no monta `pb_data`.
+- `speech_pending` (bool) en `recipes` y `notes` (hook en `server/speech.go`, en todo guardado: API, worker o
+  dashboard): pasa a `true` cuando el registro se publica y, estando publicado, cuando cambia lo que se lee: en
+  recetas `title`, `instructions`, `ingredients_text`, `ingredient_lines`, `story`, `servings` o `yield`; en notas
+  `title` o `body`. Otros campos (`cover`, `summary`, `terms`…) no lo marcan.
+- Solo un superusuario (el worker) escribe `speech_pending` por la API; si un usuario lo manda con un valor distinto
+  del actual, `403`. El worker lo pone en `false` al terminar (`PATCH {"speech_pending": false}`); el hook no lo
+  vuelve a marcar porque ese cambio no toca lo que se lee.
+- Flujo: publicar o editar → `speech_pending = true` → el worker toma uno por ciclo, regenera las secciones cuyo
+  `hash` cambió, borra las que ya no existen y pone `speech_pending = false` → la web muestra el ▶ de una sección solo
+  si su `hash` coincide con el texto actual. Sin pendientes, el worker también toma (uno por ciclo) los registros
+  publicados con filas de otra `voice` u otros `params`, así que cambiar la voz o el silencio los regenera poco a poco.
+
 ### Ejemplos
 
 ```ts
@@ -176,10 +414,9 @@ const r = await pb.collection("recipes").create({
 // Enviar a revisión (author: draft → in_review; 400 si falta algo, ver Flujo editorial). Publicar solo lo puede hacer un editor.
 await pb.collection("recipes").update(r.id, { status: "in_review" });
 
-// Una nota sobre la receta, con un video y un audio de la abuela
+// Un recuerdo en el álbum de una receta publicada: un audio de la abuela (en borrador, luego el archivo)
 const n = await pb.collection("notes").create({
-  recipe: r.id, author: userId, kind: "memory", title: "Así lo hacía mi abuela",
-  embeds: ["https://www.youtube.com/watch?v=dQw4w9WgXcQ"], // el servidor guarda {url, provider, src}
+  recipe: r.id, author: userId, kind: "audio", title: "Así lo hacía mi abuela", body: "Primero se lava el cabrito…",
 });
 await pb.collection("media").create({ note: n.id, file: audioFile, title: "La abuela Chela", description: "Linares, 1987" });
 await pb.collection("notes").update(n.id, { status: "in_review" }); // un editor la publica
@@ -209,6 +446,14 @@ URL de archivos: `/api/files/{collectionId}/{recordId}/{filename}?thumb=600x400`
 - Para ajustarla a mano: `PATCH recipes/:id` con `{"nutrition": {"per_serving": {…}}, "nutrition_manual": true}`.
 - Para volver al cálculo automático: `{"nutrition_manual": false}`.
 - Si cambian `nutrients` o `units` de un ingrediente, se recalculan las recetas automáticas que lo usan.
+
+## Color de la receta
+
+`recipes.color` es `"rgba(r, g, b, 0.70)"` o `""`: el color predominante de `cover`, oscurecido para que el texto
+claro se lea (detalle en `docs/arquitectura.md`, sección 10d). Lo calcula el servidor al crear la receta o cambiar
+su portada; sin portada, o si la foto es toda gris o no se puede leer, queda vacío.
+No se escribe por la API: el `color` que mande cualquiera (autor, editor o superusuario) se ignora, y mandarlo no
+cuenta como cambio de contenido.
 
 ## Errores
 

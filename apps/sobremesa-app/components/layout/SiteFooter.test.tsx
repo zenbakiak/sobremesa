@@ -14,14 +14,15 @@ describe("SiteFooter", () => {
     render(<SiteFooter />);
     expect(screen.getByRole("link", { name: es["site.name"] })).toHaveAttribute("href", "/");
     expect(screen.getByText(es["site.motto"])).toBeInTheDocument();
+    expect(es["footer.aboutUs"]).toBe("Sobre nosotrxs");
     expect(links(es["footer.aboutUs"])).toEqual([
-      [es["nav.ourStory"], "/nuestra-historia"],
+      [es["nav.about"], "/nosotrxs"],
       [es["nav.ourRecipes"], "/nuestras-recetas"],
       [es["nav.blog"], "/blog"],
     ]);
     expect(links(es["footer.support"])).toEqual([
       [es["nav.faq"], "/preguntas-frecuentes"],
-      [es["nav.contact"], "/contacto"],
+      [es["nav.contact"], "/preguntas-frecuentes#contacto"],
     ]);
   });
 

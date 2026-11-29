@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 import { useLive } from "@/lib/live";
 import { useSession } from "@/lib/session";
-import type { ContentKind } from "../kinds";
+import { type ContentKind, RECIPES } from "../kinds";
 import type { ListState } from "../params";
 import { myListQuery } from "../queries";
 import { MyListPagination } from "./MyListPagination";
@@ -51,8 +51,11 @@ export function MyListView({ kind, state }: { kind: ContentKind; state: ListStat
         ) : (
           <div className="flex flex-col items-start gap-4">
             <p className="text-xl text-cafe italic">{t(`${kind.messages}.empty`)}</p>
+            {/* A memory starts in a recipe's album: the empty list points to the recipes. */}
             <Button asChild size="lg" className="text-lg">
-              <Link href={`${kind.base}/new`}>{t(`${kind.messages}.add`)}</Link>
+              <Link href={kind.newHref ?? RECIPES.site}>
+                {t(kind.newHref ? `${kind.messages}.add` : "myMemories.browse")}
+              </Link>
             </Button>
           </div>
         ))}

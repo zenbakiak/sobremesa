@@ -4,6 +4,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { Stats } from "@sobremesa/shared";
 import { pb } from "./pb";
+import { randomId } from "./random-id";
 
 type WithId = { id: string };
 
@@ -14,7 +15,7 @@ export const noteTarget = (n: WithId) => `notes/${n.id}`;
 const VISITOR_KEY = "sobremesa.visitor";
 
 /** Random id kept in localStorage so anonymous hearts can be undone and views count once a day. */
-export function visitorId(store: Pick<Storage, "getItem" | "setItem">, random = () => crypto.randomUUID()) {
+export function visitorId(store: Pick<Storage, "getItem" | "setItem">, random = randomId) {
   let id = store.getItem(VISITOR_KEY);
   if (!id || !/^[\w-]{16,64}$/.test(id)) {
     id = random();
@@ -65,3 +66,20 @@ export const statsQuery = (target: string) =>
 /** Gives (liked = true) or takes back a heart; idempotent on the server. */
 export const like = (target: string, liked: boolean) =>
   api<Pick<Stats, "likes" | "liked">>("/api/sobremesa/like", { method: "POST", body: { target, liked } });
+
+const UNITS: [number, string][] = [
+  [1e9, "B"],
+  [1e6, "M"],
+  [1e3, "k"],
+];
+
+/** A count as a heart badge shows it: as is under 1000, else in k, M or B with one decimal, cut (not rounded, so
+ *  it never shows more than there is) and without ".0": 1999 → "1.9k", 1000000 → "1M". */
+export function formatCount(n: number) {
+  const unit = UNITS.find(([size]) => n >= size);
+  if (!unit) return String(n);
+  const [size, suffix] = unit;
+  const tenths = Math.floor(n / (size / 10));
+  const decimal = tenths % 10;
+  return `${Math.floor(tenths / 10)}${decimal ? `.${decimal}` : ""}${suffix}`;
+}

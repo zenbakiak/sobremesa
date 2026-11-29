@@ -1,0 +1,13 @@
+{{define "subject"}}Confirma tu correo para sentarte a la mesa{{end}}
+{{define "preheader"}}Confirma tu correo para terminar de apartar tu lugar en la mesa.{{end}}
+{{define "kicker"}}Confirma tu correo{{end}}
+{{define "title"}}{{if .Name}}¡Hola, {{.Name}}!{{else}}¡Hola!{{end}}{{end}}
+{{define "body"}}
+{{template "lead" "Gracias por unirte a Sobremesa: recetario de comidas y memorias familiares."}}
+<p style="{{template "s.p"}}">Para terminar de apartar tu lugar en la mesa, confirma tu correo.</p>
+{{end}}
+{{define "button"}}{{template "btn" (button .Action "Confirmar mi correo")}}{{end}}
+{{define "after"}}
+{{template "fallback" .Action}}
+<p style="{{template "s.small"}}">Si no creaste una cuenta en Sobremesa, ignora este correo.</p>
+{{end}}

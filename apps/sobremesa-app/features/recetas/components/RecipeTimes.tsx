@@ -17,7 +17,7 @@ export function RecipeTimes({ recipe }: { recipe: Recipe }) {
   return (
     <dl
       aria-label={t("recipe.times")}
-      className="grid auto-cols-fr grid-flow-col divide-x divide-papel border-y border-papel text-lg font-semibold md:text-xl"
+      className="grid auto-cols-fr grid-flow-col divide-x divide-papel border-y border-papel text-lg tracking-receta md:text-xl"
     >
       {times.map((time) => {
         const Icon = icons[time.key];

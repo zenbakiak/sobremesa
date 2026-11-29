@@ -1,7 +1,7 @@
 // Pure formatting of a recipe's data for its page (tested in format.test.ts).
 
-import type { IngredientLine, Nutrient, Recipe } from "@sobremesa/shared";
-import { t } from "@/lib/i18n";
+import type { Nutrient, Recipe, Term } from "@sobremesa/shared";
+import { label, t } from "@/lib/i18n";
 
 /** Minutes as people say them: "45 min", "1 h", "1 h y 30 min". Empty for 0 or less. */
 export function formatMinutes(minutes: number): string {
@@ -28,18 +28,6 @@ export function recipeTimes(r: Pick<Recipe, "prep_minutes" | "cook_minutes">): R
     .map(([key, value]) => ({ key, label: t(`recipe.${key}`), value }));
 }
 
-export type IngredientGroup = { name: string; lines: IngredientLine[] };
-
-/** Ingredient lines grouped by `group`, groups in order of first appearance; lines without a group come first. */
-export function groupIngredients(lines: IngredientLine[] | null): IngredientGroup[] {
-  const groups = new Map<string, IngredientLine[]>([["", []]]);
-  for (const line of lines ?? []) {
-    const name = line.group?.trim() ?? "";
-    groups.set(name, [...(groups.get(name) ?? []), line]);
-  }
-  return [...groups].filter(([, l]) => l.length > 0).map(([name, l]) => ({ name, lines: l }));
-}
-
 export const nutrientUnit = (n: Nutrient) => (n === "kcal" ? "kcal" : n === "sodium_mg" ? "mg" : "g");
 
 /** "637 kcal", "13.9 g"; "—" when the server has no value. */
@@ -49,11 +37,13 @@ export function formatNutrient(value: number | null | undefined, n: Nutrient): s
     : `${value.toLocaleString("es-MX", { maximumFractionDigits: 1 })} ${nutrientUnit(n)}`;
 }
 
-const fold = (s: string) =>
-  s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
-
-/** The line's note, unless its text already says it ("Perejil al gusto" with the note "al gusto"). */
-export function lineNote(line: IngredientLine): string {
-  const note = line.note?.trim() ?? "";
-  return note && !fold(line.text).includes(fold(note)) ? note : "";
+/** Where the recipe comes from, for its postcard: "Municipio, Estado", or only the state (or the municipality) it has.
+ *  As `recipeRegion` in server/recipes.go: region terms with a parent are municipalities, the others states; the
+ *  state goes with the municipality's parent when the recipe has both. Empty without region terms (with taxonomy). */
+export function recipeRegion(terms: Term[] | undefined): string {
+  const region = (terms ?? []).filter((term) => term.expand?.taxonomy?.key === "region");
+  const town = region.find((term) => term.parent);
+  const state =
+    (town && region.find((term) => term.id === town.parent)) ?? region.find((term) => !term.parent);
+  return [town, state].flatMap((term) => (term ? label(term.name) : [])).join(", ");
 }

@@ -6,6 +6,7 @@ import {
   getRecipe,
   getRecipeList,
   getRelated,
+  getStoryMedia,
   getVariants,
   latestRecipesQuery,
   publishedWithTerms,
@@ -146,6 +147,24 @@ describe("getRecipe", () => {
     expect(params?.get("expand")).toBe("author,terms,terms.taxonomy");
   });
 
+  it("keeps every field, the public memory (PRD-10) and the panel color included", async () => {
+    let params: URLSearchParams | undefined;
+    const recipe = {
+      id: "r1",
+      slug: "glorias",
+      memory: "En casa de la abuela…",
+      color: "rgba(1, 2, 3, 0.7)",
+    };
+    server.use(
+      http.get(list, ({ request }) => {
+        params = new URL(request.url).searchParams;
+        return HttpResponse.json(page([recipe]));
+      }),
+    );
+    expect(await getRecipe("glorias")).toEqual(recipe);
+    expect(params?.has("fields")).toBe(false);
+  });
+
   it("is null when no published recipe has the slug", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     server.use(http.get(list, () => HttpResponse.json(page([]))));
@@ -184,6 +203,31 @@ describe("getVariants", () => {
   });
 });
 
+describe("getStoryMedia", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const media = "*/api/collections/media/records";
+
+  it("asks for the photos of the recipe in their order", async () => {
+    let params: URLSearchParams | undefined;
+    server.use(
+      http.get(media, ({ request }) => {
+        params = new URL(request.url).searchParams;
+        return HttpResponse.json(page([{ id: "m1" }]));
+      }),
+    );
+    expect(await getStoryMedia("r1")).toEqual([{ id: "m1" }]);
+    expect(params?.get("filter")).toBe('recipe = "r1"');
+    expect(params?.get("sort")).toBe("sort,created");
+  });
+
+  it("returns no photos and logs when PocketBase fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    server.use(http.get(media, () => HttpResponse.json({ message: "boom" }, { status: 500 })));
+    expect(await getStoryMedia("r1")).toEqual([]);
+    expect(log).toHaveBeenCalledWith("recipes: could not list the story photos of", "r1", expect.anything());
+  });
+});
+
 describe("getRelated", () => {
   afterEach(() => vi.restoreAllMocks());
   const related = "*/api/sobremesa/recipes/r1/related";
@@ -196,7 +240,7 @@ describe("getRelated", () => {
     label: { key: "guisados", name: { es: "Guisados", en: "Stews" }, color: "#983511" },
   };
 
-  it("asks the server for three recipes like this one and keeps the cards it sent", async () => {
+  it("asks the server for five recipes like this one and keeps the cards it sent", async () => {
     let limit: string | null | undefined;
     server.use(
       http.get(related, ({ request }) => {
@@ -207,10 +251,10 @@ describe("getRelated", () => {
       }),
     );
     expect(await getRelated("r1")).toEqual([item, { ...item, id: "r3", slug: "r3", cover: "", label: null }]);
-    expect(limit).toBe("3");
+    expect(limit).toBe("5");
   });
 
-  it("drops items a card can't show and labels without a name; never more than three", async () => {
+  it("drops items a card can't show and labels without a name; never more than five", async () => {
     server.use(
       http.get(related, () =>
         HttpResponse.json({
@@ -221,12 +265,14 @@ describe("getRelated", () => {
             { ...item, id: "r4", label: { ...item.label, color: 7 } },
             { ...item, id: "r5" },
             { ...item, id: "r6" },
+            { ...item, id: "r7" },
+            { ...item, id: "r8" },
           ],
         }),
       ),
     );
     const got = await getRelated("r1");
-    expect(got.map((r) => r.id)).toEqual(["r3", "r4", "r5"]);
+    expect(got.map((r) => r.id)).toEqual(["r3", "r4", "r5", "r6", "r7"]);
     expect(got[0]!.label).toBeNull();
     expect(got[1]!.label).toEqual({ ...item.label, color: "" });
   });

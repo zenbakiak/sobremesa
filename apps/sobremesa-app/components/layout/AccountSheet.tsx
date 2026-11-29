@@ -2,9 +2,13 @@
 
 import Link from "next/link";
 import {
+  BookmarkIcon,
   BookOpenIcon,
   LogOutIcon,
+  MailIcon,
+  MessageCircleQuestionMarkIcon,
   NotebookPenIcon,
+  PresentationIcon,
   SettingsIcon,
   ShieldCheckIcon,
   UserIcon,
@@ -20,7 +24,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { t } from "@/lib/i18n";
-import { canModerate } from "@/lib/roles";
+import { canAdmin, canModerate } from "@/lib/roles";
 import { useSignOut } from "@/lib/session";
 import { accountLinks, type NavLink } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
@@ -39,8 +43,8 @@ function Option({ link, Icon }: { link: NavLink; Icon: LucideIcon }) {
 }
 
 /** Account menu (Figma 357:3947, PRD-07): a side sheet, on phones and desktop alike, with the welcome, the name and
- *  the options between rules: the person's recipes and memories (plus moderation for editors and admins), the
- *  profile, then settings and signing out. */
+ *  the options between rules: the person's recipes, memories and saved things (plus moderation for editors and
+ *  admins, and the home's hero, the FAQ and the mails for admins), the profile, then settings and signing out. */
 export function AccountSheet({ name, role, className }: { name: string; role: Role; className?: string }) {
   const signOut = useSignOut();
   return (
@@ -60,7 +64,11 @@ export function AccountSheet({ name, role, className }: { name: string; role: Ro
           <li className="flex flex-col gap-8 border-b border-foreground/60">
             <Option link={accountLinks.recipes} Icon={BookOpenIcon} />
             <Option link={accountLinks.memories} Icon={NotebookPenIcon} />
+            <Option link={accountLinks.saved} Icon={BookmarkIcon} />
             {canModerate(role) && <Option link={accountLinks.moderation} Icon={ShieldCheckIcon} />}
+            {canAdmin(role) && <Option link={accountLinks.heroSlides} Icon={PresentationIcon} />}
+            {canAdmin(role) && <Option link={accountLinks.faqs} Icon={MessageCircleQuestionMarkIcon} />}
+            {canAdmin(role) && <Option link={accountLinks.mail} Icon={MailIcon} />}
           </li>
           <li className="border-b border-foreground/60">
             <Option link={accountLinks.profile} Icon={UserIcon} />

@@ -166,7 +166,7 @@ Mismo patrón que Mis recetas, sobre `notes` (+ `media`), que ya tienen flujo `d
 - Solo editor y admin. Pestañas: **Recetas** y **Memorias**, cada una con lo que está `in_review`, del más antiguo al
   más nuevo, paginado (25), con autor, fecha de envío y búsqueda por título. Contador en cada pestaña.
 - Detalle: vista previa con el mismo aspecto que la página pública (receta v2 / memoria), más los campos que el
-  público no ve (manuscrito, foto de la familia, `shared_by`, `sharer_story`, `memory`).
+  público no ve (manuscrito, foto de la familia, `shared_by`, `sharer_story`; `memory` es pública desde PRD-10, en la postal).
 - Acciones: **Aprobar** (→ `published`, fija `published_at` y slug) y **Devolver** (→ `draft`, nota obligatoria en
   `review_note`, ≤ 2000). Ambas con confirmación y toast; luego regresa a la cola.
 - Tiempo real: la cola se actualiza sola cuando alguien envía o modera.

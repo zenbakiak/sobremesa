@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { FormProvider, useForm } from "react-hook-form";
 import { describe, expect, it } from "vitest";
@@ -39,5 +39,22 @@ describe("MarkdownField", () => {
     await userEvent.click(screen.getByRole("button", { name: es["recipeForm.preview"] }));
     expect(screen.getByRole("heading", { level: 4, name: "Masa" })).toBeInTheDocument();
     expect(screen.getByLabelText("Memoria")).toHaveAccessibleDescription("4 caracteres (entre 100 y 1000)");
+  });
+
+  it("swaps the textarea for the preview and back, keeping the text", async () => {
+    render(<Harness text="#### Masa" />);
+    const area = screen.getByLabelText("Ingredientes");
+    await userEvent.click(screen.getByRole("button", { name: es["recipeForm.preview"] }));
+    expect(area).not.toBeVisible();
+    expect(screen.queryByRole("button", { name: es["recipeForm.heading"] })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Vista previa de «Ingredientes»" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: es["recipeForm.preview"] })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: es["recipeForm.keepWriting"] }));
+    expect(area).toBeVisible();
+    expect(area).toHaveValue("#### Masa");
+    await waitFor(() => expect(area).toHaveFocus());
+    expect(screen.queryByRole("region", { name: "Vista previa de «Ingredientes»" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: es["recipeForm.heading"] })).toBeInTheDocument();
   });
 });

@@ -1,0 +1,11 @@
+Asunto: ¡Bienvenidx a sobremesa!
+Cuerpo:
+¡{{user.name}}, bienvenidx! Nos alegra mucho que tomes asiento y te unas a nosotros en “Sobremesa: recetario de comidas y memorias familiares” aquí puedes compartir aquellas recetas, saberes y memorias de tus seres queridos.
+No necesitas ser experto en la cocina, cualquier receta es bienvenida, solo es necesario que desees compartirla al mundo.
+También puedes leer lo que otras personas han compartido con nosotrxs, guardar aquellas que desees replicar con los tuyos. Asimismo, podrás dar y recibir pequeños corazones en aquellas recetas que sean de tu interés o puedan encantar a lxs demás.
+
+Puedes encontrar nuevas formas de preparar un platillo y también compartir tu experiencia en nuestra sección de memorias, de igual forma, agregar algún recuerdo, ya sea un comentario, poema, anécdota o refrán que pueda surgir al leer sobre este platillo.
+¡Esperamos poder compartir muchos recuerdos!
+
+Por favor no respondas a este correo. Si tienes dudas, escríbelas al {{admin.email}}.
+

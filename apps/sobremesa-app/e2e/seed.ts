@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import PocketBase from "pocketbase";
 
-const PB_URL = process.env.NEXT_PUBLIC_PB_URL ?? "http://127.0.0.1:8090";
+export const PB_URL = process.env.NEXT_PUBLIC_PB_URL ?? "http://127.0.0.1:8090";
 const rootEnv = fileURLToPath(new URL("../../../.env", import.meta.url));
 
 export const seed = {
@@ -14,6 +14,11 @@ export const seed = {
   /** In review too, for the moderation flow (moderacion.spec.ts), which publishes it. */
   moderation: { slug: "e2e-receta-para-moderar", title: "e2e Receta para moderar" },
   memory: { slug: "e2e-memoria-portada", title: "e2e Memoria de portada" },
+  /** A hero slide of the home (PRD-14), first in order; its photo is docs/diseno/assets/Home/Slide1.png made smaller. */
+  heroSlide: {
+    quote: "“e2e La pérdida de un platillo deja el mundo un poquito más oscuro”",
+    signature: "e2e Firma",
+  },
   // A recipe with everything its page shows, classified with two terms of the seeded taxonomy
   // (server/migrations/seed_taxonomy.json and the states of 7_region_states.go), and a memory about it.
   full: {
@@ -24,6 +29,39 @@ export const seed = {
     ingredient: "500 g de harina de trigo",
     unknownIngredient: "1 pizca de polvo de estrellas",
     step: "Amasar la harina con los huevos.",
+    /** With a time, for the "Avísame…" timer (voz.spec.ts); the step after it is what the timer says next. */
+    timedStep: "Hornear 30 minutos.",
+    lastStep: "Dejar enfriar sobre una rejilla.",
+    /** Public since PRD-10: the back of the recipe postcard. */
+    memory:
+      "En la casa de la abuela, el domingo empezaba en la cocina con el borbolleo lento del arroz. " +
+      "Decía ella que el secreto no estaba en la canela sino en la paciencia. ".repeat(8),
+    /** The postcard's front writes the region; the seeded taxonomy has states only (no municipality). */
+    region: "Nuevo León",
+    /** A light red cover, so the server's color (PRD-10) comes out reddish and darkened. */
+    coverColor: { r: 240, g: 128, b: 128 },
+  },
+  /** More published recipes (no terms, so the filters of /buscar don't see them): with the others, the related row
+   *  of `full` has enough cards to scroll sideways at 1440 px. */
+  related: [1, 2, 3].map((n) => ({
+    slug: `e2e-receta-relacionada-${n}`,
+    title: `e2e Receta relacionada ${n}`,
+  })),
+  /** Pre-generated voice of `full` (global-setup.ts): Ingredientes, Preparación, Paso 1 and the notice of Paso 2 have
+   *  their MP3, the rest none. */
+  speech: {
+    voice: "es_MX-claude-high",
+    params: { sentence_silence: 0.35 },
+    sections: ["ingredients", "preparation", "step:1", "notice:2"],
+    missing: "Paso 3",
+  },
+  /** The story of who shared it (PRD-18): text, family and manuscript photos and 3 extra ones (5 in all), and no
+   *  memories (no link to its album). */
+  story: {
+    slug: "e2e-receta-semblanza",
+    title: "e2e Receta con semblanza",
+    sharerStory:
+      "Carmelita tenía un carácter firme y una risa que apuraba el hervor de la sopa.\nCocinaba para todos.",
   },
   /** Fills the fields that ask for 100 to 1000 characters to send a recipe to review. */
   longText: "Una historia de prueba para las pruebas de punta a punta. ".repeat(3),
@@ -61,11 +99,16 @@ export async function adminPb() {
 }
 
 /** Deletes every seeded record (slug starts with "e2e-"), including leftovers of an interrupted run. Recipes written
- *  through the stepper have no slug while they are drafts: those go by their title ("e2e …"). */
+ *  through the stepper have no slug while they are drafts: those go by their title ("e2e …"); hero slides, which
+ *  have neither, by their content, and questions (preguntas.spec.ts) by their question. */
 export async function clean(pb: PocketBase) {
   for (const name of ["notes", "recipes"]) {
     const filter = name === "recipes" ? 'slug ~ "e2e-%" || title ~ "e2e %"' : 'slug ~ "e2e-%"';
     const items = await pb.collection(name).getFullList({ filter, fields: "id" });
     await Promise.all(items.map((r) => pb.collection(name).delete(r.id)));
   }
+  const slides = await pb.collection("hero_slides").getFullList({ filter: 'content ~ "e2e"', fields: "id" });
+  await Promise.all(slides.map((r) => pb.collection("hero_slides").delete(r.id)));
+  const faqs = await pb.collection("faqs").getFullList({ filter: 'question ~ "e2e"', fields: "id" });
+  await Promise.all(faqs.map((r) => pb.collection("faqs").delete(r.id)));
 }

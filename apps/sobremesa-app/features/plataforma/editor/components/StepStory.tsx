@@ -6,20 +6,24 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { t } from "@/lib/i18n";
 import { type RecipeValues, STORY_MAX, STORY_MIN } from "../schemas";
-import { EditorField } from "./EditorField";
+import { EditorField, QUESTION_CONTROL } from "./EditorField";
 import { MarkdownField } from "./MarkdownField";
 import { type FileOwner, PhotoField } from "./PhotoField";
+import { StoryPhotosField } from "./StoryPhotosField";
 
-/** Step 3: who shared the recipe (or that it is one's own), their story, the memory and two optional photos. */
-export function StepStory({ owner }: { owner: FileOwner }) {
+const asIs = (text: string) => text;
+
+/** Step 3: who shared the recipe (or that it is one's own), their story and the memory (Markdown, with titles and a preview) two optional photos and up to three more of the story (PRD-18). */
+export function StepStory({ owner, editable }: { owner: FileOwner; editable: boolean }) {
   const form = useFormContext<RecipeValues>();
   const { errors } = form.formState;
   const own = useWatch({ control: form.control, name: "own_recipe" });
 
   return (
     <>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-6">
-        <div className="flex-1">
+      {/* The checkbox under the field it empties. */}
+      <div className="flex flex-col gap-4">
+        <div>
           <EditorField
             id="recipe-shared_by"
             label={t("recipeForm.sharedBy")}
@@ -30,7 +34,8 @@ export function StepStory({ owner }: { owner: FileOwner }) {
                 {...a11y}
                 {...form.register("shared_by")}
                 disabled={own}
-                className="h-11 bg-background text-lg md:text-lg"
+                placeholder={t("recipeForm.placeholder")}
+                className={`h-14 ${QUESTION_CONTROL}`}
               />
             )}
           </EditorField>
@@ -39,7 +44,7 @@ export function StepStory({ owner }: { owner: FileOwner }) {
           control={form.control}
           name="own_recipe"
           render={({ field }) => (
-            <div className="flex items-center gap-3 sm:mt-11">
+            <div className="flex items-center gap-3">
               <Checkbox
                 id="recipe-own_recipe"
                 ref={field.ref}
@@ -51,7 +56,7 @@ export function StepStory({ owner }: { owner: FileOwner }) {
                 }}
                 className="size-5 bg-background"
               />
-              <Label htmlFor="recipe-own_recipe" className="text-base font-normal">
+              <Label htmlFor="recipe-own_recipe" className="font-cuenta text-base font-normal">
                 {t("recipeForm.ownRecipe")}
               </Label>
             </div>
@@ -61,10 +66,19 @@ export function StepStory({ owner }: { owner: FileOwner }) {
       <MarkdownField
         name="sharer_story"
         label={t("recipeForm.sharerStory")}
+        preview={asIs}
+        placeholder={t("recipeForm.placeholder")}
         min={STORY_MIN}
         max={STORY_MAX}
       />
-      <MarkdownField name="memory" label={t("recipeForm.memory")} min={STORY_MIN} max={STORY_MAX} />
+      <MarkdownField
+        name="memory"
+        label={t("recipeForm.memory")}
+        preview={asIs}
+        placeholder={t("recipeForm.placeholder")}
+        min={STORY_MIN}
+        max={STORY_MAX}
+      />
       <PhotoField
         name="manuscript_photo"
         label={t("recipeForm.manuscript")}
@@ -77,6 +91,7 @@ export function StepStory({ owner }: { owner: FileOwner }) {
         hint={t("recipeForm.optionalPhotoHint")}
         owner={owner}
       />
+      <StoryPhotosField owner={owner} editable={editable} />
     </>
   );
 }

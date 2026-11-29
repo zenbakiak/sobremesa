@@ -14,12 +14,14 @@ export function StepPreparation({ owner }: { owner: FileOwner }) {
         label={t("recipeForm.ingredients")}
         hint={t("recipeForm.ingredientsHint")}
         preview={ingredientsMarkdown}
+        placeholder={t("recipeForm.placeholder")}
       />
       <MarkdownField
         name="instructions"
         label={t("recipeForm.instructions")}
         hint={t("recipeForm.instructionsHint")}
         preview={asIs}
+        placeholder={t("recipeForm.placeholder")}
       />
       <PhotoField name="cover" label={t("recipeForm.cover")} hint={t("recipeForm.coverHint")} owner={owner} />
     </>

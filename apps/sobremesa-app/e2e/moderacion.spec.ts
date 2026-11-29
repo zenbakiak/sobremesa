@@ -38,6 +38,10 @@ test("un editor devuelve una receta con nota; el autor la corrige y la reenvía;
 
   // Send it back: the note is required.
   await openReview(page);
+  // The preview is the public page's content: the sharer's story comes right after the hero.
+  await expect(page.getByRole("region", { name: es["story.label"].replace("{title}", title) })).toContainText(
+    seed.longText.trim(),
+  );
   await expect(page.getByRole("region", { name: es["moderation.private"] })).toContainText(
     seed.longText.trim(),
   );

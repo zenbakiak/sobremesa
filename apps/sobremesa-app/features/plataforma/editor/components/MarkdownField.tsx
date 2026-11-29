@@ -1,16 +1,18 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
-import { EyeIcon, HeadingIcon } from "lucide-react";
+import { EyeIcon, HeadingIcon, PencilIcon } from "lucide-react";
 import { Markdown } from "@/components/Markdown";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/i18n";
-import { EditorField } from "./EditorField";
+import { cn } from "@/lib/utils";
+import { EditorField, FieldLookContext, QUESTION_CONTROL } from "./EditorField";
 
-/** The text fields of the recipe stepper and the memory form (`body`). */
-type TextField = "ingredients_text" | "instructions" | "summary" | "sharer_story" | "memory" | "body";
+/** The text fields of the recipe stepper, the memory form (`body`) and the FAQ form (`answer`). */
+type TextField =
+  "ingredients_text" | "instructions" | "summary" | "sharer_story" | "memory" | "body" | "answer";
 
 /** `text` with a Markdown title ("#### ") at the start of the line where the cursor is (once). */
 export function withHeading(text: string, cursor: number) {
@@ -21,7 +23,8 @@ export function withHeading(text: string, cursor: number) {
 
 /**
  * A textarea of the stepper or the memory form. With `preview`, it has a "Título" button (`####`, the only formatting PRD-07 asks
- * for) and shows how the text will read; with `min`/`max`, a character count.
+ * for) and a "Vista previa" toggle that swaps the textarea (hidden, not unmounted, so it keeps its value and its
+ * registration) for how the text will read; with `min`/`max`, a character count (worded by `countText` when given).
  */
 export function MarkdownField({
   name,
@@ -30,6 +33,8 @@ export function MarkdownField({
   preview,
   min,
   max,
+  countText,
+  placeholder,
 }: {
   name: TextField;
   label: string;
@@ -37,6 +42,8 @@ export function MarkdownField({
   preview?: (text: string) => string;
   min?: number;
   max?: number;
+  countText?: (n: number) => string;
+  placeholder?: string;
 }) {
   const form = useFormContext<Record<TextField, string>>();
   const value = useWatch({ control: form.control, name }) ?? "";
@@ -45,6 +52,8 @@ export function MarkdownField({
   const area = useRef<HTMLTextAreaElement | null>(null);
   const { ref, ...field } = form.register(name);
   const id = `recipe-${name}`;
+  const question = useContext(FieldLookContext) === "pregunta";
+  const pill = question ? "rounded-full font-cuenta" : undefined;
 
   const addHeading = () => {
     const el = area.current;
@@ -56,13 +65,21 @@ export function MarkdownField({
     });
   };
 
+  const togglePreview = () => {
+    setShowPreview(!showPreview);
+    // Back to writing: the textarea shows again with the cursor in it.
+    if (showPreview) requestAnimationFrame(() => area.current?.focus());
+  };
+
   const length = [...value.trim()].length;
   const count =
     max === undefined
       ? undefined
-      : min === undefined
-        ? t("recipeForm.count", { n: length, max })
-        : t("recipeForm.countRange", { n: length, min, max });
+      : countText
+        ? countText(length)
+        : min === undefined
+          ? t("recipeForm.count", { n: length, max })
+          : t("recipeForm.countRange", { n: length, min, max });
 
   return (
     <EditorField id={id} label={label} hint={hint} count={count} error={error}>
@@ -70,34 +87,39 @@ export function MarkdownField({
         <div className="flex flex-col gap-2">
           {preview && (
             <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" onClick={addHeading} aria-controls={id}>
-                <HeadingIcon aria-hidden />
-                {t("recipeForm.heading")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                aria-pressed={showPreview}
-                onClick={() => setShowPreview((v) => !v)}
-              >
-                <EyeIcon aria-hidden />
-                {t("recipeForm.preview")}
+              {!showPreview && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={addHeading}
+                  aria-controls={id}
+                  className={pill}
+                >
+                  <HeadingIcon aria-hidden />
+                  {t("recipeForm.heading")}
+                </Button>
+              )}
+              <Button type="button" variant="outline" onClick={togglePreview} className={pill}>
+                {showPreview ? <PencilIcon aria-hidden /> : <EyeIcon aria-hidden />}
+                {t(showPreview ? "recipeForm.keepWriting" : "recipeForm.preview")}
               </Button>
             </div>
           )}
           <Textarea
             {...field}
             {...a11y}
+            placeholder={placeholder}
+            hidden={preview && showPreview}
             ref={(el) => {
               ref(el);
               area.current = el;
             }}
-            className="min-h-40 bg-background text-lg md:text-lg"
+            className={cn("min-h-40 bg-background text-lg md:text-lg", question && QUESTION_CONTROL)}
           />
           {preview && showPreview && (
             <section
               aria-label={t("recipeForm.previewOf", { label })}
-              className="rounded-md border bg-papel px-4 py-3"
+              className={cn("rounded-md border bg-papel px-4 py-3", question && "rounded-xl")}
             >
               {value.trim() ? (
                 <Markdown>{preview(value)}</Markdown>

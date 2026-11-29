@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { Markdown } from "./Markdown";
 
@@ -51,5 +52,51 @@ describe("Markdown", () => {
       "href",
       "https://sobremesa.mx/recetas/x",
     );
+  });
+
+  it("groups each #### with its text up to the next title of level 4 or higher, only when asked", () => {
+    const md =
+      "Intro.\n\n#### Marinar\n\nUnta **la carne** con [sal](https://x.mx).\n\n##### Tip\n\n- Deja\n- reposar\n\n### Otra\n\nFuera.\n\n#### Cocinar\n\nAsa.";
+    const h4Sections = {
+      className: "seccion",
+      title: (h4: ReactNode, s: { n: number; title: string }) => (
+        <div data-title={s.title} data-n={s.n}>
+          {h4}
+        </div>
+      ),
+    };
+    const { container, rerender } = render(<Markdown h4Sections={h4Sections}>{md}</Markdown>);
+    const sections = [...container.querySelectorAll("section.seccion")];
+    expect(sections).toHaveLength(2);
+    const rows = sections.map((s) => s.firstElementChild as HTMLElement);
+    expect(rows.map((r) => [r.dataset.n, r.dataset.title])).toEqual([
+      ["1", "Marinar"],
+      ["2", "Cocinar"],
+    ]);
+    expect(sections[0]).toHaveTextContent("Tip");
+    expect(sections[0]).not.toHaveTextContent("Fuera.");
+    expect(container.querySelector("h4")).not.toHaveAttribute("data-section");
+
+    rerender(<Markdown>{md}</Markdown>);
+    expect(container.querySelector("section")).toBeNull();
+    expect(container.querySelector("[data-title]")).toBeNull();
+  });
+
+  it("leaves raw HTML out of a #### section and its title", () => {
+    const h4Sections = {
+      className: "",
+      title: (h4: ReactNode, s: { n: number; title: string }) => <div data-title={s.title}>{h4}</div>,
+    };
+    const { container } = render(
+      <Markdown h4Sections={h4Sections}>
+        {
+          '#### Salsa <b>oculto1</b>\n<script>alert(2)</script>\n\nMuele <img src=x onerror="alert(3)"> el chile <span>oculto4</span> fin.\n\n<div>\noculto5\n</div>'
+        }
+      </Markdown>,
+    );
+    expect((container.querySelector("[data-title]") as HTMLElement).dataset.title).toBe("Salsa");
+    expect(container.querySelector("section")).toHaveTextContent(/^Salsa\s+Muele\s+el chile\s+fin\.$/);
+    expect(container.textContent).not.toMatch(/oculto|alert/);
+    expect(container.querySelector("script, img, span, b")).toBeNull();
   });
 });

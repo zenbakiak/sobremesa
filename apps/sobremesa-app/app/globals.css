@@ -1,5 +1,18 @@
+/* Hallmark · checked: 2026-11-16 · genre: editorial (inferred)
+ * floor: 1 open by owner decision (receta-acento, 2026-11-07), the rest measured or false (see the handoff) · fixed: 10a, 34, 40, 41, 44b, 44d, 81, 7b, 26b, F16, F22, F26
+ * structural: printed (44c, 58, 77, 78, 79) · built: the project · redesign: polish · v2.0.0 */
+/* Hallmark · waive 28b · videos are the memories people paste, no frame stored · a pasted video has no poster file until the server makes one */
+/* Hallmark · waive 3 · album entries pasted on the board, not feature tiles · each tile is a memory someone pasted */
+/* Hallmark · waive 49b · a sentence link naming the recipe album · the recipe title is the owner's and long */
+/* Hallmark · waive 85 · /entrar is the sign-in page itself · Entrar: the page ends on its own form to entrar */
+/* Hallmark · waive 81 · data-slot=hue is the tinted band under each title, painted over a photo · the band of every receta, not an empty picture */
+/* Hallmark · dismissed 73 · the "Saltar al contenido" skip link sits under the header until focused; coverflow cards overlap by design */
 @import "tailwindcss";
 @import "tw-animate-css";
+
+/* The site is light only: shadcn's `dark:` styles apply under a `.dark` class (never set), not the system's
+   dark mode, which tinted form fields gray on phones and computers set to dark. */
+@custom-variant dark (&:is(.dark *));
 
 /* The only place with raw color values (ADR-0009). Palette from docs/diseno/README.md (Figma "Palette" 218:92 and
    measured colors). Components use the semantic shadcn tokens below; the palette names are for decorative use. */
@@ -20,21 +33,61 @@
   /* Dark scrim under the bands (not in Figma): white text stays ≥ 4.5:1 even over a pure-white photo (4.88 under
      the amber band, 5.2 under the sage one). */
   --color-banda-velo: rgba(0, 0, 0, 0.7);
-  /* Recipe page (docs/diseno/contexto/recipe-show.md): hero panel, its talavera flowers and the text on it. */
+  /* Recipe page (docs/diseno/contexto/recipe-show-v3.md, PRD-10). The hero panel is a veil of the recipe's own color
+     (the server picks it from the cover, darkened until papel on it is ≥ 3:1) over public/receta-fondo.png. The page
+     sets --color-receta-panel on its <article>; this is the fallback for recipes without a cover or a color. */
   --color-vino: #874d4a;
-  --color-vino-patron: #7c3e36;
+  --color-receta-panel: rgba(124, 62, 54, 0.7);
   --color-papel: #faf6f0;
-  /* Recipe body v2 (docs/diseno/contexto/recipe-show-v2.md): a translucent veil over the golden flower tile
-     (public/receta-fondo.png) and the accent of its titles. Both will change per recipe later (override the
-     variable on the page); for now the values sampled from the capture (the veil leaves ≈ crema #fcf9e9).
-     Contrast of the accent is design's call (decision 2026-11-07): not darkened here. */
-  --color-receta-velo: rgba(252, 249, 233, 0.92);
+  /* Recipe body: plain peach (v3) and the accent of its titles. Contrast of the accent is design's call (decision
+     2026-11-07): not darkened here. */
+  --color-receta-velo: #feeee2;
   --color-receta-acento: #d3a372;
   --color-receta-linea: #a27a3a;
   --color-receta-separador: #956821;
-  /* "Recetas relacionadas" band and its talavera flowers. */
-  --color-relacionadas: #80a2c0;
-  --color-relacionadas-patron: #6d88a3;
+  /* "Recetas relacionadas" band (the footer's background) and its near-black text. */
+  --color-relacionadas: #f7f9f7;
+  --color-relacionadas-tinta: #181908;
+  /* Recipe postcard (PostalAnimada.png, PostalAnimada2.png): the veil under the dialog, the shade over the cover so
+     its handwriting reads, the printed heading and the ink of the memory. */
+  --color-postal-velo: rgba(0, 0, 0, 0.8);
+  --color-postal-sombra: rgba(0, 0, 0, 0.25);
+  --color-postal-imprenta: var(--color-tinta);
+  --color-postal-tinta: #335695;
+  /* Hallmark polish: a tinta shade between the recipe panel's veil and its background image, and over a recipe
+     label's own color, so papel on them reaches 4.5:1 for small text (the veil is translucent: the server's ≥ 3:1 is
+     measured on the color alone, and the light pattern under it lowered it to 2.88). */
+  --color-receta-sombra: color-mix(in oklab, var(--color-tinta) 55%, transparent);
+
+  /* Album cards ("Entrada", docs/diseno/contexto/album-y-recuerdos.md): the gray of an unpressed ♥ or bookmark and
+     the paper shadow, in three layers. */
+  --color-entrada-apagado: #7d766d;
+  --shadow-papel:
+    0 1px 1px color-mix(in oklab, var(--color-cafe) 25%, transparent),
+    0 6px 10px -2px color-mix(in oklab, var(--color-cafe) 28%, transparent),
+    0 20px 30px -10px color-mix(in oklab, var(--color-cafe) 38%, transparent);
+
+  /* Recipe form v2 (CrearReceta.png, PRD-15): the header's cream (under public/receta-mosaicos.webp), its title (the
+     capture's #ab8e6c darkened with café to reach 3:1 on that cream: 2.75 as drawn), the recommendations card, the step
+     numbers and the "Anterior" button ("Siguiente" is --color-receta-acento). */
+  --color-formulario-cabecera: #f7f2e1;
+  --color-formulario-titulo: color-mix(in oklab, #ab8e6c 75%, var(--color-cafe));
+  --color-formulario-salmon: #f1d8c5;
+  --color-formulario-azul: #7da6be;
+  --color-formulario-durazno: #ebc5a3;
+
+  /* Frequently asked questions (FAQContact.png, PRD-16): the page's cream (under public/faq-mosaicos.webp), the light
+     blue of the hero card and the questions, and the brown of the side menu and the contact labels (the capture's
+     #826c51 darkened with café to reach 4.5:1 on that cream: 4.37 as drawn). */
+  --color-faq-fondo: #f5f0e9;
+  --color-faq-cielo: #b5d2e5;
+  --color-faq-enlace: color-mix(in oklab, #826c51 75%, var(--color-cafe));
+  /* Nosotrxs (AboutUs.png, PRD-19): the page's cream, under public/nosotrxs-mosaicos.webp. */
+  --color-nosotrxs-fondo: #f5f1ea;
+  /* Public profile (Profile-*.png, PRD-17): the page's cream (under public/perfil-cabecera.webp too) and the brown gray
+     of the name and the bio (8.9:1 on that cream). */
+  --color-perfil-fondo: #f5f0e9;
+  --color-perfil-nombre: #48413b;
 
   /* Cenefa relief (not in Figma, asked by the user): a light edge along its bottom, a tight contact shadow and a soft
      one, so the strip reads as raised a little over the content. */
@@ -51,19 +104,40 @@
   --text-logo-hero--line-height: 1;
   --text-subtitulo: 2rem;
   --text-subtitulo--line-height: 2.5rem;
-  --aspect-hero: 1440 / 756;
   --aspect-receta: 433.57 / 682.64;
   --aspect-memoria: 571 / 375;
-  /* Photo of a related-recipe card (recipe-show-v2.md: 450 × 330). */
-  --aspect-relacionada: 450 / 330;
+  /* Photo of a related-recipe card (recipe-show-v3.md: 450 × 234) and the postcard (1128 × 716). */
+  --aspect-relacionada: 450 / 234;
+  --aspect-postal: 1128 / 716;
+  /* A carousel photo of /nosotrxs on desktop (AboutUs.png: 783 × 337). */
+  --aspect-nosotrxs: 783 / 337;
+  /* Photo of a light recipe card of the public profile (Profile-misRecetas.png: 280 × 250). */
+  --aspect-perfil-receta: 280 / 250;
+  /* Recipe page v3: hero summary and step text (24 and 22 px on a 38 px line), section titles (40 px), step titles
+     (a bit bigger than v2's 30 px, decision 3 of PRD-10) and related-card titles (28 px). */
+  --text-resumen: 1.5rem;
+  --text-resumen--line-height: 2.375rem;
+  --text-paso: 1.375rem;
+  --text-paso--line-height: 2.375rem;
+  --text-titulo-seccion: 2.5rem;
+  --text-titulo-seccion--line-height: 1.2;
+  --text-titulo-paso: 2rem;
+  --text-titulo-paso--line-height: 1.25;
+  --text-tarjeta: 1.75rem;
+  --text-tarjeta--line-height: 1.3;
+  --tracking-receta: 0.1em;
+  /* Home v2 (PRD-14, HomeSlide1.png, HomeV2.png): the wide letter spacing of the quotes. */
+  --tracking-cita: 0.12em;
   --spacing-memoria: 35.6875rem;
 }
 
 /* WCAG contrast (normal text needs 4.5:1; large text and UI parts 3:1):
    foreground/background tinta on crema 13.51 · secondary crema on cobalto 9.21 · muted café on hueso 6.54 ·
-   café on crema 7.53 · ring cobalto on crema 9.21 · papel on vino 6.1 (recipe hero; focus there is papel too).
-   primary crema on caléndula 3.57 (tinta 3.78, white 3.78): passes AA only for large text (≥ 24 px, or ≥ 18.66 px
-   bold) and non-text UI. Caléndula is not a color for small text or small-text buttons. */
+   café on crema 7.53 · ring cobalto on crema 9.21 · papel on the recipe panel ≥ 3:1, for large text (the server darkens
+   its color, PRD-10; focus there is papel too).
+   crema on caléndula 3.57 (tinta 3.78, white 3.78): passes AA only for large text and non-text UI, so --primary is
+   caléndula darkened with tinta (crema on it ≈ 5.2): buttons keep the orange and their small text reads.
+   input: café at 65 % on crema 3.37, the 3:1 a field's edge needs. */
 :root {
   --radius: 0.625rem;
   --background: var(--color-crema);
@@ -72,7 +146,7 @@
   --card-foreground: var(--color-tinta);
   --popover: var(--color-crema);
   --popover-foreground: var(--color-tinta);
-  --primary: var(--color-calendula);
+  --primary: color-mix(in oklab, var(--color-calendula) 72%, var(--color-tinta));
   --primary-foreground: var(--color-crema);
   --secondary: var(--color-cobalto);
   --secondary-foreground: var(--color-crema);
@@ -80,14 +154,16 @@
   --muted-foreground: var(--color-cafe);
   --accent: var(--color-hueso);
   --accent-foreground: var(--color-tinta);
-  --destructive: var(--color-calendula);
+  --destructive: var(--primary);
   --border: color-mix(in oklab, var(--color-cafe) 25%, transparent);
-  --input: color-mix(in oklab, var(--color-cafe) 35%, transparent);
+  --input: color-mix(in oklab, var(--color-cafe) 65%, transparent);
   --ring: var(--color-cobalto);
 }
 
 @theme inline {
   --font-logo: var(--font-reenie-beanie);
+  /* Handwriting of the recipe postcard (Reenie Beanie, its only weight: 400). */
+  --font-postal: var(--font-reenie-beanie);
   --font-serif: var(--font-playfair-display);
   /* Hero, section titles and cards use Playfair (not Display) at optical size 12 (docs/diseno/contexto/247-99755-hero.md). */
   --font-titulo: var(--font-playfair);
@@ -131,8 +207,24 @@
   * {
     @apply border-border outline-ring;
   }
+  html,
+  body {
+    overflow-x: clip;
+  }
+  html {
+    scrollbar-color: var(--color-cafe) var(--color-hueso);
+  }
   body {
     @apply bg-background font-serif text-foreground;
+  }
+  ::selection {
+    background-color: var(--color-cobalto);
+    color: var(--color-crema);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
   /* Keyboard focus: 2 px solid cobalto, offset so it stays visible on photos and on the cream background. */
   :where(a, button, [tabindex]):focus-visible {
@@ -166,10 +258,11 @@
     aspect-ratio: var(--aspect-receta);
     transform: translate(-50%, -50%);
     border-radius: 1.73rem;
-    /* No overflow: hidden here: it would clip the focus ring; the card link inherits the radius and clips. */
+    /* No overflow: hidden here: it would clip the focus ring; the card link inherits the radius and clips.
+       Side cards shrink with scale(), not width (Hallmark polish: width can't be animated on the compositor); the
+       factors are the old widths over the active one, and the radii are divided by them to keep the 1.466rem look. */
     transition:
       transform 400ms ease,
-      width 400ms ease,
       opacity 400ms ease;
   }
   .coverflow-slide > * {
@@ -187,29 +280,28 @@
     .coverflow-slide:not([data-pos="0"]) {
       opacity: 1;
       visibility: visible;
-      border-radius: 1.466rem;
     }
     .coverflow-slide[data-pos="-1"],
     .coverflow-slide[data-pos="1"] {
-      width: 22.969rem;
       z-index: 2;
+      border-radius: calc(1.466rem / 0.8476);
     }
     .coverflow-slide[data-pos="-2"],
     .coverflow-slide[data-pos="2"] {
-      width: 19.851rem;
       z-index: 1;
+      border-radius: calc(1.466rem / 0.7326);
     }
     .coverflow-slide[data-pos="-2"] {
-      transform: translate(calc(-50% - 28.85rem), -50%);
+      transform: translate(calc(-50% - 28.85rem), -50%) scale(0.7326);
     }
     .coverflow-slide[data-pos="-1"] {
-      transform: translate(calc(-50% - 16.24rem), -50%);
+      transform: translate(calc(-50% - 16.24rem), -50%) scale(0.8476);
     }
     .coverflow-slide[data-pos="1"] {
-      transform: translate(calc(-50% + 16.24rem), -50%);
+      transform: translate(calc(-50% + 16.24rem), -50%) scale(0.8476);
     }
     .coverflow-slide[data-pos="2"] {
-      transform: translate(calc(-50% + 28.85rem), -50%);
+      transform: translate(calc(-50% + 28.85rem), -50%) scale(0.7326);
     }
     .coverflow-slide[data-pos="far"] {
       opacity: 0;
@@ -223,27 +315,188 @@
   }
 }
 
-/* Talavera flowers over the recipe hero panel (docs/diseno/contexto/recipe-show.md): a staggered grid, one flower at
-   the corners of each 200 × 170 px tile and one in its middle. The SVG is a mask, so the color stays a token. The
-   panel needs `isolate` so the flowers sit behind its content. */
+/* Frequently asked questions (PRD-16): the faint tiles of the whole page, repeated at the capture's size (a tile is
+   ~340 px of the 1440 px frame; scripts/preguntas.ts fades them into the cream). */
 @layer components {
-  .talavera::before {
-    content: "";
+  .faq-fondo {
+    background: var(--color-faq-fondo) url("/faq-mosaicos.webp") top center / 128rem auto repeat;
+  }
+}
+
+/* Nosotrxs (PRD-19): the faint tiles of the whole page, repeated at the capture's size (a tile is ~137 px of the
+   1440 px frame; scripts/nosotrxs.ts fades them into the cream). */
+@layer components {
+  .nosotrxs-fondo {
+    background: var(--color-nosotrxs-fondo) url("/nosotrxs-mosaicos.webp") top center / 51.25rem auto repeat;
+  }
+}
+
+/* Public profile (PRD-17): the band of rosettes at its top, repeated sideways at the capture's size (a rosette every
+   ~100 px of the 1440 px frame; scripts/perfil.ts fades them into the cream). */
+@layer components {
+  .perfil-cabecera {
+    background: var(--color-perfil-fondo) url("/perfil-cabecera.webp") top left / 31.25rem auto repeat-x;
+  }
+}
+
+/* Recipe page v3 (PRD-10). */
+@layer components {
+  /* Hero panel: the recipe's color as a veil over the background image. */
+  .receta-panel {
+    background-image:
+      linear-gradient(var(--color-receta-panel), var(--color-receta-panel)),
+      linear-gradient(var(--color-receta-sombra), var(--color-receta-sombra)), url("/receta-fondo.png");
+  }
+  /* A recipe's label over its photo (related recipes): its own color, shaded so papel on it reads. */
+  .receta-etiqueta {
+    background-image: linear-gradient(var(--color-receta-sombra), var(--color-receta-sombra));
+  }
+  /* Recipe body: plain peach. */
+  .receta-fondo {
+    background-color: var(--color-receta-velo);
+  }
+  /* Story of who shared the recipe and "¿Esta receta te evocó algún recuerdo?" (PRD-18, RecipeDetailV4.png): their
+     tiles, already faded into the color under them by scripts/semblanza.ts, at the capture's size. */
+  .semblanza-fondo {
+    background: var(--color-crema) url("/semblanza-mosaico.webp") top center / 25rem auto repeat;
+  }
+  .recuerdo-fondo {
+    background: var(--color-receta-velo) url("/recuerdo-mosaicos.webp") center / 77rem auto repeat;
+  }
+  /* Related recipes: a row that starts aligned with the content (x 30 of the 1440 px frame, centered beyond it) and
+     runs to the right edge of the window, scrolling sideways. */
+  .relacionadas-fila {
+    --relacionadas-inicio: max(1.25rem, calc((100vw - var(--container-contenido)) / 2 + 1.25rem));
+    padding-inline: var(--relacionadas-inicio) 1.25rem;
+    scroll-padding-inline: var(--relacionadas-inicio);
+  }
+  @media (width >= 48rem) {
+    .relacionadas-fila {
+      --relacionadas-inicio: max(1.875rem, calc((100vw - var(--container-contenido)) / 2 + 1.875rem));
+    }
+  }
+}
+
+/* Recipe postcard (PostalAnimada.png, PostalAnimada2.png): 1128 × 716 at most, within 90 % of the window (the margins
+   on phones). It is a size container: the handwriting scales with its width (cqw = 1 % of the card's width), so the
+   sizes below are the capture's px over 11.28. On phones that handwriting would be too small to read (Reenie Beanie is
+   thin), so each text has a floor in rem, below the capture's size at 1128 px: max(floor, cqw) only rises on small
+   cards. Turning it over is a 3D flip; with reduced motion, a short fade. */
+@layer components {
+  .postal {
+    /* dvw: the dialog locks scrolling while open, so there is no scrollbar to overflow. */
+    width: min(calc(100dvw - 2rem), 70.5rem, calc(90dvh * 1128 / 716));
+    aspect-ratio: var(--aspect-postal);
+    container-type: inline-size;
+    perspective: 250cqw;
+  }
+  .postal-giro {
+    position: relative;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.8s ease-in-out;
+  }
+  .postal-giro[data-volteada="true"] {
+    transform: rotateY(180deg);
+  }
+  .postal-cara {
     position: absolute;
     inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-color: var(--color-vino-patron);
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 200 170'%3E%3Cdefs%3E%3Cpath id='l' d='M0-9C9-15 9-28 0-41C-9-28-9-15 0-9Z'/%3E%3Cpath id='s' d='M0-10C6-14 6-23 0-30C-6-23-6-14 0-10Z'/%3E%3Cg id='f'%3E%3Ccircle r='3.5'/%3E%3Cuse xlink:href='%23l'/%3E%3Cuse xlink:href='%23l' transform='rotate(90)'/%3E%3Cuse xlink:href='%23l' transform='rotate(180)'/%3E%3Cuse xlink:href='%23l' transform='rotate(270)'/%3E%3Cuse xlink:href='%23s' transform='rotate(45)'/%3E%3Cuse xlink:href='%23s' transform='rotate(135)'/%3E%3Cuse xlink:href='%23s' transform='rotate(225)'/%3E%3Cuse xlink:href='%23s' transform='rotate(315)'/%3E%3C/g%3E%3C/defs%3E%3Cuse xlink:href='%23f' x='100' y='85'/%3E%3Cuse xlink:href='%23f'/%3E%3Cuse xlink:href='%23f' x='200'/%3E%3Cuse xlink:href='%23f' y='170'/%3E%3Cuse xlink:href='%23f' x='200' y='170'/%3E%3C/svg%3E");
-    mask-size: 12.5rem 10.625rem;
+    overflow: hidden;
+    backface-visibility: hidden;
   }
-  /* The same flowers, darker blue, over the "Recetas relacionadas" band. */
-  .talavera-cielo::before {
-    background-color: var(--color-relacionadas-patron);
+  .postal-reverso {
+    transform: rotateY(180deg);
   }
-  /* Recipe body: the veil color painted over the repeated flower tile. */
-  .receta-fondo {
-    background-image:
-      linear-gradient(var(--color-receta-velo), var(--color-receta-velo)), url("/receta-fondo.png");
+  /* Front: the title top right, the region bottom left, the flip icon bottom right. */
+  .postal-titulo {
+    top: 5cqw;
+    right: 5cqw;
+    max-width: 60%;
+    font-size: max(1.5rem, 4.25cqw);
+    line-height: 1.25;
+    text-align: right;
   }
+  .postal-region {
+    bottom: 2cqw;
+    left: 7.8cqw;
+    font-size: max(1.125rem, 2.13cqw);
+  }
+  .postal-voltear {
+    right: 3cqw;
+    bottom: 3cqw;
+    width: max(1.25rem, 3.5cqw);
+    height: max(1.25rem, 3.5cqw);
+  }
+  /* Back: "Tarjeta Postal" / "Carte Postale" centered on top, the stamp at the left, the postmark over the title.
+     The stamp and postmark files have transparent margins: their widths make the visible ink ~95 and ~170 px. */
+  .postal-encabezado {
+    top: 3.5cqw;
+  }
+  .postal-encabezado-es {
+    font-size: max(1.25rem, 2.84cqw);
+    letter-spacing: 0.2em;
+  }
+  .postal-encabezado-fr {
+    font-size: max(1rem, 1.6cqw);
+  }
+  .postal-timbre {
+    top: 2.5cqw;
+    left: 4cqw;
+    width: 9.4cqw;
+    margin-left: 2em;
+    transform: rotate(-25deg);
+  }
+  .postal-sello {
+    top: 2cqw;
+    left: 52cqw;
+    width: 16.7cqw;
+  }
+  /* The memory: below the heading (the margin narrows the box between top and bottom), scrolling inside the card when
+     it doesn't fit. On narrow cards its wide letter spacing would leave two or three words a line: half of it there. */
+  .postal-memoria {
+    top: 16cqw;
+    margin-top: 2em;
+    padding: 0 9cqw 4cqw;
+    font-size: max(1.375rem, 3cqw);
+    line-height: 1.1;
+    letter-spacing: 0.25em;
+  }
+  /* Narrow cards (phones): the floors above make the heading wide next to a stamp that keeps its 2em margin, so the
+     heading is centered in the space right of that margin (the same 2em) and its letter spacing halves; with both,
+     the ink of "Tarjeta Postal" stays clear of the stamp down to 320 px windows. */
+  @container (width < 40rem) {
+    .postal-encabezado {
+      padding-left: 2em;
+    }
+    .postal-encabezado-es {
+      letter-spacing: 0.1em;
+    }
+    .postal-memoria {
+      letter-spacing: 0.12em;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .postal-giro,
+    .postal-giro[data-volteada="true"] {
+      transform: none;
+      transition: none;
+    }
+    .postal-cara {
+      transition: opacity 0.2s ease-in-out;
+    }
+    .postal-reverso,
+    .postal-giro[data-volteada="true"] .postal-frente {
+      transform: none;
+      opacity: 0;
+    }
+    .postal-giro[data-volteada="true"] .postal-reverso {
+      opacity: 1;
+    }
+  }
+}
+
+/* Album board (PRD-11 §4, "Álbum de la receta"): the white sheet the memories are pasted on. */
+@theme {
+  --color-tablero: #fffdf6;
 }

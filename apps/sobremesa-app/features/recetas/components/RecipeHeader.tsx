@@ -1,40 +1,64 @@
 import Image from "next/image";
-import { t } from "@/lib/i18n";
+import Link from "next/link";
+import { authorLink } from "@/lib/authors";
+import { t, tAround } from "@/lib/i18n";
 import { fileUrl } from "@/lib/pb";
 import { cn } from "@/lib/utils";
+import { recipeRegion } from "../format";
 import type { RecipeDetail } from "../queries";
+import { RecipePostcard } from "./RecipePostcard";
 import { RecipeTerms } from "./RecipeTerms";
 import { RecipeTimes } from "./RecipeTimes";
 
-/** Hero of a recipe page: the cover bleeding to the left edge and, beside it (below on phones), the wine panel with
- *  the title, summary, who shared it, its classifications and its times. */
+/** Hero of a recipe page (recipe-show-v3.md): the cover bleeding to the left edge, a button that opens the recipe's
+ *  postcard, and beside it (below on phones) the panel in the recipe's color (`--color-receta-panel`, set on the
+ *  page's <article>) with the title, summary, who shared it (a link to their profile), its classifications and its times. */
 export function RecipeHeader({ recipe }: { recipe: RecipeDetail }) {
-  const author = recipe.expand?.author?.name;
+  const author = authorLink(recipe.author, recipe.expand?.author);
+  const [byBefore, byAfter] = tAround("recipe.by", "name");
   return (
     <header
       className={cn(
         "grid grid-cols-[minmax(0,1fr)] font-receta lg:min-h-157.5",
-        recipe.cover && "lg:grid-cols-[minmax(0,670fr)_minmax(0,770fr)]",
+        recipe.cover && "lg:grid-cols-[minmax(0,594fr)_minmax(0,846fr)]",
       )}
     >
       {recipe.cover ? (
-        <div className="relative aspect-3/2 lg:aspect-auto">
+        <RecipePostcard
+          title={recipe.title}
+          cover={fileUrl(recipe, recipe.cover)}
+          region={recipeRegion(recipe.expand?.terms)}
+          memory={recipe.memory ?? ""}
+          className="relative block aspect-3/2 cursor-zoom-in focus-visible:-outline-offset-4 focus-visible:outline-papel lg:aspect-auto"
+        >
           <Image
             src={fileUrl(recipe, recipe.cover, "1200x800")}
             alt={t("card.photoAlt", { title: recipe.title })}
             fill
             preload
-            sizes="(min-width: 64rem) 47vw, 100vw"
+            sizes="(min-width: 64rem) 41vw, 100vw"
             className="object-cover"
           />
-        </div>
+        </RecipePostcard>
       ) : null}
-      <div className="talavera relative isolate flex flex-col gap-8 bg-vino px-5 py-10 text-papel md:px-12.5 md:py-12 lg:gap-10 [&_a:focus-visible]:outline-papel">
+      <div className="receta-panel flex flex-col gap-8 px-5 py-10 text-papel md:px-12.5 md:py-12 [&_a:focus-visible]:outline-papel">
         <h1 className="text-5xl leading-tight wrap-break-word italic md:text-7xl">{recipe.title}</h1>
-        {recipe.summary && <p className="text-lg leading-7 md:text-justify">{recipe.summary}</p>}
+        {recipe.summary && <p className="text-lg/8 tracking-receta md:text-resumen">{recipe.summary}</p>}
         {(author || recipe.source) && (
-          <div className="flex flex-col gap-1 text-lg wrap-anywhere">
-            {author && <p>{t("recipe.by", { name: author })}</p>}
+          <div className="flex flex-col gap-1 text-lg tracking-receta wrap-anywhere">
+            {author && (
+              <p>
+                {byBefore}
+                {author.href ? (
+                  <Link href={author.href} className="underline underline-offset-4">
+                    {author.name}
+                  </Link>
+                ) : (
+                  author.name
+                )}
+                {byAfter}
+              </p>
+            )}
             {recipe.source && <p>{t("recipe.source", { source: recipe.source })}</p>}
           </div>
         )}

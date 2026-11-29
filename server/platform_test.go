@@ -285,8 +285,9 @@ func TestPlatformIngredientLines(t *testing.T) {
 func TestNotePlatformRules(t *testing.T) {
 	e := newEnv(t)
 	me := e.users["author"].Id
-	e.must(e.do("author", "POST", notesURL, map[string]any{"author": me, "title": "x", "review_note": "ok"}), 403)
-	r := e.must(e.do("author", "POST", notesURL, map[string]any{"author": me, "title": "La abuela Chela"}), 200)
+	rec := e.recipe("author", map[string]any{"title": "Cabrito"}).Id
+	e.must(e.do("author", "POST", notesURL, map[string]any{"author": me, "recipe": rec, "title": "x", "review_note": "ok"}), 403)
+	r := e.must(e.do("author", "POST", notesURL, map[string]any{"author": me, "recipe": rec, "title": "La abuela Chela"}), 200)
 	url, slug := notesURL+"/"+r.str("id"), r.str("slug")
 	if slug != "la-abuela-chela" {
 		t.Fatalf("slug = %q", slug)
@@ -322,7 +323,8 @@ func TestAuthorCannotChooseSlug(t *testing.T) {
 	e.worker()
 	me := e.users["author"].Id
 	e.must(e.do("author", "POST", recipesURL, map[string]any{"title": "Slug QA", "author": me, "slug": "elegido-por-mi"}), 403)
-	e.must(e.do("author", "POST", notesURL, map[string]any{"title": "Slug QA", "author": me, "slug": "elegido-por-mi"}), 403)
+	own := e.recipe("author", map[string]any{"title": "Mía"}).Id
+	e.must(e.do("author", "POST", notesURL, map[string]any{"title": "Slug QA", "author": me, "recipe": own, "slug": "elegido-por-mi"}), 403)
 	draft := recipesURL + "/" + e.apiDraft("author", "Cabrito")
 	e.must(e.do("author", "PATCH", draft, map[string]any{"slug": "cambiado-por-autor"}), 403)
 
@@ -341,8 +343,8 @@ func TestAuthorCannotChooseSlug(t *testing.T) {
 	}
 }
 
-// Users' covers: 2 MB (the field keeps 10 MB for the importer and the dashboard).
-func TestCoverLimitForUsers(t *testing.T) {
+// Covers: 2 MB for everyone, the importer and the dashboard (superusers) too (PRD-13).
+func TestCoverLimit(t *testing.T) {
 	e := newEnv(t)
 	e.worker()
 	big := append(photoJPEG(), make([]byte, 3<<20)...)
@@ -354,7 +356,7 @@ func TestCoverLimitForUsers(t *testing.T) {
 		return e.do(as, "POST", recipesURL, multipartForm(map[string]string{"title": "Cabrito", "author": author.Id},
 			"cover", "cabrito.jpg", "image/jpeg", data))
 	}
-	for _, as := range []string{"author", "editor"} {
+	for _, as := range []string{"author", "editor", "worker"} {
 		r := e.must(up(as, big), 400)
 		if c, _ := r.Body["data"].(map[string]any)["cover"].(map[string]any); c == nil || c["code"] != "validation_file_size_limit" {
 			t.Fatalf("%s: %s", as, r.Raw)
@@ -365,7 +367,6 @@ func TestCoverLimitForUsers(t *testing.T) {
 	if errorFields(r)[0] != "cover" {
 		t.Fatal(r.Raw)
 	}
-	e.must(up("worker", big), 200)
 }
 
 // Resending a JSON field as read (e.g. nutrition) is not an edit; changing it is.

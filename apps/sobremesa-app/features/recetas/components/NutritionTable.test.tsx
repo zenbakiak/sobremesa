@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { NutritionFacts } from "@sobremesa/shared";
 import es from "@/messages/es.json";
-import { NutritionTable } from "./NutritionTable";
+import { NutritionTable, hasNutrition } from "./NutritionTable";
 
 const facts = (over: Partial<NutritionFacts> = {}): NutritionFacts => ({
   per_serving: { kcal: 637, protein: 13.94, sodium_mg: 102 },
@@ -20,7 +20,7 @@ const row = (name: string) => screen.getByRole("row", { name: new RegExp(`^${nam
 describe("NutritionTable", () => {
   it("shows the server's values per serving and per 100 g, with a dash for unknown ones", () => {
     render(<NutritionTable facts={facts()} manual={false} />);
-    expect(screen.getByRole("heading", { name: es["nutrition.title"] })).toBeInTheDocument();
+    expect(screen.getByText(es["nutrition.disclaimer"])).toBeInTheDocument();
     const energy = within(row(es["nutrient.kcal"])).getAllByRole("cell");
     expect(energy.map((c) => c.textContent)).toEqual(["637 kcal", "310 kcal"]);
     expect(within(row(es["nutrient.protein"])).getAllByRole("cell")[0]).toHaveTextContent("13.9 g");
@@ -54,12 +54,11 @@ describe("NutritionTable", () => {
     expect(screen.queryByText(/Sin calcular/)).not.toBeInTheDocument();
   });
 
-  it("renders nothing without values", () => {
-    const { container } = render(
-      <NutritionTable facts={facts({ per_serving: {}, per_100g: {} })} manual={false} />,
-    );
-    expect(container).toBeEmptyDOMElement();
-    render(<NutritionTable facts={null} manual={false} />);
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  it("has values only when the server left some", () => {
+    expect(hasNutrition(facts())).toBe(true);
+    expect(hasNutrition(facts({ per_100g: {} }))).toBe(true);
+    expect(hasNutrition(facts({ per_serving: {} }))).toBe(true);
+    expect(hasNutrition(facts({ per_serving: {}, per_100g: {} }))).toBe(false);
+    expect(hasNutrition(null)).toBe(false);
   });
 });

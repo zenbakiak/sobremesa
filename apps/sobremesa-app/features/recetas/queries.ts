@@ -1,7 +1,7 @@
 import { cache } from "react";
 import type PocketBase from "pocketbase";
 import { ClientResponseError } from "pocketbase";
-import type { Recipe, Term } from "@sobremesa/shared";
+import type { Media, Recipe, Term } from "@sobremesa/shared";
 import type { RecipeCardData } from "@/components/RecipeCard";
 import { serverPb } from "@/lib/pb";
 
@@ -64,7 +64,9 @@ export async function getRecipeList(
   }
 }
 
-/** A recipe as its page shows it: the card's data, with each term's taxonomy expanded too (for links and JSON-LD). */
+/** A recipe as its page shows it: the card's data (its `color` included), with each term's taxonomy expanded too (for
+ *  links, JSON-LD and the postcard's region). `memory` is public since PRD-10: the postcard shows it, so the fetch
+ *  below must keep every field. */
 export type RecipeDetail = RecipeCardData;
 
 /** A published recipe by slug, or null. Memoized per request: metadata and page share one fetch. A PocketBase error
@@ -104,13 +106,26 @@ export async function getVariants(
   }
 }
 
+/** The extra photos of a recipe's story (PRD-18), in their order. None if PocketBase fails: the story shows the rest. */
+export async function getStoryMedia(recipeId: string, pb: PocketBase = serverPb()): Promise<Media[]> {
+  try {
+    return await pb.collection("media").getFullList<Media>({
+      filter: pb.filter("recipe = {:id}", { id: recipeId }),
+      sort: "sort,created",
+    });
+  } catch (err) {
+    console.error("recipes: could not list the story photos of", recipeId, err);
+    return [];
+  }
+}
+
 /** A card of "Recetas relacionadas", as `GET /api/sobremesa/recipes/{id}/related` sends it (docs/api.md). `label` is
  *  the recipe's dish type; its `color` ("#rrggbb" or "") paints the tag over the photo. */
 export type RelatedRecipe = Pick<Recipe, "id" | "collectionId" | "title" | "slug" | "cover"> & {
   label: (Pick<Term, "key" | "name"> & { color: string }) | null;
 };
 
-export const RELATED_LIMIT = 3;
+export const RELATED_LIMIT = 5;
 
 const isText = (v: unknown): v is string => typeof v === "string";
 

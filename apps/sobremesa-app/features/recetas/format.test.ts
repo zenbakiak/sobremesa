@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Recipe } from "@sobremesa/shared";
-import { formatMinutes, formatNutrient, groupIngredients, lineNote, recipeTimes } from "./format";
+import type { Recipe, Term } from "@sobremesa/shared";
+import { formatMinutes, formatNutrient, recipeRegion, recipeTimes } from "./format";
 
 describe("formatMinutes", () => {
   it("writes minutes, hours or both", () => {
@@ -44,34 +44,6 @@ describe("recipeTimes", () => {
   });
 });
 
-describe("groupIngredients", () => {
-  it("groups lines in order of first appearance, ungrouped first, keeping the text as written", () => {
-    const lines = [
-      { group: "Masa", text: "500 g de harina" },
-      { text: "Sal al gusto" },
-      { group: "Relleno", text: "1 taza de nata" },
-      { group: "Masa ", text: "2 huevos" },
-      { group: "  ", text: "Agua" },
-    ];
-    expect(groupIngredients(lines)).toEqual([
-      { name: "", lines: [{ text: "Sal al gusto" }, { group: "  ", text: "Agua" }] },
-      {
-        name: "Masa",
-        lines: [
-          { group: "Masa", text: "500 g de harina" },
-          { group: "Masa ", text: "2 huevos" },
-        ],
-      },
-      { name: "Relleno", lines: [{ group: "Relleno", text: "1 taza de nata" }] },
-    ]);
-  });
-
-  it("has no groups without lines", () => {
-    expect(groupIngredients(null)).toEqual([]);
-    expect(groupIngredients([])).toEqual([]);
-  });
-});
-
 describe("formatNutrient", () => {
   it("adds the unit and rounds to one decimal", () => {
     expect(formatNutrient(637, "kcal")).toBe("637 kcal");
@@ -86,14 +58,28 @@ describe("formatNutrient", () => {
   });
 });
 
-describe("lineNote", () => {
-  it("is the note when the text does not say it", () => {
-    expect(lineNote({ text: "2 chiles poblanos", note: "asados y pelados" })).toBe("asados y pelados");
+describe("recipeRegion", () => {
+  const term = (id: string, es: string, taxonomy: string, parent = "") =>
+    ({ id, parent, name: { es }, expand: { taxonomy: { key: taxonomy } } }) as Term;
+  const nl = term("nl", "Nuevo León", "region");
+  const mty = term("mty", "Montemorelos", "region", "nl");
+
+  it("names the municipality and its state", () => {
+    expect(recipeRegion([term("x", "Cuaresma", "season"), mty, nl])).toBe("Montemorelos, Nuevo León");
   });
 
-  it("is empty when the text already has it, ignoring case, accents and spaces", () => {
-    expect(lineNote({ text: "Perejil al gusto", note: "al gusto" })).toBe("");
-    expect(lineNote({ text: "Sal AL  GUSTO", note: " Al gústo " })).toBe("");
-    expect(lineNote({ text: "1 taza de nata" })).toBe("");
+  it("names only the state without a municipality, or only the municipality without its state", () => {
+    expect(recipeRegion([nl])).toBe("Nuevo León");
+    expect(recipeRegion([mty])).toBe("Montemorelos");
+  });
+
+  it("pairs the municipality with its own state", () => {
+    const coah = term("coah", "Coahuila", "region");
+    expect(recipeRegion([coah, mty, nl])).toBe("Montemorelos, Nuevo León");
+  });
+
+  it("is empty without region terms", () => {
+    expect(recipeRegion([term("x", "Cuaresma", "season")])).toBe("");
+    expect(recipeRegion(undefined)).toBe("");
   });
 });

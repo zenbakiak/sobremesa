@@ -1,0 +1,6 @@
+{{define "subject"}}{{if .Name}}¡{{.Name}}, a alguien le ha encantado tu receta!{{else}}¡A alguien le ha encantado tu receta!{{end}}{{end}}
+{{define "preheader"}}Tus recetas recibieron corazones nuevos.{{end}}
+{{define "kicker"}}Corazones{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "body"}}{{template "likes" .}}{{end}}
+{{define "button"}}{{template "btn" (button .Action (or (and .ManyRecipes "Ver tus recetas") "Ver tu receta"))}}{{end}}

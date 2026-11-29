@@ -36,7 +36,7 @@ test("filtrar por un término reduce la lista y queda en la URL", async ({ page 
   await expect(card(page, seed.full.title)).toBeVisible();
 });
 
-test("el detalle de una receta muestra ingredientes, preparación y la memoria relacionada", async ({
+test("el detalle de una receta muestra ingredientes, preparación y el enlace a sus recuerdos", async ({
   page,
 }) => {
   const res = await page.goto(`/recetas/${seed.full.slug}`);
@@ -49,11 +49,21 @@ test("el detalle de una receta muestra ingredientes, preparación y la memoria r
   await expect(steps.getByRole("heading", { level: 3 }).first()).toHaveText("Paso 1");
   await expect(steps.getByRole("listitem").first()).toContainText(seed.full.step);
 
-  const nutrition = page.getByRole("region", { name: es["nutrition.title"] });
+  await expect(page.getByRole("table")).toHaveCount(0);
+  const nutrition = page.getByRole("dialog", { name: es["nutrition.title"] });
+  await expect(async () => {
+    // Clicks before hydration are lost: retry until React has the trigger.
+    if (!(await nutrition.isVisible()))
+      await page.getByRole("button", { name: es["nutrition.open"] }).click();
+    await expect(nutrition).toBeVisible({ timeout: 500 });
+  }).toPass();
   await expect(nutrition.getByRole("table")).toBeVisible();
   await expect(nutrition).toContainText(seed.full.unknownIngredient);
+  await page.keyboard.press("Escape");
 
-  await expect(card(page, seed.fullMemory.title)).toBeVisible();
+  // The memories live in the recipe's album since PRD-18; the page links it.
+  await expect(card(page, seed.fullMemory.title)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: es["addMemory.album"] })).toBeVisible();
   const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}");
   expect(ld).toMatchObject({ "@type": "Recipe", name: seed.full.title });
 });
@@ -89,7 +99,8 @@ test("el corazón cambia de estado", async ({ page }) => {
   await expect(heart).toHaveAttribute("aria-pressed", "false");
   await heart.click();
   await expect(heart).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText(es["stats.likes"].replace("{n}", "1"))).toBeVisible();
+  await expect(heart).toHaveAccessibleDescription(es["stats.hearts.one"].replace("{n}", "1"));
+  await expect(page.locator("span[data-slot=badge]")).toHaveText("1"); // the header's tags are links
 
   // The server kept it: after a reload the same visitor still has the heart.
   await page.reload();

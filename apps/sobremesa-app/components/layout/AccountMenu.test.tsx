@@ -35,7 +35,7 @@ describe("AccountMenu", () => {
     expect(screen.queryByRole("button", { name: es["account.menu"] })).not.toBeInTheDocument();
   });
 
-  it("greets an author by name with their recipes, memories, profile and settings, and no moderation", async () => {
+  it("greets an author by name with their recipes, memories, saved, profile and settings, and no moderation", async () => {
     signInAs({ id: "u1", name: "Dayla", role: "author" });
     renderMenu();
     expect(screen.queryByRole("link", { name: es["nav.signIn"] })).not.toBeInTheDocument();
@@ -50,6 +50,7 @@ describe("AccountMenu", () => {
     expect(options).toEqual([
       [es["account.recipes"], "/plataforma/recetas"],
       [es["account.memories"], "/plataforma/memorias"],
+      [es["account.saved"], "/plataforma/guardados"],
       [es["account.profile"], "/cuenta/perfil"],
       [es["account.settings"], "/cuenta/configuracion"],
     ]);
@@ -68,6 +69,68 @@ describe("AccountMenu", () => {
     );
     expect(within(menu).getByRole("link", { name: es["account.recipes"] })).toBeInTheDocument();
   });
+
+  it("offers a reader their memories and saved things, and no moderation", async () => {
+    signInAs({ id: "u1", name: "Dayla", role: "reader" });
+    renderMenu();
+    await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
+    const menu = screen.getByRole("dialog", { name: es["account.menu"] });
+    expect(within(menu).getByRole("link", { name: es["account.memories"] })).toHaveAttribute(
+      "href",
+      "/plataforma/memorias",
+    );
+    expect(within(menu).getByRole("link", { name: es["account.saved"] })).toHaveAttribute(
+      "href",
+      "/plataforma/guardados",
+    );
+    expect(within(menu).queryByRole("link", { name: es["account.moderation"] })).not.toBeInTheDocument();
+  });
+
+  it("offers the home's hero (Portada) to an admin only", async () => {
+    signInAs({ id: "u1", name: "Dayla", role: "admin" });
+    renderMenu();
+    await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
+    const menu = screen.getByRole("dialog", { name: es["account.menu"] });
+    expect(within(menu).getByRole("link", { name: es["account.heroSlides"] })).toHaveAttribute(
+      "href",
+      "/plataforma/portada",
+    );
+  });
+
+  it("offers the frequently asked questions to an admin only", async () => {
+    signInAs({ id: "u1", name: "Dayla", role: "admin" });
+    renderMenu();
+    await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
+    const menu = screen.getByRole("dialog", { name: es["account.menu"] });
+    expect(within(menu).getByRole("link", { name: es["account.faqs"] })).toHaveAttribute(
+      "href",
+      "/plataforma/preguntas",
+    );
+  });
+
+  it("offers the mails (Correos) to an admin only", async () => {
+    signInAs({ id: "u1", name: "Dayla", role: "admin" });
+    renderMenu();
+    await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
+    const menu = screen.getByRole("dialog", { name: es["account.menu"] });
+    expect(within(menu).getByRole("link", { name: es["account.mail"] })).toHaveAttribute(
+      "href",
+      "/plataforma/correos",
+    );
+  });
+
+  it.each(["reader", "author", "editor"] as const)(
+    "offers no Portada, Preguntas frecuentes nor Correos to an %s",
+    async (role) => {
+      signInAs({ id: "u1", name: "Dayla", role });
+      renderMenu();
+      await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
+      const menu = screen.getByRole("dialog", { name: es["account.menu"] });
+      expect(within(menu).queryByRole("link", { name: es["account.heroSlides"] })).not.toBeInTheDocument();
+      expect(within(menu).queryByRole("link", { name: es["account.faqs"] })).not.toBeInTheDocument();
+      expect(within(menu).queryByRole("link", { name: es["account.mail"] })).not.toBeInTheDocument();
+    },
+  );
 
   it("opens a side sheet at every width: one trigger, never a dropdown menu", async () => {
     signInAs({ id: "u1", name: "Dayla" });

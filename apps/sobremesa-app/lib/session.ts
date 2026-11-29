@@ -3,13 +3,16 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import type { User } from "@sobremesa/shared";
+import type { Role, User } from "@sobremesa/shared";
 import { pb } from "./pb";
 
-/** The signed-in person (`users` record with their own email), null when anonymous, undefined until the browser has
- *  read the session: the server never knows it (it lives in localStorage), so the first render matches the server's. */
+/** The signed-in person (`users` record with their own email, role and locale, which only they get), null when
+ *  anonymous, undefined until the browser has read the session: the server never knows it (it lives in
+ *  localStorage), so the first render matches the server's. */
 export type Session =
-  (User & { email: string; emailVisibility: boolean; updated: string }) | null | undefined;
+  | (User & { email: string; emailVisibility: boolean; updated: string; role: Role; locale: string })
+  | null
+  | undefined;
 
 const listeners = new Set<() => void>();
 let current: Session;

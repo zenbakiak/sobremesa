@@ -26,6 +26,7 @@ const item = (id: string, title: string) => ({
   title,
   cover: "",
   updated: "2026-11-07 10:00:00.000Z",
+  author: "uana",
   expand: { author: { name: "Ana" } },
 });
 const page = (items: unknown[], totalPages = 1, totalItems = items.length) =>
@@ -69,7 +70,10 @@ describe("ModerationQueue", () => {
     serve("recipes", () => [item("a", "Cabrito"), item("b", "Machacado")]);
     renderQueue();
     expect(await screen.findByRole("heading", { name: "Cabrito" })).toBeInTheDocument();
-    expect(screen.getAllByText(/De Ana/)).toHaveLength(2);
+    const authors = screen.getAllByRole("link", { name: "Ana" });
+    expect(authors).toHaveLength(2);
+    expect(authors[0]).toHaveAttribute("href", "/perfil/uana");
+    expect(authors[0].parentElement).toHaveTextContent(/^De Ana · /);
 
     const tabs = screen.getByRole("navigation", { name: es["moderation.tabs"] });
     const recipes = within(tabs).getByRole("link", { name: new RegExp(es["moderation.tab.recipes"]) });

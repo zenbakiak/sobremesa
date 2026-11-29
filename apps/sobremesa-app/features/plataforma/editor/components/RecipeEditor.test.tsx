@@ -48,4 +48,31 @@ describe("RecipeEditor", () => {
     expect(screen.queryByLabelText(es["recipeForm.title"])).not.toBeInTheDocument();
     expect(await screen.findByLabelText(es["recipeForm.title"])).toHaveValue("Cabrito de leche");
   });
+
+  it("heads a new recipe «Nueva Receta» and a stored one «Editar Receta», with its title under it", async () => {
+    server.use(
+      http.get("*/api/collections/recipes/records/r1", () => HttpResponse.json(recipe("Cabrito de leche"))),
+    );
+    const client = () => {
+      const c = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      c.setQueryData(editorTaxonomyQuery().queryKey, { taxonomies: [], terms: [] });
+      return c;
+    };
+    const { unmount } = render(
+      <QueryClientProvider client={client()}>
+        <RecipeEditor />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("heading", { level: 1, name: es["recipeForm.newTitle"] })).toBeInTheDocument();
+    unmount();
+
+    render(
+      <QueryClientProvider client={client()}>
+        <RecipeEditor id="r1" />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("heading", { level: 1, name: es["recipeForm.editTitle"] })).toBeInTheDocument();
+    expect(await screen.findByText("Cabrito de leche", { selector: "p" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
 });

@@ -71,3 +71,18 @@ describe("setStatus", () => {
     expect(body).toEqual({ status: "archived" });
   });
 });
+
+describe("myListQuery for memories", () => {
+  it("brings their kind, the start of their text and their recipe", async () => {
+    let params: URLSearchParams | undefined;
+    server.use(
+      http.get("*/api/collections/notes/records", ({ request }) => {
+        params = new URL(request.url).searchParams;
+        return HttpResponse.json({ page: 1, perPage: 25, totalItems: 0, totalPages: 0, items: [] });
+      }),
+    );
+    await myListQuery(MEMORIES, "u1", { q: "", status: "", page: 1 }).queryFn!({} as never);
+    expect(params?.get("expand")).toBe("recipe");
+    expect(params?.get("fields")).toContain("kind,body:excerpt(120,true),recipe,expand.recipe.slug");
+  });
+});

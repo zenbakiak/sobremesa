@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { Media, Note, Recipe, User } from "@sobremesa/shared";
 import type { RecipeCardData } from "@/components/RecipeCard";
+import { getSpeechAudio, sectionAudio, type SectionAudio } from "@/features/voz/audio";
 import { pb } from "@/lib/pb";
 import type { ListState } from "../params";
 import { PAGE_SIZE } from "../queries";
@@ -13,12 +14,13 @@ import type { ReviewKind } from "./params";
  *  editor may change it). */
 export type QueueItem = Pick<
   Recipe,
-  "id" | "collectionId" | "collectionName" | "title" | "cover" | "updated"
+  "id" | "collectionId" | "collectionName" | "title" | "cover" | "updated" | "author"
 > & {
-  expand?: { author?: Pick<User, "name"> };
+  expand?: { author?: Pick<User, "name" | "deleted"> };
 };
 
-const QUEUE_FIELDS = "id,collectionId,collectionName,title,cover,updated,expand.author.name";
+const QUEUE_FIELDS =
+  "id,collectionId,collectionName,title,cover,updated,author,expand.author.name,expand.author.deleted";
 const IN_REVIEW = 'status = "in_review"';
 
 /** In review, matching the search in the title or the author's name. */
@@ -55,25 +57,41 @@ export const queueCountQuery = (kind: ReviewKind) =>
         .then((res) => res.totalItems),
   });
 
+/** A recipe in review with the extra photos of its story (`media` of the recipe, in their order; editors see those
+ *  of a draft too: the listRule of `media`, PRD-18). */
+export type ReviewRecipeData = { recipe: RecipeCardData; media: Media[] };
+
 /** A recipe as its public page shows it, plus the fields only its author and the editors see. */
 export const reviewRecipeQuery = (id: string) =>
   queryOptions({
     queryKey: ["moderation", "recipes", "one", id],
-    queryFn: () =>
-      pb()
-        .collection("recipes")
-        .getOne<RecipeCardData>(id, { expand: "author,terms,terms.taxonomy", requestKey: null }),
+    queryFn: async (): Promise<ReviewRecipeData> => {
+      const [recipe, media] = await Promise.all([
+        pb()
+          .collection("recipes")
+          .getOne<RecipeCardData>(id, { expand: "author,terms,terms.taxonomy", requestKey: null }),
+        pb()
+          .collection("media")
+          .getFullList<Media>({
+            filter: pb().filter("recipe = {:id}", { id }),
+            sort: "sort,created",
+            requestKey: null,
+          }),
+      ]);
+      return { recipe, media };
+    },
   });
 
 export type ReviewNote = Note & { expand?: { author?: User; recipe?: Recipe } };
-export type ReviewMemory = { note: ReviewNote; media: Media[] };
+/** `audio`: the MP3 of each section read aloud (none while in review: the API rules keep its audio hidden). */
+export type ReviewMemory = { note: ReviewNote; media: Media[]; audio: SectionAudio };
 
-/** A memory with its author, the recipe it is about and its files. */
+/** A memory with its author, the recipe it is about, its files and its voice. */
 export const reviewMemoryQuery = (id: string) =>
   queryOptions({
     queryKey: ["moderation", "notes", "one", id],
     queryFn: async (): Promise<ReviewMemory> => {
-      const [note, media] = await Promise.all([
+      const [note, media, rows] = await Promise.all([
         pb().collection("notes").getOne<ReviewNote>(id, { expand: "author,recipe", requestKey: null }),
         pb()
           .collection("media")
@@ -82,8 +100,9 @@ export const reviewMemoryQuery = (id: string) =>
             sort: "sort,created",
             requestKey: null,
           }),
+        getSpeechAudio(pb(), "note", id),
       ]);
-      return { note, media };
+      return { note, media, audio: await sectionAudio(note, rows) };
     },
   });
 

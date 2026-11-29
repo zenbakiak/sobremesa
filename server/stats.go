@@ -11,6 +11,7 @@ import (
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/types"
 )
 
 // Impressions (a card was listed), views (a page or file was opened) and hearts, for recipes,
@@ -52,9 +53,20 @@ func resolveTarget(app core.App, target string) (owner string, public, ok bool) 
 	if len(parts) < 2 || len(parts) > 3 || parts[1] == "" {
 		return "", false, false
 	}
-	switch parts[0] {
+	kind, id := parts[0], parts[1]
+	if kind == "media" && len(parts) == 2 {
+		m, err := app.FindRecordById("media", id)
+		if err != nil {
+			return "", false, false
+		}
+		// a media item counts as content of its note, or of its recipe (story photos, PRD-18)
+		if kind, id = "notes", m.GetString("note"); id == "" {
+			kind, id = "recipes", m.GetString("recipe")
+		}
+	}
+	switch kind {
 	case "recipes":
-		r, err := app.FindRecordById("recipes", parts[1])
+		r, err := app.FindRecordById("recipes", id)
 		if err != nil || (len(parts) == 3 && !slices.Contains(r.GetStringSlice("gallery"), parts[2])) {
 			return "", false, false
 		}
@@ -63,15 +75,7 @@ func resolveTarget(app core.App, target string) (owner string, public, ok bool) 
 		if len(parts) != 2 {
 			return "", false, false
 		}
-		noteID := parts[1]
-		if parts[0] == "media" {
-			m, err := app.FindRecordById("media", parts[1])
-			if err != nil {
-				return "", false, false
-			}
-			noteID = m.GetString("note")
-		}
-		n, err := app.FindRecordById("notes", noteID)
+		n, err := app.FindRecordById("notes", id)
 		if err != nil {
 			return "", false, false
 		}
@@ -167,12 +171,12 @@ func likeHandler(e *core.RequestEvent) error {
 	}
 	day := statsDay(time.Now())
 	err := e.App.RunInTransaction(func(tx core.App) error {
-		q := `INSERT OR IGNORE INTO likes (target, liker, day) VALUES ({:t}, {:w}, {:d})`
+		q := `INSERT OR IGNORE INTO likes (target, liker, day, created) VALUES ({:t}, {:w}, {:d}, {:c})` // created: the hearts digest (digests.go)
 		delta := 1
 		if !body.Liked {
 			q, delta = `DELETE FROM likes WHERE target = {:t} AND liker = {:w}`, -1
 		}
-		res, err := tx.DB().NewQuery(q).Bind(dbx.Params{"t": body.Target, "w": who, "d": day}).Execute()
+		res, err := tx.DB().NewQuery(q).Bind(dbx.Params{"t": body.Target, "w": who, "d": day, "c": types.NowDateTime().String()}).Execute()
 		if err != nil {
 			return err
 		}

@@ -7,5 +7,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: SITE_URL, changeFrequency: "daily", priority: 1 },
     { url: `${SITE_URL}/recetas`, changeFrequency: "daily", priority: 0.8 },
     { url: `${SITE_URL}/buscar`, changeFrequency: "weekly", priority: 0.5 },
+    { url: `${SITE_URL}/grafo`, changeFrequency: "weekly", priority: 0.4 },
+    { url: `${SITE_URL}/preguntas-frecuentes`, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${SITE_URL}/nosotrxs`, changeFrequency: "yearly", priority: 0.3 },
   ];
 }

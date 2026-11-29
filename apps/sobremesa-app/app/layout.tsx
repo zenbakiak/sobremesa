@@ -27,8 +27,8 @@ const sourceSerif = Source_Serif_4({
   variable: "--font-source-serif",
 });
 
-// Account menu (Figma 357:3947; token --font-cuenta in globals.css).
-const poppins = Poppins({ weight: ["400", "600"], subsets: ["latin"], variable: "--font-poppins" });
+// Account menu (Figma 357:3947; token --font-cuenta in globals.css), recipe steps and the postcard's heading (700).
+const poppins = Poppins({ weight: ["400", "600", "700"], subsets: ["latin"], variable: "--font-poppins" });
 
 export const metadata: Metadata = {
   title: { default: `${t("site.name")} · ${t("site.tagline")}`, template: `%s · ${t("site.name")}` },
