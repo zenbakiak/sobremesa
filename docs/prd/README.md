@@ -11,7 +11,7 @@
 | [06](06-cuenta.md) | Entrar, perfil, configuración, salir | terminado 2026-11-07 |
 | [07](07-plataforma-autor.md) | Plataforma del autor: mis recetas, mis memorias, moderación | terminado 2026-11-08 |
 | [08](08-lectura-en-voz-alta.md) | Lectura en voz alta y avisos por paso (voz del navegador) | terminado 2026-11-13 |
-| [09](09-voz-piper.md) | Voz pre-generada con Piper en el servidor | terminado 2026-11-13 (falta probar Piper real en la Orange Pi) |
+| [09](09-voz-piper.md) | Voz pre-generada con Piper en el servidor | terminado 2026-11-13 (probado en la Orange Pi 2026-11-29) |
 | [10](10-detalle-receta-v3.md) | Detalle de receta v3: fuentes, color por receta, relacionadas y postal | terminado 2026-11-13 |
 | [11](11-pegar-un-recuerdo.md) | Álbum de la receta, todos los álbumes, pegar un recuerdo, guardados y corazones | terminado 2026-11-14 (issue #21 pendiente) |
 | [12](12-grafo.md) | Grafo de recetas, clasificaciones y álbumes (`/grafo`) | terminado 2026-11-14 |
@@ -31,7 +31,6 @@
 - PR #30 `develop` → `main` sigue abierto (trae PRD-14 a PRD-20).
 - PRD-05: historia, nuestras recetas y blog siguen bloqueados por las preguntas de PRD-00. Diseño de "Nuestras
   recetas" ya exportado en `docs/diseno/capturas/NuestrasRecetas.png` y `docs/diseno/assets/OurRecipes/`.
-- PRD-09: probar Piper real en la Orange Pi.
 - PRD-11: issue #21 (la grabadora pierde el foco del teclado al detenerse sola).
 - PRD-20: correr `e2e/correos.spec.ts`, enviar un correo real por SMTP (Resend) en staging y verificar el dominio
   remitente. Fuera de alcance para después: correos de moderación (receta aprobada/devuelta) y de recuerdos.

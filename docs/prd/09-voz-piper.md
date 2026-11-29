@@ -1,8 +1,6 @@
 # PRD-09 — Voz pre-generada con Piper en el servidor
 
-- Estado: terminado 2026-11-13. Pendiente de hardware: construir la imagen `linux/arm64`, generar audio real con las
-  dos voces y medir tiempo y RAM en la Orange Pi (criterio de QA de abajo). En desarrollo no se pudo: el paquete de
-  Piper para macOS está roto y no había Docker.
+- Estado: terminado 2026-11-13. Probado con Piper real en la Orange Pi (toronja), confirmado 2026-11-29.
 - Depende de: PRD-08 (secciones, texto para la voz, reproductor y avisos por paso; todo se conserva)
 
 ## Objetivo
