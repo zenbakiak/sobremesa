@@ -27,9 +27,8 @@ Tailscale, `http://<host>:3001`) sin que se rompa.
    - `apps/sobremesa-app/lib/random-id.ts`, usado por `lib/stats.ts`, `pegar/components/ImageFields.tsx` y
      `pegar/components/MediaFields.tsx`.
    - `apps/web/lib/stats.ts` (congelada; esto es una corrección, ADR-0008).
-
-Fuera del alcance: `allowedDevOrigins` de `next.config.ts` depende del nombre de cada equipo; quien abra la web por
-otro nombre lo agrega en su copia local.
+4. **`allowedDevOrigins`** de `apps/sobremesa-app/next.config.ts` suma `zen-omarchy` (el equipo de desarrollo visto
+   por Tailscale) y `0.0.0.0`; sin eso, Next bloquea sus recursos de desarrollo al abrir la web por esos nombres.
 
 ## Criterios de aceptación
 1. No queda `crypto.randomUUID` en `apps/web` ni en `apps/sobremesa-app`.
