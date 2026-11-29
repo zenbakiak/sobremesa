@@ -1,6 +1,6 @@
 # PRD-11 — Álbum de la receta, pegar un recuerdo, guardados y corazones
 
-- Estado: terminado 2026-11-14 (pendiente: issue #21, foco de la grabadora)
+- Estado: terminado 2026-11-14 (issue #21, foco de la grabadora, cerrado 2026-11-29)
 - Depende de: PRD-07 (plataforma, flujo editorial de `notes`, moderación). Reemplaza a PRD-04 (`/memorias` y `/memorias/[slug]`).
 - Diseño (Claude Design; sin nodo de Figma, no gasta lecturas), analizado en `docs/diseno/contexto/album-y-recuerdos.md`
   y `docs/diseno/contexto/pegar-un-recuerdo.md`:
