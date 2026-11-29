@@ -24,6 +24,7 @@
 | [19](19-nosotrxs.md) | Página Nosotrxs (`/nosotrxs`) y "Nosotros" → "Nosotrxs" en el sitio | terminado 2026-11-28 |
 | [20](20-correos.md) | Correos con el estilo Sobremesa: tres plantillas, bienvenida, corazones, seguimiento, contraseña y baja | terminado 2026-11-28 |
 | [21](21-desarrollo-local.md) | Desarrollo local: `make dev`, dependencias del worker y acceso por VPN (`crypto.randomUUID`) | terminado 2026-11-29 |
+| [22](22-cache.md) | Capa de caché (KiviDB + borde de Cloudflare) para páginas y endpoints, invalidada al guardar | aprobado 2026-11-29 |
 
 ## Pendientes (actualizado 2026-11-29)
 
