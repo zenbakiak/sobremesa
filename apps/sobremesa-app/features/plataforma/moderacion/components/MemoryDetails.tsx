@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { Media } from "@sobremesa/shared";
+import { authorLink } from "@/lib/authors";
 import { t } from "@/lib/i18n";
 import { fileUrl } from "@/lib/pb";
-import { profileHref } from "@/lib/site-config";
 import type { ReviewNote } from "../queries";
 
 function Item({ label, children }: { label: string; children: React.ReactNode }) {
@@ -18,6 +18,7 @@ function Item({ label, children }: { label: string; children: React.ReactNode })
  *  as they were pasted and each file with its description for those who can't see it (`alt`, never on screen). */
 export function MemoryDetails({ note, media }: { note: ReviewNote; media: Media[] }) {
   const recipe = note.expand?.recipe;
+  const author = authorLink(note.author, note.expand?.author);
   return (
     <section aria-labelledby="memoria-privado" className="flex max-w-3xl flex-col gap-6 font-receta">
       <h2 id="memoria-privado" className="font-titulo text-3xl font-bold italic">
@@ -25,10 +26,12 @@ export function MemoryDetails({ note, media }: { note: ReviewNote; media: Media[
       </h2>
       <dl className="flex flex-col gap-5">
         <Item label={t("moderation.author")}>
-          {note.expand?.author?.name && (
-            <Link href={profileHref(note.author)} className="text-secondary underline underline-offset-4">
-              {note.expand.author.name}
+          {author?.href ? (
+            <Link href={author.href} className="text-secondary underline underline-offset-4">
+              {author.name}
             </Link>
+          ) : (
+            author?.name
           )}
         </Item>
         <Item label={t("moderation.signature")}>{note.signature}</Item>

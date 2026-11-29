@@ -1,0 +1,15 @@
+{{define "subject"}}¿Te vas?{{end}}
+{{define "preheader"}}Confirma que quieres cancelar tu cuenta en Sobremesa.{{end}}
+{{define "kicker"}}Tu cuenta{{end}}
+{{define "title"}}¿Te vas?{{end}}
+{{define "body"}}
+{{template "lead" "¡Hola! Nos entristece mucho que te vayas; comprendemos perfectamente que ya sea el momento de retirarte de la mesa."}}
+<p style="{{template "s.p"}}">Solo nos queda agradecer el tiempo que estuviste con nosotrxs en Sobremesa: recetario de comidas y memorias familiares, y desearte buena suerte.</p>
+<p style="{{template "s.p"}}">Recuerda que tus recetas y memorias publicadas siempre estarán con nosotrxs, firmadas como Invitadx. Si deseas retirarlas, aún puedes hacerlo desde tu cuenta antes de cancelarla.</p>
+<p style="{{template "s.p"}}">Cuando estés listx para cancelar tu cuenta, da clic en el siguiente enlace.</p>
+{{end}}
+{{define "button"}}{{template "btn" (button .Action "Cancelar mi cuenta")}}{{end}}
+{{define "after"}}
+{{template "fallback" .Action}}
+<p style="{{template "s.small"}}">El enlace caduca en 24 horas. Si no pediste cancelar tu cuenta, ignora este correo: tu cuenta sigue como está.</p>
+{{end}}

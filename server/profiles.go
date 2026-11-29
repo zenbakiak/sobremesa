@@ -14,12 +14,13 @@ import (
 const keepFavorites = "@sobremesaKeepFavorites"
 
 func registerProfileHooks(app core.App) {
-	// role and locale are hidden fields (migrations/9i_profile_favorites.go): shown only to the person and admins;
+	// role, locale and email_notifications are hidden fields (migrations/9i_profile_favorites.go, 9j_mail.go): shown
+	// only to the person and admins;
 	// name, avatar and bio stay public (list/view rule ""). Also covers login, expand=author and realtime, which
 	// enrich the user records the same way. Superusers see every field anyway.
 	app.OnRecordEnrich("users").BindFunc(func(e *core.RecordEnrichEvent) error {
 		if a := e.RequestInfo.Auth; a != nil && (a.Id == e.Record.Id || a.GetString("role") == "admin") {
-			e.Record.Unhide("role", "locale")
+			e.Record.Unhide("role", "locale", "email_notifications")
 		}
 		return e.Next()
 	})
@@ -39,6 +40,9 @@ func registerProfileHooks(app core.App) {
 		if keep, _ := e.Record.GetRaw(keepFavorites).(bool); !keep {
 			e.Record.Set("show_favorites", true)
 		}
+		// Notification mails start on (PRD-20); only cancelling an account sets deleted (account.go).
+		e.Record.Set("email_notifications", true)
+		e.Record.Set("deleted", false)
 		return e.Next()
 	})
 	// The update rule also lets admins edit a user; this choice is the person's alone.
@@ -46,6 +50,14 @@ func registerProfileHooks(app core.App) {
 		changed := e.Record.GetBool("show_favorites") != e.Record.Original().GetBool("show_favorites")
 		if changed && !e.HasSuperuserAuth() && (e.Auth == nil || e.Auth.Id != e.Record.Id) {
 			return apis.NewForbiddenError("Solo la propia persona decide si muestra sus favoritos.", nil)
+		}
+		orig := e.Record.Original()
+		if e.Record.GetBool("email_notifications") != orig.GetBool("email_notifications") && !e.HasSuperuserAuth() &&
+			(e.Auth == nil || e.Auth.Id != e.Record.Id) {
+			return apis.NewForbiddenError("Solo la propia persona decide si recibe correos de notificaciones.", nil)
+		}
+		if e.Record.GetBool("deleted") != orig.GetBool("deleted") && !e.HasSuperuserAuth() {
+			return apis.NewForbiddenError("Una cuenta se cancela desde el enlace del correo.", nil)
 		}
 		return e.Next()
 	})
@@ -68,10 +80,11 @@ const profileLikesSQL = `WITH mine(target) AS (
 SELECT COALESCE(SUM(s.likes), 0) FROM stats s JOIN mine ON mine.target = s.target`
 
 // GET /api/sobremesa/profiles/{id} → {id, name, avatar, bio, recipes, likes, show_favorites}; never email, role
-// or locale. recipes = published recipes; likes = hearts received (profileLikesSQL). 404 if the user doesn't exist.
+// or locale. recipes = published recipes; likes = hearts received (profileLikesSQL). 404 if the user doesn't exist
+// or cancelled the account.
 func profileHandler(e *core.RequestEvent) error {
 	u, err := e.App.FindRecordById("users", e.Request.PathValue("id"))
-	if err != nil {
+	if err != nil || u.GetBool("deleted") { // a cancelled account has no profile (account.go)
 		return e.NotFoundError("", err)
 	}
 	var recipes, likes int
@@ -94,7 +107,7 @@ const favoritesPerPage = 24
 // With show_favorites off, only the person sees them; anyone else gets {private: true} and no items.
 func profileFavoritesHandler(e *core.RequestEvent) error {
 	u, err := e.App.FindRecordById("users", e.Request.PathValue("id"))
-	if err != nil {
+	if err != nil || u.GetBool("deleted") {
 		return e.NotFoundError("", err)
 	}
 	if !u.GetBool("show_favorites") && (e.Auth == nil || e.Auth.Id != u.Id) {

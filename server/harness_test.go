@@ -28,6 +28,9 @@ type env struct {
 func newEnv(t *testing.T) *env {
 	t.Helper()
 	t.Setenv("WORKER_URL", "http://127.0.0.1:1") // no worker unless a test starts a fake one
+	t.Setenv("PUBLIC_APP_URL", "http://web.test")
+	t.Setenv("PUBLIC_PB_URL", "http://api.test")
+	mailPause = 0
 	vectors = &vectorIndex{v: map[string][]float32{}}
 
 	app, err := tests.NewTestApp(t.TempDir())
@@ -58,6 +61,7 @@ func newEnv(t *testing.T) *env {
 		u.SetPassword("secreto123")
 		u.Set("name", key)
 		u.Set("role", role)
+		u.SetVerified(true) // creating recipes and notes needs a verified email (migrations/9j_mail.go)
 		if err := app.Save(u); err != nil {
 			t.Fatal(err)
 		}

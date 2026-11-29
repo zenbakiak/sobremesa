@@ -63,4 +63,14 @@ describe("RecipeHeader", () => {
     );
     expect(screen.getByRole("link", { name: "Lully" })).toHaveAttribute("href", "/perfil/autora1");
   });
+
+  it("signs a cancelled account «Invitadx», without a link to a profile that no longer exists (PRD-20)", () => {
+    render(
+      <RecipeHeader
+        recipe={recipe({ expand: { author: { name: "Lully", deleted: true } } } as Partial<RecipeDetail>)}
+      />,
+    );
+    expect(screen.getByText("Compartida por Invitadx")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Invitadx" })).not.toBeInTheDocument();
+  });
 });

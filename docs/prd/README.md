@@ -22,6 +22,7 @@
 | [17](17-perfil-publico.md) | Perfil público de usuario (`/perfil/[id]`): recetas, memorias y favoritos | terminado 2026-11-28 |
 | [18](18-semblanza-receta.md) | Semblanza y "Agregar recuerdo" en el detalle de receta | terminado 2026-11-28 |
 | [19](19-nosotrxs.md) | Página Nosotrxs (`/nosotrxs`) y "Nosotros" → "Nosotrxs" en el sitio | terminado 2026-11-28 |
+| [20](20-correos.md) | Correos con el estilo Sobremesa: tres plantillas, bienvenida, corazones, seguimiento, contraseña y baja | terminado 2026-11-28 |
 
 Formato: objetivo, rutas, requisitos y **criterios de aceptación verificables** (son los que recibe `qa`).
 Al cerrar un PRD, el orquestador cambia su estado aquí.

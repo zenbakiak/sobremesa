@@ -1,0 +1,68 @@
+{{- /* Cenefa: talavera strip above and below, cream card, handwritten logo, italic serif title, marigold pill
+button and the table drawing as the closing. Mockup: docs/diseno/emails/propuestas/a-cenefa.html */ -}}
+{{define "s.p"}}margin:0 0 16px;font-family:Poppins,Arial,sans-serif;font-size:16px;line-height:26px;color:#5f4e3a;{{end}}
+{{define "s.small"}}margin:0 0 16px;font-family:Poppins,Arial,sans-serif;font-size:14px;line-height:22px;color:#5f4e3a;{{end}}
+{{define "s.strong"}}color:#2c2a29;{{end}}
+{{define "s.link"}}color:#1e4282;{{end}}
+{{define "s.item"}}padding:0 0 12px;font-family:Poppins,Arial,sans-serif;font-size:16px;line-height:24px;color:#5f4e3a;{{end}}
+{{define "s.cardtitle"}}margin:10px 0 0;font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:600;font-size:20px;line-height:26px;{{end}}
+{{define "s.cardlink"}}color:#2c2a29;text-decoration:none;{{end}}
+{{define "s.radius"}}6px{{end}}
+{{define "lead"}}<p style="{{template "s.p"}}">{{.}}</p>{{end}}
+{{define "btn"}}<a href="{{.URL}}" style="display:inline-block;background:#e6511b;color:#fcf9e9;font-family:Poppins,Arial,sans-serif;font-weight:500;font-size:16px;line-height:20px;text-decoration:none;padding:14px 32px;border-radius:999px;">{{.Label}}</a>{{end}}
+{{define "layout"}}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{template "subject" .}}</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,600&family=Poppins:wght@400;500&display=swap" rel="stylesheet">
+<style>
+@media (max-width: 620px) {
+.px { padding-left: 24px !important; padding-right: 24px !important; }
+.h1 { font-size: 30px !important; line-height: 36px !important; }
+.btn a { display: block !important; }
+}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#ede8e2;">
+<div style="display:none;max-height:0;overflow:hidden;">{{template "preheader" .}}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ede8e2" style="background:#ede8e2;">
+<tr><td align="center" style="padding:32px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#fcf9e9" style="width:100%;max-width:600px;background:#fcf9e9;border-radius:6px;overflow:hidden;">
+<tr><td style="line-height:0;font-size:0;">
+<img src="{{.Asset "cenefa.png"}}" width="600" height="14" alt="" style="display:block;width:100%;height:14px;">
+</td></tr>
+<tr><td align="center" style="padding:36px 40px 8px;">
+<img src="{{.Asset "sobremesa-logo.png"}}" width="170" alt="Sobremesa" style="display:block;width:170px;height:auto;">
+</td></tr>
+<tr><td class="px" style="padding:24px 56px 12px;">
+<h1 class="h1" style="margin:0 0 20px;font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:600;font-size:36px;line-height:42px;color:#2c2a29;text-align:center;">{{template "title" .}}</h1>
+{{template "body" .}}
+</td></tr>
+<tr><td class="btn" align="center" style="padding:0 56px 28px;">
+{{template "button" .}}
+</td></tr>
+<tr><td class="px" style="padding:0 56px 8px;">
+{{block "after" .}}{{end}}
+</td></tr>
+<tr><td align="center" style="padding:0 40px 8px;">
+<p style="margin:0 0 20px;font-family:'Playfair Display',Georgia,serif;font-style:italic;font-size:20px;line-height:28px;color:#2c2a29;">{{block "closing" .}}Sobremesa: recetario de comidas y memorias familiares{{end}}</p>
+<img src="{{.Asset "inicio-mesa.png"}}" width="360" alt="" style="display:block;width:360px;max-width:100%;height:auto;">
+</td></tr>
+<tr><td class="px" style="padding:28px 56px 32px;border-top:1px solid #e3dccb;">
+<p style="margin:0 0 8px;font-family:Poppins,Arial,sans-serif;font-size:13px;line-height:20px;color:#5f4e3a;text-align:center;">Por favor no respondas a este correo. Si tienes dudas, escríbenos a <a href="mailto:{{.Contact}}" style="color:#1e4282;">{{.Contact}}</a>.</p>
+{{- if .Unsubscribe}}
+<p style="margin:0;font-family:Poppins,Arial,sans-serif;font-size:13px;line-height:20px;color:#5f4e3a;text-align:center;">Si deseas dejar de recibir notificaciones, <a href="{{.Unsubscribe}}" style="color:#1e4282;">da clic aquí</a>.</p>
+{{- end}}
+</td></tr>
+<tr><td style="line-height:0;font-size:0;">
+<img src="{{.Asset "cenefa.png"}}" width="600" height="14" alt="" style="display:block;width:100%;height:14px;">
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+{{end}}

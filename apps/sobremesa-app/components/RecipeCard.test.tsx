@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { Term } from "@sobremesa/shared";
+import type { Term, User } from "@sobremesa/shared";
 import es from "@/messages/es.json";
 import { RecipeCard, type RecipeCardData } from "./RecipeCard";
 
@@ -48,6 +48,15 @@ describe("RecipeCard", () => {
     const card = screen.getByRole("link", { name: "Caldo de res" });
     expect(card).not.toContainElement(author);
     expect(author.parentElement?.closest("a")).toBeNull();
+  });
+
+  it("signs a cancelled account «Invitadx», as text and not a link to its profile (PRD-20)", () => {
+    const author = { name: "Mariana Ortega", deleted: true } as User;
+    render(<RecipeCard recipe={recipe({ expand: { author } })} sizes="434px" />);
+    expect(screen.getByText(es["author.deleted"])).toBeInTheDocument();
+    expect(screen.queryByText("Mariana Ortega")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link")).toHaveLength(1); // only the card's
+    expect(document.querySelector('a[href^="/perfil/"]')).toBeNull();
   });
 
   it("describes the cover photo", () => {

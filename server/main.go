@@ -7,7 +7,9 @@ import (
 	"log"
 	"os"
 
+	"github.com/labnl/sobremesa/server/mail"
 	"github.com/pocketbase/pocketbase"
+	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/plugins/migratecmd"
 	"github.com/pocketbase/pocketbase/tools/osutils"
@@ -31,7 +33,10 @@ func main() {
 		if err := e.Next(); err != nil {
 			return err
 		}
-		return applyStorageEnv(e.App)
+		if err := applyStorageEnv(e.App); err != nil {
+			return err
+		}
+		return applyMailEnv(e.App)
 	})
 
 	// `sobremesa admin upsert EMAIL PASSWORD`: app account (users collection) with role admin,
@@ -55,6 +60,29 @@ func main() {
 		},
 	})
 
+	// `sobremesa mail export [DIR]`: the 21 static HTML files (3 layouts × 7 mails), for review and for pasting
+	// PocketBase's own mails in the dashboard. Images point to PUBLIC_APP_URL.
+	mailCmd := &cobra.Command{Use: "mail", Short: "Sobremesa emails"}
+	app.RootCmd.AddCommand(mailCmd)
+	mailCmd.AddCommand(&cobra.Command{
+		Use:          "export [DIR]",
+		Short:        "Writes every mail in every layout to DIR/<template>/<mail>.html (default ../docs/diseno/emails/html)",
+		Args:         cobra.MaximumNArgs(1),
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			dir := "../docs/diseno/emails/html"
+			if len(args) == 1 {
+				dir = args[0]
+			}
+			paths, err := mail.Export(dir, mail.Sample(appURL(), contact()))
+			if err != nil {
+				return err
+			}
+			fmt.Printf("Wrote %d mails to %s\n", len(paths), dir)
+			return nil
+		},
+	})
+
 	register(app)
 
 	if err := app.Start(); err != nil {
@@ -72,6 +100,8 @@ func register(app core.App) {
 	registerFaqHooks(app)
 	registerHeroSlideHooks(app)
 	registerProfileHooks(app)
+	registerMailHooks(app)
+	registerDigests(app)
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		se.Router.GET("/api/sobremesa/search", searchHandler)
@@ -85,6 +115,12 @@ func register(app core.App) {
 		se.Router.GET("/api/sobremesa/likes/mine", myLikesHandler)
 		se.Router.GET("/api/sobremesa/profiles/{id}", profileHandler)
 		se.Router.GET("/api/sobremesa/profiles/{id}/favorites", profileFavoritesHandler)
+		se.Router.GET("/api/sobremesa/mail/preview/{template}/{mail}", mailPreviewHandler).Bind(apis.RequireAuth())
+		se.Router.POST("/api/sobremesa/mail/test", mailTestHandler).Bind(apis.RequireAuth())
+		se.Router.GET("/api/sobremesa/mail/unsubscribe", unsubscribeHandler)
+		se.Router.POST("/api/sobremesa/mail/unsubscribe", unsubscribeHandler)
+		se.Router.POST("/api/sobremesa/account/delete-request", deleteRequestHandler).Bind(apis.RequireAuth("users"))
+		se.Router.POST("/api/sobremesa/account/delete", deleteAccountHandler)
 		se.Router.GET("/api/sobremesa/health", func(e *core.RequestEvent) error {
 			return e.JSON(200, map[string]string{"status": "ok"})
 		})

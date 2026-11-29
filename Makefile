@@ -1,5 +1,5 @@
 # The harness contract: agents and humans use these targets, nothing else.
-.PHONY: setup dev-server dev-worker dev-web dev-app test check build verificar
+.PHONY: setup dev-server dev-worker dev-web dev-app test check build verificar correos
 
 # Local accounts created by `make setup`:
 #   dashboard http://127.0.0.1:8090/_/  superuser  admin@sobremesa.local / sobremesa123
@@ -32,6 +32,9 @@ test:             ## all tests: Go (unit + API against a real in-memory server) 
 	cd server && go vet ./... && go test -cover ./...
 	pnpm test
 	pnpm --filter @sobremesa/app --if-present test
+
+correos:          ## the 21 static HTML mails (3 layouts × 7) in docs/diseno/emails/html; images from PUBLIC_APP_URL
+	cd server && PUBLIC_APP_URL="$(PUBLIC_APP_URL)" MAIL_CONTACT="$(MAIL_CONTACT)" go run . mail export
 
 verificar:        ## what every agent runs before finishing: guard + lint on changed files, make test, typecheck
 	scripts/agentes/verificar.sh

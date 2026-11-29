@@ -10,13 +10,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-type Props = { searchParams: Promise<{ next?: string | string[] }> };
+type Props = { searchParams: Promise<{ next?: string | string[]; restablecida?: string | string[] }> };
 
 export default async function SignInPage({ searchParams }: Props) {
-  const { next } = await searchParams;
+  const { next, restablecida } = await searchParams;
   return (
     <AccountPage title={t("auth.signInTitle")} intro={t("auth.signInIntro")} narrow>
-      <SignInForm next={safeNext(next)} />
+      <SignInForm next={safeNext(next)} reset={restablecida === "1"} />
     </AccountPage>
   );
 }

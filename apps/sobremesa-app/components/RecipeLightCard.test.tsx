@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { Term } from "@sobremesa/shared";
+import type { Term, User } from "@sobremesa/shared";
 import es from "@/messages/es.json";
 import type { RecipeCardData } from "./RecipeCard";
 import { RecipeLightCard } from "./RecipeLightCard";
@@ -39,6 +39,13 @@ describe("RecipeLightCard", () => {
     expect(author).toHaveAttribute("href", "/perfil/autora1");
     expect(screen.getByRole("link", { name: "Tamal rojo" })).not.toContainElement(author);
     expect(author.parentElement?.closest("a")).toBeNull();
+  });
+
+  it("signs a cancelled account «Invitadx», as text and not a link to its profile (PRD-20)", () => {
+    const author = { name: "Invitadx", deleted: true } as User;
+    render(<RecipeLightCard recipe={recipe({ expand: { author } })} sizes="20rem" />);
+    expect(screen.getByText(es["author.deleted"]).closest("a")).toBeNull();
+    expect(screen.getAllByRole("link")).toHaveLength(1);
   });
 
   it("leaves out what the recipe lacks: photo, summary, terms and author", () => {

@@ -39,6 +39,37 @@ export interface User extends Base {
   locale?: string;
   /** Whether the public profile lists the recipes the person hearted (default true, PRD-17). */
   show_favorites: boolean;
+  /** Hearts digest and weekly follow-up mails (default true, PRD-20); like role, only for the person and admins. */
+  email_notifications?: boolean;
+  /** Email confirmed: needed to create recipes and notes (PRD-20). */
+  verified?: boolean;
+  /** A cancelled account (PRD-20): name "Invitadx", no profile; don't link to /perfil/<id>. */
+  deleted: boolean;
+}
+
+/** The mail layouts an admin picks from (mail_settings.template, PRD-20). */
+export type MailTemplate = "cenefa" | "mosaico" | "carta";
+
+/** The mails the server renders (GET /api/sobremesa/mail/preview/{template}/{mail}). */
+export type MailKey =
+  | "verify"
+  | "welcome"
+  | "likes"
+  | "follow_up"
+  | "reset_password"
+  | "delete_account"
+  | "auth_alert";
+
+/** mail_settings: one record, admins only. */
+export interface MailSettings extends Base {
+  template: MailTemplate;
+}
+
+/** GET /api/sobremesa/mail/preview/{template}/{mail}?format=json */
+export interface MailPreview {
+  subject: string;
+  html: string;
+  text: string;
 }
 
 /** GET /api/sobremesa/profiles/{id}. `avatar` is the file name in `users` (as in User); `likes` = hearts received. */
@@ -286,7 +317,7 @@ export interface MemoryItem {
   body: string;
   attribution: string;
   signature: string;
-  author: string; // users id of who uploaded it, for the profile link (even when the signature names someone else)
+  author: string; // users id of who uploaded it, for the profile link (even when the signature names someone else); "" for a cancelled account
   published_at: string;
   embeds: Embed[];
   recipe: { id: string; slug: string; title: string };

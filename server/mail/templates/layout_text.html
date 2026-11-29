@@ -1,0 +1,16 @@
+{{- /* The plain-text version: plain markup that mail.toText turns into text. Same content blocks. */ -}}
+{{define "s.p"}}{{end}}{{define "s.small"}}{{end}}{{define "s.strong"}}{{end}}{{define "s.link"}}{{end}}{{define "s.item"}}{{end}}
+{{define "s.cardtitle"}}{{end}}{{define "s.cardlink"}}{{end}}{{define "s.radius"}}0{{end}}
+{{define "lead"}}<p>{{.}}</p>{{end}}
+{{define "btn"}}<p>{{.Label}}: {{.URL}}</p>{{end}}
+{{define "fallback"}}{{end}}
+{{define "layout"}}<h1>{{template "title" .}}</h1>
+{{template "body" .}}
+{{template "button" .}}
+{{block "after" .}}{{end}}
+<p>{{block "closing" .}}Sobremesa: recetario de comidas y memorias familiares{{end}}</p>
+<p>Por favor no respondas a este correo. Si tienes dudas, escríbenos a {{.Contact}}.</p>
+{{- if .Unsubscribe}}
+<p>Si deseas dejar de recibir notificaciones, entra a este enlace: {{.Unsubscribe}}</p>
+{{- end}}
+{{end}}

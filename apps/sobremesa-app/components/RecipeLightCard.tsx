@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import { authorLink } from "@/lib/authors";
 import { label, t } from "@/lib/i18n";
 import { fileUrl } from "@/lib/pb";
-import { profileHref } from "@/lib/site-config";
 import type { RecipeCardData } from "./RecipeCard";
 
 /** Terms shown as pills (two in Profile-*.png; the dark card keeps up to four too). */
@@ -13,7 +13,7 @@ const MAX_TERMS = 4;
  *  `PhotoCard`, the whole card opens the recipe through a link under its content, which lets the pointer through; only
  *  the author's name, a second link to their profile, takes it. So no link sits inside another. */
 export function RecipeLightCard({ recipe, sizes }: { recipe: RecipeCardData; sizes: string }) {
-  const author = recipe.expand?.author?.name;
+  const author = authorLink(recipe.author, recipe.expand?.author);
   const terms = (recipe.expand?.terms ?? []).slice(0, MAX_TERMS);
   return (
     <div className="relative flex h-full flex-col gap-3 rounded-sm border border-tinta/40 p-2.5 text-tinta">
@@ -38,13 +38,15 @@ export function RecipeLightCard({ recipe, sizes }: { recipe: RecipeCardData; siz
       <div className="pointer-events-none relative flex flex-1 flex-col gap-2 px-1 pb-1 font-titulo">
         <div className="flex flex-col">
           <h3 className="text-lg font-medium">{recipe.title}</h3>
-          {author && recipe.author && (
+          {author?.href ? (
             <Link
-              href={profileHref(recipe.author)}
+              href={author.href}
               className="pointer-events-auto self-start text-sm text-cafe italic underline-offset-3 hover:underline"
             >
-              {author}
+              {author.name}
             </Link>
+          ) : (
+            author && <p className="text-sm text-cafe italic">{author.name}</p>
           )}
         </div>
         {recipe.summary && <p className="line-clamp-3 text-sm text-cafe">{recipe.summary}</p>}

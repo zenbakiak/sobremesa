@@ -52,7 +52,7 @@ type memoryItem struct {
 	Body        string          `json:"body"`
 	Attribution string          `json:"attribution"`
 	Signature   string          `json:"signature"`
-	Author      string          `json:"author"` // the users id, for the link to the profile
+	Author      string          `json:"author"` // the users id, for the link to the profile; "" for a cancelled account
 	PublishedAt string          `json:"published_at"`
 	Embeds      json.RawMessage `json:"embeds"`
 	Recipe      memoryRecipe    `json:"recipe"`
@@ -74,6 +74,7 @@ type memoryRow struct {
 	Embeds      string `db:"embeds"`
 	Author      string `db:"author"`
 	AuthorName  string `db:"author_name"`
+	Deleted     bool   `db:"author_deleted"`
 	RecipeId    string `db:"recipe_id"`
 	RecipeSlug  string `db:"recipe_slug"`
 	RecipeTitle string `db:"recipe_title"`
@@ -137,7 +138,7 @@ func memoriesHandler(e *core.RequestEvent) error {
 	}
 
 	q := app.DB().Select("n.id", "n.slug", "n.kind", "n.title", "n.body", "n.attribution", "n.signature", "n.published_at",
-		"n.embeds", "n.author", "u.name AS author_name", "r.id AS recipe_id", "r.slug AS recipe_slug", "r.title AS recipe_title").
+		"n.embeds", "n.author", "u.name AS author_name", "COALESCE(u.deleted, FALSE) AS author_deleted", "r.id AS recipe_id", "r.slug AS recipe_slug", "r.title AS recipe_title").
 		From("notes n").
 		InnerJoin("recipes r", dbx.NewExp("r.id = n.recipe")).
 		LeftJoin("users u", dbx.NewExp("u.id = n.author")).
@@ -207,8 +208,12 @@ func memoryItems(e *core.RequestEvent, rows []memoryRow) ([]memoryItem, error) {
 		if strings.TrimSpace(sig) == "" {
 			sig = r.AuthorName
 		}
+		author := r.Author
+		if r.Deleted {
+			author = "" // a cancelled account (account.go) has no profile to link to; its name is already Invitadx
+		}
 		items[i] = memoryItem{Id: r.Id, Slug: r.Slug, Kind: r.Kind, Title: r.Title, Body: r.Body, Attribution: r.Attribution,
-			Signature: sig, Author: r.Author, PublishedAt: r.PublishedAt, Embeds: embeds,
+			Signature: sig, Author: author, PublishedAt: r.PublishedAt, Embeds: embeds,
 			Recipe: memoryRecipe{Id: r.RecipeId, Slug: r.RecipeSlug, Title: r.RecipeTitle}, Media: []memoryMedia{}}
 		ids[i], targets[i] = r.Id, "notes/"+r.Id
 		byTarget["notes/"+r.Id] = &items[i]

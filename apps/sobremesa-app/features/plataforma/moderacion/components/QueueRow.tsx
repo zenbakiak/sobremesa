@@ -2,9 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { authorLink } from "@/lib/authors";
 import { t, tAround } from "@/lib/i18n";
 import { fileUrl } from "@/lib/pb";
-import { profileHref } from "@/lib/site-config";
 import { reviewHref, type ReviewKind } from "../params";
 import type { QueueItem } from "../queries";
 
@@ -13,7 +13,7 @@ const date = new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeStyle: "s
 /** One record waiting in review: cover, title, author (to their profile), when it was sent and the link to review it. */
 export function QueueRow({ kind, item }: { kind: ReviewKind; item: QueueItem }) {
   const title = item.title || t("myRecipes.untitled");
-  const author = item.expand?.author?.name;
+  const author = authorLink(item.author, item.expand?.author);
   const [byBefore, byAfter] = tAround("moderation.by", "name");
   return (
     <li className="flex items-start gap-4 border-b border-foreground/20 py-6 sm:gap-6">
@@ -34,12 +34,12 @@ export function QueueRow({ kind, item }: { kind: ReviewKind; item: QueueItem }) 
         <h2 className="font-titulo text-2xl font-bold break-words text-cafe italic">{title}</h2>
         <p className="text-base text-muted-foreground">
           {byBefore}
-          {author && item.author ? (
-            <Link href={profileHref(item.author)} className="text-secondary underline underline-offset-4">
-              {author}
+          {author?.href ? (
+            <Link href={author.href} className="text-secondary underline underline-offset-4">
+              {author.name}
             </Link>
           ) : (
-            t("moderation.noAuthor")
+            (author?.name ?? t("moderation.noAuthor"))
           )}
           {byAfter}
           {" · "}

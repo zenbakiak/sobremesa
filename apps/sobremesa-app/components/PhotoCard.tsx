@@ -37,8 +37,8 @@ export type PhotoCardProps = VariantProps<typeof hue> &
   VariantProps<typeof veil> & {
     href: string;
     title: string;
-    /** Who shared it, linking to their profile. */
-    author?: { name: string; href: string };
+    /** Who shared it, linking to their profile; plain text without `href` (a cancelled account, PRD-20). */
+    author?: { name: string; href?: string };
     meta: string[];
     /** Already a full URL (fileUrl); null shows a placeholder. */
     image: string | null;
@@ -91,13 +91,15 @@ export function PhotoCard({
           <div className="relative flex flex-col gap-3 p-5 text-shadow-sm">
             <div className="flex flex-col">
               <h3 className="font-titulo text-2xl font-medium italic">{title}</h3>
-              {author && (
+              {author?.href ? (
                 <Link
                   href={author.href}
                   className="pointer-events-auto self-start font-titulo text-base font-medium italic underline-offset-3 hover:underline focus-visible:outline-papel"
                 >
                   {author.name}
                 </Link>
+              ) : (
+                author && <p className="font-titulo text-base font-medium italic">{author.name}</p>
               )}
             </div>
             {meta.length > 0 && (

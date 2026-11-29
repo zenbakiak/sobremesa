@@ -1,0 +1,18 @@
+{{- /* Pieces the content blocks share; each layout gives them its look through the s.* styles. */ -}}
+{{define "fallback"}}<p style="{{template "s.small"}}">Si el botón no funciona, copia y pega este enlace en tu navegador:<br><a href="{{.}}" style="{{template "s.link"}}word-break:break-all;">{{.}}</a></p>{{end}}
+{{define "likes"}}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px;">
+{{- range .Likes}}
+<tr><td style="{{template "s.item"}}">¡A {{.Who}} le ha gustado tu receta! <a href="{{.URL}}" style="{{template "s.link"}}">{{.Recipe}}</a></td></tr>
+{{- end}}
+{{- if .MoreLikes}}
+<tr><td style="{{template "s.item"}}">y {{.MoreLikes}} más.</td></tr>
+{{- end}}
+</table>{{end}}
+{{define "recipes"}}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px;">
+{{- range .Recipes}}
+<tr><td style="padding:0 0 24px;">
+{{- if .Image}}<a href="{{.URL}}"><img src="{{.Image}}" width="488" alt="{{.Title}}" style="display:block;width:100%;max-width:488px;height:auto;border-radius:{{template "s.radius"}};"></a>{{end}}
+<p style="{{template "s.cardtitle"}}"><a href="{{.URL}}" style="{{template "s.cardlink"}}">{{.Title}}</a></p>
+</td></tr>
+{{- end}}
+</table>{{end}}

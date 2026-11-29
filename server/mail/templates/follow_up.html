@@ -1,0 +1,10 @@
+{{define "subject"}}¿Qué vamos a cocinar esta semana?{{end}}
+{{define "preheader"}}Algunas recetas que podrían interesarte.{{end}}
+{{define "kicker"}}Esta semana{{end}}
+{{define "title"}}¿Qué vamos a cocinar esta semana?{{end}}
+{{define "body"}}
+{{template "lead" "¡Hola! Creemos que hay algunas recetas que podrían interesarte:"}}
+{{template "recipes" .}}
+<p style="{{template "s.p"}}">¿Quieres compartir un platillo con nosotrxs?</p>
+{{end}}
+{{define "button"}}{{template "btn" (button (.Link "/plataforma/recetas/new") "Comparte un platillo")}}{{end}}
