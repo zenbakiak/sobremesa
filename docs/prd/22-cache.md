@@ -1,8 +1,8 @@
 # PRD-22 — Capa de caché (KiviDB) para páginas y endpoints
 
-- Estado: borrador 2026-11-29 (esperando aprobación; preguntas abiertas al final)
+- Estado: aprobado 2026-11-29
 - Tipo: requerimiento técnico, sin pantalla nueva
-- Depende de: — · Requiere: ADR-0014 (caché) y una excepción a ADR-0008 para `apps/web`
+- Depende de: — · Requiere: ADR-0014 (caché)
 
 ## Objetivo
 Producción corre en una sola Orange Pi (`ssh toronja`). El costo manda: no se paga más hardware. Cada visita a
@@ -10,7 +10,9 @@ una página pública hoy consulta PocketBase (SQLite) y, en la búsqueda, le pid
 caro en CPU. La meta es una caché compartida, ligera y compatible con el protocolo de Redis (RESP), que:
 1. sirva las páginas públicas y las lecturas públicas de la API sin tocar SQLite ni el worker cuando nada cambió;
 2. se invalide **al guardar** (los cambios se ven al momento y el tiempo real sigue funcionando);
-3. sea **opcional**: sin `CACHE_URL` todo funciona como hoy (el autohospedaje mínimo sigue siendo un binario).
+3. sea **opcional**: con `ENABLE_CACHE=false` (o sin `CACHE_URL`) todo funciona como hoy (el autohospedaje mínimo
+   sigue siendo un binario);
+4. deje que el borde de Cloudflare también guarde las páginas públicas y las purgue al guardar.
 
 ## Estado actual (medido 2026-11-29)
 
@@ -58,9 +60,12 @@ para el worker y Next; se mide contra `--threads 2` (criterio 1).
 1. **Motor con protocolo Redis**, de preferencia KiviDB, en un contenedor junto a `server`, `worker` y `app`.
 2. **Se invalida al guardar**: los hooks de Go borran o marcan como viejas las claves afectadas. Un TTL de respaldo
    cubre lo que se escape.
-3. **Alcance**: páginas públicas de `sobremesa-app` y de `apps/web`, rutas `/api/sobremesa/*` y lecturas públicas
-   de PocketBase.
-4. Esta vuelta entrega solo el PRD; se implementa cuando esté aprobado.
+3. **Alcance**: páginas públicas de `sobremesa-app`, rutas `/api/sobremesa/*` y lecturas públicas de PocketBase.
+4. **`apps/web` se queda congelada** (ADR-0008) y fuera del alcance: no está desplegada en toronja.
+5. **Cloudflare también guarda** las páginas públicas, con purga por API al guardar (requisito 4).
+6. **`ENABLE_CACHE=true|false`** enciende o apaga toda la caché (KiviDB y Cloudflare) en cada entorno. `make dev`
+   levanta KiviDB con Docker solo si vale `true`.
+7. **Totales públicos de `stats`**: 30 s de caché, sin invalidar al guardar.
 
 ## Diseño
 
@@ -77,7 +82,8 @@ Un solo esquema de claves, con prefijo para poder borrar por familia:
 | `sm:api:<colección>:<hash de la URL>` | respuesta JSON de un `GET` anónimo de PocketBase | middleware Go | hook de la colección (y de las relacionadas) |
 | `sm:rt:<ruta>:<hash>` | respuesta de una ruta pública `/api/sobremesa/*` | la ruta | hooks que la afectan |
 | `sm:emb:<hash del texto normalizado>` | vector de la búsqueda | `embedQuery` | nunca (cambia solo si cambia el modelo: el nombre del modelo va en la clave) |
-| `sm:next:<…>` | entradas de `'use cache'` de cada web | cache handler de Next | etiquetas (abajo) |
+| `sm:next:<…>` | entradas de `'use cache'` de `sobremesa-app` | cache handler de Next | etiquetas (abajo) |
+| `sm:stats:<target>` | totales públicos (`impressions`, `views`, `likes`) | ruta `stats` | nadie: TTL de 30 s |
 | `sm:tag:<etiqueta>` | último momento en que se invalidó la etiqueta (ms) | hooks Go y `revalidateTag()` | — |
 
 Las etiquetas son las mismas en Go y en Next: `recipes`, `recipe:<id>`, `notes`, `media`, `profile:<id>`,
@@ -88,10 +94,13 @@ Las etiquetas son las mismas en Go y en Next: `recipes`, `recipe:<id>`, `notes`,
 
 ### 1. Infraestructura
 - Servicio `cache` en `docker-compose.yml`: `kividb/kividb:1.2.2`, sin `ports`, con un límite de memoria de Docker
-  (`mem_limit: 160m`, un poco más que `maxmemory`) y `restart: unless-stopped`. `server`, `app` y `web` reciben
+  (`mem_limit: 160m`, un poco más que `maxmemory`) y `restart: unless-stopped`. `server` y `app` reciben
   `CACHE_URL=redis://:<pass>@cache:6380`.
-- `.env.example`: `CACHE_URL` y `CACHE_PASSWORD`, documentados; vacío = sin caché.
-- Desarrollo: `make dev` levanta KiviDB si hay Docker; si no, sigue sin caché (decisión abierta 3).
+- `.env.example`: `ENABLE_CACHE` (`false` por omisión), `CACHE_URL` y `CACHE_PASSWORD`, documentados.
+  `ENABLE_CACHE=false` gana aunque haya `CACHE_URL`: nadie abre conexión ni manda encabezados de caché.
+- Desarrollo: `make dev` levanta KiviDB en Docker (`docker run --rm`, mismos flags que producción, puerto 6380
+  solo en `127.0.0.1`) cuando `ENABLE_CACHE=true`, con prefijo `[cache]` en sus logs, y lo detiene con Ctrl-C.
+  Con `false`, `make dev` sigue como hoy. `make dev-cache` lo levanta solo.
 - `docs/despliegue.md` y `docs/arquitectura.md` §4.2 y §14: el servicio nuevo y su presupuesto de memoria.
 
 ### 2. Servidor (Go, `server/cache/`)
@@ -104,7 +113,11 @@ Las etiquetas son las mismas en Go y en Next: `recipes`, `recipe:<id>`, `notes`,
   lectura.
 - **Rutas propias**: se cachean `graph`, `recipes/{id}/related`, `profiles/{id}`, `profiles/{id}/favorites`,
   `memories` y `search` (anónimas). No se cachean `like`, `likes/mine`, `track`, `account/*`, `mail/*` ni `health`.
-  `stats` y `stats/daily` quedan fuera (cambian con cada visita; ver pregunta abierta 4).
+  `stats/daily` queda fuera (es privada).
+- **`stats`**: los totales de cada target se guardan 30 s en `sm:stats:<target>` (un `MGET` para la petición y solo
+  los que falten van a SQLite). `liked` es de cada persona: se sigue consultando en vivo y nunca entra en caché.
+  `track` y `like` no invalidan; el corazón propio se ve al momento porque `liked` y la respuesta de `like` son en
+  vivo.
 - **Embeddings de búsqueda**: `embedQuery` consulta `sm:emb:` antes de llamar al worker. Es el mayor ahorro de
   CPU en la Pi.
 - **Invalidación**: `OnRecordAfterCreateSuccess` / `UpdateSuccess` / `DeleteSuccess` de cada colección de la lista
@@ -114,21 +127,34 @@ Las etiquetas son las mismas en Go y en Next: `recipes`, `recipe:<id>`, `notes`,
 - TTL de respaldo: 10 min en API y rutas, 24 h en embeddings.
 - Encabezado `X-Cache: hit|miss|bypass` en las respuestas cacheables (sirve para depurar y para qa).
 
-### 3. Páginas (`sobremesa-app`, y `apps/web` según la pregunta abierta 1)
+### 3. Páginas (`sobremesa-app`)
 - `cacheComponents` / `'use cache'` en las lecturas de datos de las páginas públicas, con `cacheTag()` de las
   etiquetas de arriba y `cacheLife` con 10 min de respaldo.
-- Cache handler propio (`lib/cache-handler.ts`, uno por web) que guarda en KiviDB (`cacheHandlers`) e implementa
+- Cache handler propio (`lib/cache-handler.ts`) que guarda en KiviDB (`cacheHandlers`) e implementa
   `get`, `set`, `refreshTags`, `getExpiration` y `updateTags` sobre las claves `sm:tag:*`. Si KiviDB no está, usa
   la caché en memoria por omisión de Next. Los errores en `refreshTags()` se atrapan, como pide la guía de Next.
 - Nunca se cachea: cuenta, plataforma, moderación, pegar, ni nada bajo el layout con `robots: { index: false }`.
 - **Tiempo real**: `useLive()` / `<LiveRefresh>` no cambian. Cuando avisan, la página recarga y ya encuentra la
   etiqueta invalidada por el hook de Go.
 
-### 4. Cloudflare
-Fuera del alcance de esta vuelta. Las respuestas no cambian su `Cache-Control`, así que el borde no guarda nada
-nuevo y no hay que purgar en Cloudflare (pregunta abierta 2).
+### 4. Cloudflare (borde)
+- Solo **páginas HTML públicas** de `sobremesa-app` y rutas `/api/sobremesa/*` cuya respuesta no depende de quién
+  pregunta (`graph`, `recipes/{id}/related`, `profiles/{id}`, `profiles/{id}/favorites`, `memories`, `search`):
+  `Cache-Control: public, s-maxage=600, stale-while-revalidate=60` y `Cache-Tag` con las mismas etiquetas.
+  El navegador no guarda (`max-age=0`), así que una purga se ve en la siguiente carga.
+- **Nunca en el borde**: `/api/collections/*` (Cloudflare no separa por sesión: una autora con sesión recibiría la
+  versión anónima, sin sus borradores), `/api/realtime`, `stats`, `like`, `track`, `account/*`, `mail/*`, ni las
+  páginas privadas. Esas responden `Cache-Control: private, no-store`.
+- **Purga**: el mismo mapa colección → etiquetas de Go llama a la API de Cloudflare (`POST
+  /zones/{zone}/purge_cache` con `tags`; si el plan no admite purga por etiqueta, por URL) en segundo plano, con
+  reintento y sin frenar el guardado. Un fallo se registra; el TTL de 10 min es el respaldo.
+- `.env.example`: `CLOUDFLARE_ZONE_ID` y `CLOUDFLARE_API_TOKEN` (permiso **solo** de *Cache Purge* de la zona).
+  Sin ellos, o con `ENABLE_CACHE=false`, no se manda `s-maxage` y no se purga.
+- Se verifica que el plan de la zona deja purgar por etiqueta antes de implementar; si no, la purga es por URL y el
+  mapa de Go también da las URL de cada etiqueta.
 
 ## Fuera del alcance
+- `apps/web` (congelada, ADR-0008; no está desplegada).
 - Archivos (`/api/files/*`): ya los sirve PocketBase desde disco y Cloudflare los cachea.
 - El realtime de PocketBase (`/api/realtime`).
 - Persistencia, réplicas o clúster de KiviDB.
@@ -140,6 +166,8 @@ nuevo y no hay que purgar en Cloudflare (pregunta abierta 2).
    en este PRD; si falla, se cambia a Valkey y se mide igual.
 2. **Falla abierta**: con el contenedor `cache` detenido, `make check` pasa y las páginas y rutas responden igual
    (`X-Cache: bypass`). Hay prueba en `server/*_test.go` con un KiviDB caído.
+   **Apagado**: con `ENABLE_CACHE=false` y `CACHE_URL` puesto, no se abre ninguna conexión a KiviDB, no sale
+   `s-maxage` en ninguna respuesta y no se llama a Cloudflare (prueba).
 3. **Acierto**: dos `GET` anónimos iguales a `/api/collections/recipes/records?filter=…` dan `X-Cache: miss` y luego
    `hit`. El mismo `GET` con sesión da `bypass`. Hay prueba de API con `newEnv(t)`.
 4. **Invalidación**: editar una receta publicada hace que el siguiente `GET` anónimo de la colección, de
@@ -151,17 +179,18 @@ nuevo y no hay que purgar en Cloudflare (pregunta abierta 2).
    llamadas).
 7. **Privado sin caché**: ninguna página de cuenta o plataforma ni ninguna ruta de la lista negra escribe claves
    en KiviDB (prueba con `SCAN sm:*` antes y después).
-8. **Medición**: en toronja, p50 de `/recetas/<slug>` y de `/api/sobremesa/search?q=…` antes y después
+8. **Stats**: dos `GET /api/sobremesa/stats` del mismo target dentro de 30 s leen SQLite una sola vez para los
+   totales; `liked` cambia al momento después de `like` (prueba).
+9. **Borde**: las páginas públicas y las rutas de la lista traen `s-maxage` y `Cache-Tag`. `/api/collections/*`,
+   las privadas y `stats` traen `private, no-store`. Editar una receta llama a la purga de Cloudflare con
+   `recipe:<id>` (prueba con un servidor falso de Cloudflare). En toronja, `cf-cache-status: HIT` en la segunda
+   visita a `/recetas/<slug>` y `MISS` después de editarla.
+10. **Medición**: en toronja, p50 de `/recetas/<slug>` y de `/api/sobremesa/search?q=…` antes y después
    (`hey` o `oha`, 200 peticiones). Se anota en el PRD. Se espera que baje, pero no es criterio de rechazo.
-9. `make check` en verde; ADR-0014 escrito; `docs/api.md` documenta `X-Cache`.
+11. `make check` en verde; ADR-0014 escrito; `docs/api.md` documenta `X-Cache` y los encabezados de caché.
 
-## Preguntas abiertas
-1. **`apps/web`**: está congelada (ADR-0008, solo correcciones) y **no está desplegada en toronja**. Cachearla
-   contradice el ADR y no ahorra nada en producción. ¿Se queda fuera (recomendado) o se hace la excepción?
-2. **Cloudflare**: ¿se agrega después `Cache-Control: s-maxage` en las páginas públicas para que el borde también
-   guarde, con purga por API de Cloudflare al guardar? Ahorraría más CPU que KiviDB, pero exige un token de
-   Cloudflare en el servidor.
-3. **Desarrollo**: ¿`make dev` levanta KiviDB con Docker (más fiel a producción), o en desarrollo va sin caché por
-   omisión y se prueba con `make dev-cache`?
-4. **Stats y corazones**: ¿los totales públicos (`stats`) se cachean 30–60 s aunque se vean un poco atrasados, o
-   siempre en vivo como hoy?
+## Preguntas resueltas (usuario, 2026-11-29)
+1. `apps/web`: congelada, fuera del alcance.
+2. Cloudflare: sí, en el borde con purga al guardar (requisito 4).
+3. Desarrollo: `make dev` levanta KiviDB, siempre que `ENABLE_CACHE=true`.
+4. Stats: 30 s.
