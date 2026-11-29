@@ -16,10 +16,11 @@ export type QueueItem = Pick<
   Recipe,
   "id" | "collectionId" | "collectionName" | "title" | "cover" | "updated" | "author"
 > & {
-  expand?: { author?: Pick<User, "name"> };
+  expand?: { author?: Pick<User, "name" | "deleted"> };
 };
 
-const QUEUE_FIELDS = "id,collectionId,collectionName,title,cover,updated,author,expand.author.name";
+const QUEUE_FIELDS =
+  "id,collectionId,collectionName,title,cover,updated,author,expand.author.name,expand.author.deleted";
 const IN_REVIEW = 'status = "in_review"';
 
 /** In review, matching the search in the title or the author's name. */

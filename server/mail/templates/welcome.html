@@ -1,0 +1,12 @@
+{{define "subject"}}¡Bienvenidx a Sobremesa!{{end}}
+{{define "preheader"}}Nos alegra mucho que tomes asiento en la mesa.{{end}}
+{{define "kicker"}}Bienvenidx{{end}}
+{{define "title"}}{{if .Name}}¡{{.Name}}, bienvenidx!{{else}}¡Bienvenidx!{{end}}{{end}}
+{{define "body"}}
+{{template "lead" "Nos alegra mucho que tomes asiento y te unas a nosotrxs en Sobremesa: recetario de comidas y memorias familiares. Aquí puedes compartir aquellas recetas, saberes y memorias de tus seres queridos."}}
+<p style="{{template "s.p"}}">No necesitas ser expertx en la cocina: cualquier receta es bienvenida, solo es necesario que desees compartirla con el mundo.</p>
+<p style="{{template "s.p"}}">También puedes leer lo que otras personas han compartido con nosotrxs y guardar aquellas que desees replicar con los tuyos. Asimismo, podrás dar y recibir pequeños corazones en las recetas que sean de tu interés o que puedan encantar a lxs demás.</p>
+<p style="{{template "s.p"}}">Puedes encontrar nuevas formas de preparar un platillo y compartir tu experiencia en nuestra sección de memorias: agrega algún recuerdo, ya sea un comentario, poema, anécdota o refrán que pueda surgir al leer sobre ese platillo.</p>
+{{end}}
+{{define "button"}}{{template "btn" (button (.Link "/plataforma/recetas/new") "Comparte tu primera receta")}}{{end}}
+{{define "closing"}}¡Esperamos poder compartir muchos recuerdos!{{end}}

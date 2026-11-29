@@ -14,8 +14,9 @@ import { OAuthButtons } from "./OAuthButtons";
 import { TextField } from "./TextField";
 import { useReturnAfterSignIn } from "./useReturnAfterSignIn";
 
-/** Email and password sign-in; on success the session change sends the person on to `next`. */
-export function SignInForm({ next }: { next: string }) {
+/** Email and password sign-in; on success the session change sends the person on to `next`. `reset`: they come from
+ *  /restablecer, so it says the password changed. */
+export function SignInForm({ next, reset = false }: { next: string; reset?: boolean }) {
   useReturnAfterSignIn(next);
   const form = useForm<SignInValues>({
     resolver: zodResolver(signInSchema),
@@ -51,7 +52,10 @@ export function SignInForm({ next }: { next: string }) {
           error={errors.password?.message}
           {...form.register("password")}
         />
-        <FormMessage error={errors.root?.message} />
+        <Link href="/recuperar" className="self-start text-base underline">
+          {t("auth.forgot")}
+        </Link>
+        <FormMessage error={errors.root?.message} success={reset ? t("auth.passwordReset") : undefined} />
         <Button type="submit" variant="secondary" size="lg" disabled={isSubmitting} className="text-base">
           {t("auth.submitSignIn")}
         </Button>

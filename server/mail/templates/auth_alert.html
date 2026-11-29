@@ -1,0 +1,15 @@
+{{define "subject"}}Inicio de sesión nuevo en tu cuenta{{end}}
+{{define "preheader"}}Detectamos un inicio de sesión nuevo en tu cuenta de Sobremesa.{{end}}
+{{define "kicker"}}Tu cuenta{{end}}
+{{define "title"}}Inicio de sesión nuevo{{end}}
+{{define "body"}}
+{{template "lead" "¡Hola! Detectamos un inicio de sesión nuevo en tu cuenta de Sobremesa: recetario de comidas y memorias familiares."}}
+{{- if .Info}}
+<p style="{{template "s.small"}}">Fecha, dirección IP y navegador: {{.Info}}</p>
+{{- end}}
+<p style="{{template "s.p"}}">Si fuiste tú, no necesitas hacer nada. Si no fuiste tú, cambia tu contraseña.</p>
+{{end}}
+{{define "button"}}{{template "btn" (button .Action "Cambiar mi contraseña")}}{{end}}
+{{define "after"}}
+<p style="{{template "s.small"}}">Sobremesa: recetario de comidas y memorias familiares nunca te enviará mensajes solicitando tu contraseña. No la compartas con nadie.</p>
+{{end}}

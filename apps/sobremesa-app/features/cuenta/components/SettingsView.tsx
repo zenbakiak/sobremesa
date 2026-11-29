@@ -4,12 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { t } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { accountQuery } from "../queries";
+import { DeleteAccountRequest } from "./DeleteAccountRequest";
 import { PasswordForm } from "./PasswordForm";
 import { SettingsForm } from "./SettingsForm";
 
 const heading = "font-titulo text-2xl font-bold text-cafe italic md:text-4xl";
 
-/** /cuenta/configuracion: preferences and password change. Rendered inside RequireSession. */
+/** /cuenta/configuracion: preferences, password change and cancelling the account. Rendered inside RequireSession. */
 export function SettingsView() {
   const session = useSession();
   const id = session?.id ?? "";
@@ -33,6 +34,12 @@ export function SettingsView() {
           {t("settings.passwordTitle")}
         </h2>
         <PasswordForm account={session} />
+      </section>
+      <section aria-labelledby="cancelar-cuenta" className="flex flex-col gap-6">
+        <h2 id="cancelar-cuenta" className={heading}>
+          {t("deleteAccount.title")}
+        </h2>
+        <DeleteAccountRequest email={session.email} />
       </section>
     </div>
   );

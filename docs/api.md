@@ -168,6 +168,7 @@ Con `page` (p. ej. `?author=p8k2m4n6q1w3e5r&page=2&limit=20`) la respuesta agreg
 
 - `signature`: la firma de la nota o, si está vacía, el `name` público del autor.
 - `author`: el id (`users`) de quien subió el recuerdo, para enlazar a su perfil aunque la firma diga otro nombre.
+  `""` si la persona canceló su cuenta (PRD-20): no hay perfil que enlazar y la firma ya dice "Invitadx".
   Nunca su registro ni su correo.
 - `embeds`: como en `notes.embeds` (`[{url, provider, src}]`), `[]` si no hay.
 - `media`: ordenada por `sort`; `url` es relativa a la base del servidor (agrega miniatura con `?thumb=600x400`).
@@ -178,7 +179,8 @@ Con `page` (p. ej. `?author=p8k2m4n6q1w3e5r&page=2&limit=20`) la respuesta agreg
 
 ### `GET /api/sobremesa/profiles/{id}`
 
-Perfil público de una persona (`/perfil/[id]`, PRD-17). No requiere sesión. `404` si el id no existe en `users`.
+Perfil público de una persona (`/perfil/[id]`, PRD-17). No requiere sesión. `404` si el id no existe en `users` o si
+la cuenta se canceló (`deleted = true`, PRD-20).
 
 ```json
 { "id": "p8k2m4n6q1w3e5r", "name": "Mariana Ortega", "avatar": "foto_a1b2c3d4e5.jpg", "bio": "Cocinera de Linares…",
@@ -195,7 +197,8 @@ Perfil público de una persona (`/perfil/[id]`, PRD-17). No requiere sesión. `4
 ### `GET /api/sobremesa/profiles/{id}/favorites`
 
 Recetas **publicadas** a las que la persona dio corazón (`likes` con `liker = "u:<id>"` y `target = "recipes/<id>"`;
-no cuentan los corazones a fotos de galería), para `/perfil/[id]/favoritos`. `404` si el usuario no existe.
+no cuentan los corazones a fotos de galería), para `/perfil/[id]/favoritos`. `404` si el usuario no existe o canceló
+su cuenta.
 
 | Parámetro | Ejemplo | Significado |
 |---|---|---|
@@ -214,6 +217,74 @@ no cuentan los corazones a fotos de galería), para `/perfil/[id]/favoritos`. `4
 - Si la persona apagó `show_favorites` y quien pide no es ella (anónimo, otra persona o admin):
   `{ "private": true, "items": [], "page": 1, "totalPages": 0, "totalItems": 0 }`. La propia persona los sigue viendo.
 
+### Correos (PRD-20)
+
+Todos los correos salen con la plantilla activa (`mail_settings.template`: `cenefa`, `mosaico` o `carta`), incluidos
+los de PocketBase (verificación y restablecer contraseña), cuyos enlaces apuntan a la web:
+`PUBLIC_APP_URL/verificar?token=…` (→ `POST /api/collections/users/confirm-verification {token}`) y
+`PUBLIC_APP_URL/restablecer?token=…` (→ `POST /api/collections/users/confirm-password-reset {token, password,
+passwordConfirm}`). Correos (`{mail}`): `verify`, `welcome`, `likes`, `follow_up`, `reset_password`, `delete_account`,
+`auth_alert`.
+
+- **Inicio de sesión desde un dispositivo nuevo** (`auth_alert`, alerta de PocketBase): sale en español con la
+  plantilla activa, con la fecha, IP y navegador, y el botón "Cambiar mi contraseña" → `PUBLIC_APP_URL/recuperar`.
+- Los demás correos de PocketBase no salen: OTP y MFA están apagados en `users`, y
+  `POST /api/collections/users/request-email-change` responde `403` (la web no ofrece cambiar el correo).
+- Las fotos del seguimiento son la miniatura `600x400` de la portada: PocketBase la genera en JPEG (portada JPEG) o
+  PNG (cualquier otra, WebP incluida) y la sirve como `image/png`/`image/jpeg` aunque la URL conserve `.webp`.
+
+- **Registro con correo y contraseña** (`POST /api/collections/users/records`): el servidor envía la verificación;
+  la web no necesita pedirla. Sin verificar se entra y se navega, pero crear `recipes` o `notes` da `400` (regla
+  `@request.auth.verified = true`) y no llegan notificaciones.
+- **Reenviar la verificación**: `POST /api/collections/users/request-verification {email}` → siempre `204` (no revela
+  si el correo existe); envía como máximo **1 correo por minuto** por cuenta (los demás se ignoran en silencio).
+- **Bienvenida**: una sola vez, al confirmar la verificación; con OAuth, al crear la cuenta.
+- **Corazones** (cron diario 9:00 Monterrey) y **seguimiento** (lunes 10:00): solo a cuentas con
+  `email_notifications = true`, correo verificado y sin cancelar. Llevan el enlace de baja y las cabeceras
+  `List-Unsubscribe` / `List-Unsubscribe-Post: List-Unsubscribe=One-Click`.
+- Bienvenida, contraseña y baja de cuenta son transaccionales: se envían siempre.
+- Sin SMTP configurado (`SMTP_HOST` vacío), los correos se registran en el log del servidor en vez de enviarse.
+
+#### `GET /api/sobremesa/mail/preview/{template}/{mail}`
+
+Solo `admin` (o superusuario): `401` sin sesión, `403` sin rol, `404` si la plantilla o el correo no existen.
+Devuelve el HTML del correo con datos de ejemplo (`text/html`, para el `srcdoc` de un iframe: un iframe con `src` no
+manda el token). Con `?format=json` → `{ "subject": "…", "html": "…", "text": "…" }`.
+
+#### `POST /api/sobremesa/mail/test`
+
+Solo `admin`. Body `{ "template"?: "carta", "mail"?: "likes" }` (por defecto la plantilla activa y `welcome`) →
+`200 { "sent_to": "admin@…" }`: envía el correo con datos de ejemplo al correo de quien llama. `400` si la plantilla o
+el correo no existen; `500` si el envío falla.
+
+#### `GET|POST /api/sobremesa/mail/unsubscribe?token=…`
+
+Sin sesión. Apaga `email_notifications` de la persona del token (firmado; caduca en 90 días; deja de servir en cuanto
+las notificaciones están apagadas o cambia la contraseña).
+- `GET` (el enlace del correo) → `303` a `PUBLIC_APP_URL/correos/baja?estado=ok` o `?estado=invalido`.
+- `POST` (one-click de `List-Unsubscribe-Post`, o la web; el token en la query o en el body `{token}`) → `204`, o
+  `400` si el token está alterado, caducado o ya se usó.
+
+#### `POST /api/sobremesa/account/delete-request`
+
+Con sesión de `users` (`401` sin ella). Envía "¿Te vas?" con el enlace `PUBLIC_APP_URL/cuenta/baja?token=…`
+(caduca en 24 h, un solo uso) → `204`. `429` si se pide otra vez antes de un minuto.
+
+#### `POST /api/sobremesa/account/delete`
+
+Sin sesión. Body `{ "token": "…" }` → `204`; `400` si el token está alterado, caducado o ya se usó. La cuenta se
+**anonimiza** (el registro de `users` se queda porque `recipes.author` y `notes.author` lo exigen):
+- se quedan sus recetas y recuerdos **publicados**, firmados "Invitadx" (`signature` de sus notas queda vacía);
+- se borran sus recetas y notas no publicadas (borrador, en revisión, archivadas), guardados, importaciones,
+  corazones dados (y se descuentan de `stats`), vínculos OAuth, MFA/OTP;
+- `users`: `name = "Invitadx"`, correo imposible (`<id>@cuenta-borrada.invalid`), sin foto ni biografía, `role =
+  reader`, sin verificar, notificaciones y favoritos apagados, contraseña aleatoria (todas las sesiones caducan) y
+  `deleted = true`: la `authRule` (`deleted = false`) rechaza cualquier inicio de sesión (`400` con contraseña, `403`
+  al refrescar) y las rutas de perfil dan `404`. La web debe borrar su sesión y no enlazar a `/perfil/<id>` cuando
+  `author.deleted` es `true` (en `/search`, `/profiles/{id}/favorites` y la API de colecciones el registro sigue
+  trayendo el id de `author`, con `expand.author` = `{name: "Invitadx", deleted: true, …}`, sin datos personales); en
+  `/memories`, `author` llega vacío.
+
 ### `GET /api/sobremesa/health`
 
 `{"status":"ok"}`, para monitoreo.
@@ -222,7 +293,8 @@ no cuentan los corazones a fotos de galería), para `/perfil/[id]/favoritos`. `4
 
 | Colección | Lectura pública | Escritura | Notas |
 |---|---|---|---|
-| `users` | perfil: `name`, `avatar`, `bio`, `show_favorites` (sin email; `role` y `locale` son campos ocultos: solo los ven la propia persona y `admin`, también en `expand`; filtrar u ordenar por ellos, incluso vía `author.role`, da `400` salvo a superusuarios) | el propio usuario; `admin` | `role` solo lo cambia un admin; `show_favorites` (bool, `true` por defecto; migración `9i_profile_favorites`) solo la propia persona (`403` a un admin) |
+| `users` | perfil: `name`, `avatar`, `bio`, `show_favorites`, `deleted` (sin email; `role`, `locale` y `email_notifications` son campos ocultos: solo los ven la propia persona y `admin`, también en `expand`; filtrar u ordenar por ellos, incluso vía `author.role`, da `400` salvo a superusuarios; `likes_notified_at` solo lo ven superusuarios) | el propio usuario; `admin` | `role` solo lo cambia un admin; `show_favorites` (bool, `true` por defecto; migración `9i_profile_favorites`) y `email_notifications` (bool, `true` por defecto, también en cuentas existentes; migración `9j_mail`) solo la propia persona (`403` a un admin); `deleted` (cuenta cancelada, ver `/account/delete`) no se cambia por la API (`403`). Crear recetas y notas exige `verified` |
+| `mail_settings` | ❌ (solo `admin`) | `admin` edita; nadie crea ni borra (`403`) | Un solo registro: `template` (`cenefa` \| `mosaico` \| `carta`, `cenefa` por defecto). Pídelo con `GET /api/collections/mail_settings/records` (un anónimo o no-admin recibe `items: []`) y cámbialo con `PATCH …/records/<id>` |
 | `taxonomies`, `terms` | ✅ | `admin` | La taxonomía editable |
 | `ingredients` | ✅ | `editor`, `admin` | Catálogo canónico con `aliases` |
 | `recipes` | solo `published` | autor (solo en `draft`); `editor`/`admin` | Flujo editorial abajo |

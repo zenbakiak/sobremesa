@@ -1,0 +1,7 @@
+Asunto: ¡{{user.name}}, a alguien le ha encantado tu receta!
+
+¡Invitadx le ha gustado tu receta! {{recipe.title}}-------- cuando una persona sin cuenta da un corazón.
+¡{{like.user.name}} le ha gustado tu receta! {{recipe.title}} ------- cuando una persona con cuenta da un corazón.
+
+Por favor no respondas a este correo. Si tienes dudas, escríbelas al {{admin.email}}.
+Si deseas dejar de recibir notificaciones, da clic a este [enlace]({{link}}).

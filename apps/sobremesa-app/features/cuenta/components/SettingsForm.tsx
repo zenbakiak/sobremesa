@@ -15,16 +15,19 @@ import { FormMessage } from "./FormMessage";
 import { StaleNotice } from "./StaleNotice";
 import { useAccountLive } from "./useAccountLive";
 
-// show_favorites is true for every account (the server's default); a record without it (an old session) shows it on.
+// show_favorites and email_notifications are true for every account (the server's default); a record without them (an
+// old session) shows them on.
 const valuesOf = (a: Account): SettingsValues => ({
   emailVisibility: a.emailVisibility,
   show_favorites: a.show_favorites ?? true,
+  email_notifications: a.email_notifications ?? true,
 });
 
 /** The switches, by field, with the key of their label (and of its hint, `<key>Hint`). */
 const SWITCHES = [
   { name: "emailVisibility", label: "settings.emailVisibility" },
   { name: "show_favorites", label: "settings.showFavorites" },
+  { name: "email_notifications", label: "settings.emailNotifications" },
 ] as const;
 
 function SettingSwitch({
@@ -60,7 +63,8 @@ function SettingSwitch({
   );
 }
 
-/** Email visibility and whether the public profile lists one's favorites (PRD-17). Accounts stay in Spanish (the
+/** Email visibility, whether the public profile lists one's favorites (PRD-17) and the notification mails (the hearts
+ *  digest and the weekly follow-up, PRD-20). Accounts stay in Spanish (the
  *  server sets `locale`), so the stored one is never sent. */
 export function SettingsForm({ account: initial }: { account: Account }) {
   const queryClient = useQueryClient();

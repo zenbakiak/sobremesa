@@ -292,8 +292,8 @@ func setColor(app core.App, r *core.Record) {
 	r.Set("color", color)
 }
 
-// restoreHiddenUserFields sets role and locale from the request body: they are hidden fields (so no one filters by
-// them, migrations/9i_profile_favorites.go) and PocketBase drops hidden fields from a non-superuser's body (also
+// restoreHiddenUserFields sets role, locale and email_notifications from the request body: they are hidden fields (so
+// no one filters by them, migrations/9i_profile_favorites.go and 9j_mail.go) and PocketBase drops hidden fields from a non-superuser's body (also
 // from RequestInfo().Body, so the body is read again). The checks after it decide who may change them, as before.
 func restoreHiddenUserFields(e *core.RecordRequestEvent) error {
 	if e.HasSuperuserAuth() {
@@ -303,7 +303,7 @@ func restoreHiddenUserFields(e *core.RecordRequestEvent) error {
 	if err := e.BindBody(&body); err != nil {
 		return err
 	}
-	for _, name := range []string{"role", "locale"} {
+	for _, name := range []string{"role", "locale", "email_notifications"} {
 		if v, ok := body[name]; ok {
 			e.Record.Set(name, v)
 		}

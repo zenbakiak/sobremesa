@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import { authorLink } from "@/lib/authors";
 import { t, tAround } from "@/lib/i18n";
 import { fileUrl } from "@/lib/pb";
-import { profileHref } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
 import { recipeRegion } from "../format";
 import type { RecipeDetail } from "../queries";
@@ -14,7 +14,7 @@ import { RecipeTimes } from "./RecipeTimes";
  *  postcard, and beside it (below on phones) the panel in the recipe's color (`--color-receta-panel`, set on the
  *  page's <article>) with the title, summary, who shared it (a link to their profile), its classifications and its times. */
 export function RecipeHeader({ recipe }: { recipe: RecipeDetail }) {
-  const author = recipe.expand?.author?.name;
+  const author = authorLink(recipe.author, recipe.expand?.author);
   const [byBefore, byAfter] = tAround("recipe.by", "name");
   return (
     <header
@@ -49,9 +49,13 @@ export function RecipeHeader({ recipe }: { recipe: RecipeDetail }) {
             {author && (
               <p>
                 {byBefore}
-                <Link href={profileHref(recipe.author)} className="underline underline-offset-4">
-                  {author}
-                </Link>
+                {author.href ? (
+                  <Link href={author.href} className="underline underline-offset-4">
+                    {author.name}
+                  </Link>
+                ) : (
+                  author.name
+                )}
                 {byAfter}
               </p>
             )}

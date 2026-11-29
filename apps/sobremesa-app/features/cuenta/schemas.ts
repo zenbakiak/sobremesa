@@ -40,10 +40,21 @@ export const profileSchema = z.object({
     .optional(),
 });
 
-export const settingsSchema = z.object({ emailVisibility: z.boolean(), show_favorites: z.boolean() });
+export const settingsSchema = z.object({
+  emailVisibility: z.boolean(),
+  show_favorites: z.boolean(),
+  email_notifications: z.boolean(),
+});
 
 export const passwordSchema = z
   .object({ oldPassword: required, password: newPassword, passwordConfirm: z.string() })
+  .refine(confirmed, mismatch);
+
+export const recoverSchema = z.object({ email });
+
+/** The new password of /restablecer (the token comes in the link). */
+export const resetSchema = z
+  .object({ password: newPassword, passwordConfirm: z.string() })
   .refine(confirmed, mismatch);
 
 export type SignInValues = z.infer<typeof signInSchema>;
@@ -51,3 +62,5 @@ export type SignUpValues = z.infer<typeof signUpSchema>;
 export type ProfileValues = z.infer<typeof profileSchema>;
 export type SettingsValues = z.infer<typeof settingsSchema>;
 export type PasswordValues = z.infer<typeof passwordSchema>;
+export type RecoverValues = z.infer<typeof recoverSchema>;
+export type ResetValues = z.infer<typeof resetSchema>;

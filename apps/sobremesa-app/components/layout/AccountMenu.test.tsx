@@ -108,8 +108,19 @@ describe("AccountMenu", () => {
     );
   });
 
+  it("offers the mails (Correos) to an admin only", async () => {
+    signInAs({ id: "u1", name: "Dayla", role: "admin" });
+    renderMenu();
+    await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
+    const menu = screen.getByRole("dialog", { name: es["account.menu"] });
+    expect(within(menu).getByRole("link", { name: es["account.mail"] })).toHaveAttribute(
+      "href",
+      "/plataforma/correos",
+    );
+  });
+
   it.each(["reader", "author", "editor"] as const)(
-    "offers no Portada nor Preguntas frecuentes to an %s",
+    "offers no Portada, Preguntas frecuentes nor Correos to an %s",
     async (role) => {
       signInAs({ id: "u1", name: "Dayla", role });
       renderMenu();
@@ -117,6 +128,7 @@ describe("AccountMenu", () => {
       const menu = screen.getByRole("dialog", { name: es["account.menu"] });
       expect(within(menu).queryByRole("link", { name: es["account.heroSlides"] })).not.toBeInTheDocument();
       expect(within(menu).queryByRole("link", { name: es["account.faqs"] })).not.toBeInTheDocument();
+      expect(within(menu).queryByRole("link", { name: es["account.mail"] })).not.toBeInTheDocument();
     },
   );
 
