@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import { t } from "@/lib/i18n";
+import { randomId } from "@/lib/random-id";
 import { IMAGE_MAX_BYTES, IMAGE_TYPES, imageProblem, prepareImage } from "@/lib/images";
 import { IMAGES_MAX, type PasteKind, type PasteValues } from "../schema";
 import { DropZone } from "./DropZone";
@@ -34,11 +35,7 @@ export function ImageFields({ kind }: { kind: PasteKind }) {
       try {
         const small = await prepareImage(file);
         if (small.size > IMAGE_MAX_BYTES) found.push(t("pegarRecuerdo.imageTooBig", { name: file.name }));
-        else
-          images.append(
-            { key: crypto.randomUUID(), file: small, caption: "", alt: "" },
-            { shouldFocus: false },
-          );
+        else images.append({ key: randomId(), file: small, caption: "", alt: "" }, { shouldFocus: false });
       } catch (err) {
         console.error("pegar: could not compress", err);
         found.push(t("pegarRecuerdo.imageUnreadable", { name: file.name }));

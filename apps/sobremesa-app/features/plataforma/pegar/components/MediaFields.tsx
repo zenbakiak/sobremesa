@@ -6,6 +6,7 @@ import { MicIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { t } from "@/lib/i18n";
+import { randomId } from "@/lib/random-id";
 import { EditorField } from "../../editor/components/EditorField";
 import { AUDIO_TYPES, fileProblem, VIDEO_TYPES, type PasteValues } from "../schema";
 import { canRecord, useRecorder } from "../useRecorder";
@@ -27,7 +28,7 @@ function useOneFile(name: "video" | "audio") {
     if (!file) return;
     const why = fileProblem(name, file);
     setProblem(why);
-    if (!why) set([{ key: crypto.randomUUID(), file, caption: "", alt: "" }]);
+    if (!why) set([{ key: randomId(), file, caption: "", alt: "" }]);
   };
   const error = problem ?? errors?.message ?? errors?.root?.message ?? errors?.[0]?.file?.message;
   return { file: files[0], pick, remove: () => set([]), error };
