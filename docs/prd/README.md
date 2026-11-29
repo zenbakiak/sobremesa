@@ -24,5 +24,17 @@
 | [19](19-nosotrxs.md) | Página Nosotrxs (`/nosotrxs`) y "Nosotros" → "Nosotrxs" en el sitio | terminado 2026-11-28 |
 | [20](20-correos.md) | Correos con el estilo Sobremesa: tres plantillas, bienvenida, corazones, seguimiento, contraseña y baja | terminado 2026-11-28 |
 
+## Pendientes (actualizado 2026-11-29)
+
+- PR #30 `develop` → `main` sigue abierto (trae PRD-14 a PRD-20).
+- PRD-05: historia, nuestras recetas y blog siguen bloqueados por las preguntas de PRD-00. Diseño de "Nuestras
+  recetas" ya exportado en `docs/diseno/capturas/NuestrasRecetas.png` y `docs/diseno/assets/OurRecipes/`.
+- PRD-09: probar Piper real en la Orange Pi.
+- PRD-11: issue #21 (la grabadora pierde el foco del teclado al detenerse sola).
+- PRD-20: correr `e2e/correos.spec.ts`, enviar un correo real por SMTP (Resend) en staging y verificar el dominio
+  remitente. Fuera de alcance para después: correos de moderación (receta aprobada/devuelta) y de recuerdos.
+- PRD-17: URL de perfil con nombre de usuario (slug) y título propio en "perfil no encontrado".
+- e2e: carrera conocida entre `inicio.spec.ts` y `moderacion.spec.ts`.
+
 Formato: objetivo, rutas, requisitos y **criterios de aceptación verificables** (son los que recibe `qa`).
 Al cerrar un PRD, el orquestador cambia su estado aquí.
