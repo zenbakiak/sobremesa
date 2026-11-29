@@ -4,6 +4,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { Stats } from "@sobremesa/shared";
 import { pb } from "./pb";
+import { randomId } from "./random-id";
 
 type WithId = { id: string };
 
@@ -14,7 +15,7 @@ export const noteTarget = (n: WithId) => `notes/${n.id}`;
 const VISITOR_KEY = "sobremesa.visitor";
 
 /** Random id kept in localStorage so anonymous hearts can be undone and views count once a day. */
-export function visitorId(store: Pick<Storage, "getItem" | "setItem">, random = () => crypto.randomUUID()) {
+export function visitorId(store: Pick<Storage, "getItem" | "setItem">, random = randomId) {
   let id = store.getItem(VISITOR_KEY);
   if (!id || !/^[\w-]{16,64}$/.test(id)) {
     id = random();

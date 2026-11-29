@@ -10,8 +10,14 @@ export const mediaTarget = (m: WithId) => `media/${m.id}`;
 
 const VISITOR_KEY = "sobremesa.visitor";
 
+/** 32 random hex characters. Not crypto.randomUUID(): browsers only have it on HTTPS or localhost, so it breaks the
+ *  dev server opened by another name (e.g. http://my-host:3000 over a VPN); getRandomValues works everywhere. */
+export function randomId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 /** Random id kept in localStorage so anonymous hearts can be undone and views count once a day. */
-export function visitorId(store: Pick<Storage, "getItem" | "setItem">, random = () => crypto.randomUUID()) {
+export function visitorId(store: Pick<Storage, "getItem" | "setItem">, random = randomId) {
   let id = store.getItem(VISITOR_KEY);
   if (!id || !/^[\w-]{16,64}$/.test(id)) {
     id = random();
