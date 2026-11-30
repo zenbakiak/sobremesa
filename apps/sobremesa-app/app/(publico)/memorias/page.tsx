@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { SearchSync } from "@/components/SearchSync";
 import { filterKind, parseKindFilter } from "@/features/memorias/album";
 import { AlbumBoard } from "@/features/memorias/components/AlbumBoard";
 import { AlbumHeader } from "@/features/memorias/components/AlbumHeader";
@@ -14,7 +15,8 @@ export const metadata: Metadata = memoriesMetadata();
 
 export default async function MemoriesPage({ searchParams }: Props) {
   await connection(); // published memories change: render per request
-  const filter = parseKindFilter((await searchParams).tipo);
+  const query = await searchParams;
+  const filter = parseKindFilter(query.tipo);
   const kind = filterKind(filter);
   const first = (await getFirstPage(undefined, kind)) ?? { items: [], next: null };
   return (
@@ -24,6 +26,7 @@ export default async function MemoriesPage({ searchParams }: Props) {
         subtitle={t("memories.subtitle")}
         intro={t("memories.intro")}
       />
+      <SearchSync path="/memorias" rendered={query} />
       <KindFilters base="/memorias" active={filter} />
       <AlbumBoard key={filter} kind={kind} initial={first} />
       <p className="text-center text-base text-cafe italic">{t("memories.howToPaste")}</p>
