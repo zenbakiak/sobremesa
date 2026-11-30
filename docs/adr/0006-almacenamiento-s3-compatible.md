@@ -8,3 +8,5 @@
   - (+) Un solo mecanismo cubre AWS, R2, GCS, MinIO y B2, sin código por proveedor.
   - (−) Funciones exclusivas de cada proveedor (URLs firmadas nativas de GCS, por ejemplo) no se usan.
   - Si las variables están definidas, sobrescriben lo configurado en el dashboard en cada arranque.
+  - Los backups pueden ir a un bucket distinto con `BACKUPS_S3_*` (PRD-23), para que una llave filtrada de archivos
+    no alcance los respaldos; sin `BACKUPS_S3_BUCKET` siguen a `STORAGE_S3_*`.

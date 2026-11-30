@@ -154,22 +154,38 @@ func upsertAdmin(app core.App, email, password string) error {
 // applyStorageEnv points file storage (and backups) at any S3-compatible bucket:
 // AWS S3, Cloudflare R2, Google Cloud Storage (HMAC interop), MinIO, Backblaze B2…
 // Without STORAGE_S3_BUCKET files stay on local disk (pb_data/storage).
+// BACKUPS_S3_BUCKET sends backups to their own bucket and key; without it they follow STORAGE_S3_*.
 func applyStorageEnv(app core.App) error {
-	bucket := os.Getenv("STORAGE_S3_BUCKET")
-	if bucket == "" {
+	files, filesOK := s3FromEnv("STORAGE_S3_")
+	backups, backupsOK := s3FromEnv("BACKUPS_S3_")
+	if !filesOK && !backupsOK {
 		return nil
 	}
-	s3 := core.S3Config{
+	settings := app.Settings()
+	if filesOK {
+		settings.S3 = files
+		settings.Backups.S3 = files
+	}
+	if backupsOK {
+		settings.Backups.S3 = backups
+	}
+	return app.Save(settings)
+}
+
+// s3FromEnv reads PREFIX_BUCKET, _REGION, _ENDPOINT, _ACCESS_KEY, _SECRET and _FORCE_PATH_STYLE;
+// false when PREFIX_BUCKET is empty.
+func s3FromEnv(prefix string) (core.S3Config, bool) {
+	bucket := os.Getenv(prefix + "BUCKET")
+	if bucket == "" {
+		return core.S3Config{}, false
+	}
+	return core.S3Config{
 		Enabled:        true,
 		Bucket:         bucket,
-		Region:         envStr("STORAGE_S3_REGION", "auto"),
-		Endpoint:       os.Getenv("STORAGE_S3_ENDPOINT"),
-		AccessKey:      os.Getenv("STORAGE_S3_ACCESS_KEY"),
-		Secret:         os.Getenv("STORAGE_S3_SECRET"),
-		ForcePathStyle: os.Getenv("STORAGE_S3_FORCE_PATH_STYLE") == "true",
-	}
-	settings := app.Settings()
-	settings.S3 = s3
-	settings.Backups.S3 = s3
-	return app.Save(settings)
+		Region:         envStr(prefix+"REGION", "auto"),
+		Endpoint:       os.Getenv(prefix + "ENDPOINT"),
+		AccessKey:      os.Getenv(prefix + "ACCESS_KEY"),
+		Secret:         os.Getenv(prefix + "SECRET"),
+		ForcePathStyle: os.Getenv(prefix+"FORCE_PATH_STYLE") == "true",
+	}, true
 }
