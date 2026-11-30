@@ -10,7 +10,10 @@ const config: NextConfig = {
   cacheComponents: true,
   cacheHandlers: { default: fileURLToPath(new URL("./lib/cache-handler.ts", import.meta.url)) },
   // Pages block on their data by design (instant = false in app/layout.tsx): validate only the segments that ask.
-  experimental: { instantInsights: { validationLevel: "manual-warning" } },
+  // varyParams off: a /_tree prefetch of /recetas/[slug] (and every page that reads its params after connection())
+  // reports that its segments depend on no param, so the router kept the page of the last recipe prefetched for every
+  // slug: clicking a card opened another recipe (e2e/navegacion.spec.ts).
+  experimental: { instantInsights: { validationLevel: "manual-warning" }, varyParams: false },
   transpilePackages: ["@sobremesa/shared"],
   // Put metadata in <head> for every client, not only Next's built-in bot list: link previews
   // (WhatsApp, Telegram, Signal, Mastodon, Pinterest…) must always see the og: tags.
