@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LiveRefresh } from "@/components/LiveRefresh";
+import { SearchSync } from "@/components/SearchSync";
 import { RecipeList } from "@/features/recetas/components/RecipeList";
 import { parseListParams, resolveFilters } from "@/features/recetas/filters";
 import { recipesMetadata } from "@/features/recetas/meta";
@@ -14,13 +15,15 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function RecipesPage({ searchParams }: Props) {
-  const params = parseListParams(await searchParams);
+  const query = await searchParams;
+  const params = parseListParams(query);
   const taxonomy = await getPublicTaxonomy();
   const { active, termIds } = resolveFilters(params.refs, taxonomy);
   const list = await getRecipeList({ page: params.page, termIds });
   return (
     <>
       <LiveRefresh subs={[{ collection: "recipes" }]} />
+      <SearchSync path="/recetas" rendered={query} />
       <RecipeList list={list} filters={taxonomyFilters(taxonomy)} active={active} />
     </>
   );

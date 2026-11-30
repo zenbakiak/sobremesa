@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LiveRefresh } from "@/components/LiveRefresh";
+import { SearchSync } from "@/components/SearchSync";
 import { SearchView } from "@/features/busqueda/components/SearchView";
 import { searchMetadata } from "@/features/busqueda/meta";
 import { parseSearchParams, searchChips } from "@/features/busqueda/params";
@@ -14,7 +15,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function SearchPage({ searchParams }: Props) {
-  const state = parseSearchParams(await searchParams);
+  const query = await searchParams;
+  const state = parseSearchParams(query);
   const [taxonomy, ingredients, result] = await Promise.all([
     getPublicTaxonomy(),
     getIngredientOptions(),
@@ -23,6 +25,7 @@ export default async function SearchPage({ searchParams }: Props) {
   return (
     <>
       <LiveRefresh subs={[{ collection: "recipes" }]} />
+      <SearchSync path="/buscar" rendered={query} />
       <SearchView
         state={state}
         result={result}

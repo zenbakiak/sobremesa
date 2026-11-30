@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { SearchSync } from "@/components/SearchSync";
 import { filterKind, parseKindFilter, albumHref, summaryText } from "@/features/memorias/album";
 import { AlbumBoard } from "@/features/memorias/components/AlbumBoard";
 import { AlbumHeader } from "@/features/memorias/components/AlbumHeader";
@@ -25,7 +26,8 @@ export default async function AlbumPage({ params, searchParams }: Props) {
   await connection(); // published memories change: render per request
   const recipe = await getAlbumRecipe((await params).slug);
   if (!recipe) notFound();
-  const filter = parseKindFilter((await searchParams).tipo);
+  const query = await searchParams;
+  const filter = parseKindFilter(query.tipo);
   const kind = filterKind(filter);
   const first = await getFirstPage(recipe.slug, kind);
   if (!first) notFound();
@@ -38,6 +40,7 @@ export default async function AlbumPage({ params, searchParams }: Props) {
         intro={t("album.intro")}
         recipe={{ slug: recipe.slug, summary }}
       />
+      <SearchSync path={albumHref(recipe.slug)} rendered={query} />
       <KindFilters base={albumHref(recipe.slug)} active={filter} />
       <AlbumBoard key={filter} recipe={{ id: recipe.id, slug: recipe.slug }} kind={kind} initial={first} />
       {/* On phones the button stays at hand, at the bottom of the screen. */}
