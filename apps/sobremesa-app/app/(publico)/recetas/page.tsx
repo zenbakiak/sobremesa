@@ -4,7 +4,8 @@ import { RecipeList } from "@/features/recetas/components/RecipeList";
 import { parseListParams, resolveFilters } from "@/features/recetas/filters";
 import { recipesMetadata } from "@/features/recetas/meta";
 import { getRecipeList } from "@/features/recetas/queries";
-import { getTaxonomy, taxonomyFilters } from "@/lib/taxonomy";
+import { getPublicTaxonomy } from "@/lib/public-taxonomy";
+import { taxonomyFilters } from "@/lib/taxonomy";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -14,7 +15,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 export default async function RecipesPage({ searchParams }: Props) {
   const params = parseListParams(await searchParams);
-  const taxonomy = await getTaxonomy();
+  const taxonomy = await getPublicTaxonomy();
   const { active, termIds } = resolveFilters(params.refs, taxonomy);
   const list = await getRecipeList({ page: params.page, termIds });
   return (

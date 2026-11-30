@@ -10,6 +10,7 @@ import {
   type SpeechRecipe,
 } from "@sobremesa/shared";
 import type PocketBase from "pocketbase";
+import { cacheMode } from "@/lib/cache";
 import { fileUrl } from "@/lib/pb";
 
 /** A `speech_audio` row, the fields the page needs. */
@@ -57,6 +58,7 @@ export async function getSpeechAudio(
       requestKey: null,
     });
   } catch (err) {
+    if (cacheMode(process.env).edge) throw err; // a 5xx the edge won't keep (lib/cache.ts publicRead)
     console.error("speech_audio: could not list the audio of", parent, id, err);
     return [];
   }

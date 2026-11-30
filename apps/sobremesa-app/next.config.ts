@@ -1,9 +1,16 @@
+import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
 
 const pb = new URL(process.env.NEXT_PUBLIC_PB_URL ?? "http://127.0.0.1:8090");
 
 const config: NextConfig = {
   output: "standalone",
+  // PRD-22: 'use cache' on the public reads (lib/cache.ts), kept in Valkey by lib/cache-handler.ts (Node loads it as
+  // is at runtime; it does nothing unless ENABLE_CACHE=true).
+  cacheComponents: true,
+  cacheHandlers: { default: fileURLToPath(new URL("./lib/cache-handler.ts", import.meta.url)) },
+  // Pages block on their data by design (instant = false in app/layout.tsx): validate only the segments that ask.
+  experimental: { instantInsights: { validationLevel: "manual-warning" } },
   transpilePackages: ["@sobremesa/shared"],
   // Put metadata in <head> for every client, not only Next's built-in bot list: link previews
   // (WhatsApp, Telegram, Signal, Mastodon, Pinterest…) must always see the og: tags.
