@@ -26,7 +26,7 @@
 | [21](21-desarrollo-local.md) | Desarrollo local: `make dev`, dependencias del worker y acceso por VPN (`crypto.randomUUID`) | terminado 2026-11-29 |
 | [22](22-cache.md) | Capa de caché (Valkey + borde de Cloudflare) para páginas y endpoints, invalidada al guardar | implementado 2026-11-29 (falta medir en toronja) |
 | [22](22-cache.md) | Capa de caché (KiviDB + borde de Cloudflare) para páginas y endpoints, invalidada al guardar | aprobado 2026-11-29 |
-| [23](23-archivos-en-r2.md) | Archivos y respaldos en Cloudflare R2, y `/api/files/*` en el borde | aprobado 2026-11-29 |
+| [23](23-archivos-en-r2.md) | Archivos y respaldos en Cloudflare R2, y `/api/files/*` en el borde | en curso: R2 en toronja hecho; faltan #78 y #79 |
 
 
 ## Seguimiento
