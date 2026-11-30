@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"math"
@@ -16,6 +17,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/labnl/sobremesa/server/cache"
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
@@ -190,8 +192,19 @@ func normalize(v []float32) []float32 {
 	return out
 }
 
-// embedQuery asks the worker for the query vector. Search degrades to FTS-only when it fails.
+// embedQuery asks the worker for the query vector, or reads it from sm:emb: when the cache is on (the same text,
+// lowercased and with single spaces, always gives the same vector for one model). Search degrades to FTS-only
+// when it fails.
 func embedQuery(q string) []float32 {
+	q = strings.Join(strings.Fields(strings.ToLower(q)), " ")
+	key := "sm:emb:" + envStr("EMBED_MODEL", defaultEmbedModel) + ":" + sha(q)
+	if b, state := kv.Get(key); state == cache.Hit && len(b)%4 == 0 {
+		v := make([]float32, len(b)/4)
+		for i := range v {
+			v[i] = math.Float32frombits(binary.LittleEndian.Uint32(b[i*4:]))
+		}
+		return v
+	}
 	body, _ := json.Marshal(map[string]string{"text": q})
 	c := http.Client{Timeout: 3 * time.Second}
 	res, err := c.Post(envStr("WORKER_URL", "http://127.0.0.1:8091")+"/embed", "application/json", bytes.NewReader(body))
@@ -203,8 +216,18 @@ func embedQuery(q string) []float32 {
 	if res.StatusCode != 200 || json.NewDecoder(res.Body).Decode(&out) != nil {
 		return nil
 	}
+	if len(out.Vector) > 0 {
+		b := make([]byte, 0, len(out.Vector)*4)
+		for _, x := range out.Vector {
+			b = binary.LittleEndian.AppendUint32(b, math.Float32bits(x))
+		}
+		kv.Set(key, b, embedTTL)
+	}
 	return out.Vector
 }
+
+// defaultEmbedModel is the worker's default (worker/src/embed.ts); both read EMBED_MODEL.
+const defaultEmbedModel = "Xenova/paraphrase-multilingual-MiniLM-L12-v2"
 
 // ---------------------------------------------------------------------------
 // Query helpers
