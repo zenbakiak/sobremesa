@@ -53,7 +53,9 @@ clasificaciones e ingredientes, entre sí por parecido de contenido, y ahora tam
 - **Accesibilidad**: cada nodo es enfocable con Tab (`role="link"`, `aria-label` con nombre y tipo); el foco es visible.
   Debajo del lienzo, una lista de las recetas con enlace (y su álbum si tiene) para quien no usa el grafo.
 - Sin datos (0 recetas publicadas): un mensaje en vez del lienzo.
-- Errores de PocketBase: la página muestra un aviso, no se cae.
+- Errores de PocketBase: la página muestra un aviso, no se cae. Excepción (PRD-22, 2026-11-29): con el borde de
+  Cloudflare encendido (`ENABLE_CACHE=true` y `CLOUDFLARE_ZONE_ID`), la página responde 500 sin caché para que el
+  borde no guarde la versión con el aviso.
 
 ### 3. Otros
 - `/grafo` en `sitemap.ts`.

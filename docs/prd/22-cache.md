@@ -1,6 +1,7 @@
-# PRD-22 — Capa de caché (KiviDB) para páginas y endpoints
+# PRD-22 — Capa de caché (Valkey) para páginas y endpoints
 
-- Estado: aprobado 2026-11-29
+- Estado: implementado 2026-11-29 (PR a `develop`). Falta en toronja: el criterio 8 (latencias antes y después) y
+  la parte en vivo del 9 (`cf-cache-status`), que requieren desplegar y configurar las Cache Rules
 - Tipo: requerimiento técnico, sin pantalla nueva
 - Depende de: — · Requiere: ADR-0014 (caché)
 
@@ -40,38 +41,51 @@ después solo cambia la imagen en `docker-compose.yml`.
 | Lenguaje | Rust | Rust | C |
 | Licencia | AGPL-3.0 (igual que Sobremesa) + comercial | MIT/Apache-2.0 | BSD-3 |
 | Madurez | repo creado **2026-10-16**; 1.6k ⭐, 30 contribuidores, 3 versiones en noviembre | 0 ⭐, sin adopción | fork de Redis, estable |
-| Imagen ARM64 | sí, `kividb/kividb:1.2.2` multi-arch, ≈ 12 MB, *distroless* | binarios arm64; la imagen solo en tags `v*` | sí |
+| Imagen ARM64 | sí, `kividb/kividb:v1.2.2` multi-arch, ≈ 12 MB, *distroless*, pero exige ARMv8.1 (LSE) | binarios arm64; la imagen solo en tags `v*` | sí |
 | `maxmemory` + `allkeys-lru` | sí | sí (LRU por omisión) | sí |
 | Hilos | `--threads N` (auto = mitad de las CPU, mínimo 2) | uno por núcleo (`shards`) | uno (+ I/O) |
 | Memoria por clave | 274 B RSS en su prueba de sorted sets (Redis 186 B) | ≈ 162 B/clave (128 B de valor) | referencia |
 | Memoria en reposo | **sin dato publicado: se mide en toronja** | sin dato | ≈ 8–10 MB |
 | Red al arrancar | hace un `GET` a GitHub para avisar de versiones (se apaga con `--update-check no`) | — | — |
 
-**Decisión (usuario, 2026-11-29): KiviDB**, si pasa la medición del criterio 1. Si no la pasa, Valkey queda como
-plan B sin tocar código. KiviDB es muy nuevo (seis semanas): se fija la versión exacta (`1.2.2`, nunca `latest`) y,
-como es solo caché sin persistencia, perder sus datos no pierde nada.
+**Medición en toronja (2026-11-29) y decisión: Valkey.**
+- **KiviDB no corre en la Orange Pi.** Sus imágenes arm64 se compilan con `-C target-feature=+lse` (atómicas de
+  ARMv8.1; su `Dockerfile` avisa que una Raspberry Pi 4 no las tiene). El Cortex-A53 de la Zero3 es ARMv8.0
+  (`Features: fp asimd evtstrm aes pmull sha1 sha2 crc32 cpuid`). Las cuatro variantes de `v1.2.2` (base, `full`,
+  `lua` y `tls`) terminan con `SIGILL` (código 132) aun con `--version`.
+- **Valkey 8.1** (`valkey/valkey:8.1-alpine`, arm64, 42 MB), con los flags de abajo y valores de 2 KB:
+
+  | `--io-threads` | Reposo | 10 000 claves | `used_memory` / RSS |
+  |---|---|---|---|
+  | 1 | 4.3 MiB | 30.0 MiB | 26.2 MB / 34.2 MB |
+  | 2 | 3.5 MiB | 29.2 MiB | 26.3 MB / 34.2 MB |
+
+  La RAM disponible de la Pi quedó en 2.1 GB. Se usa `--io-threads 1`: con 2 no mejora y deja los núcleos para el
+  worker y Next.
+- **Decisión (usuario, 2026-11-29): Valkey 8.1**, el plan B. Es C y no Rust, pero es estable, BSD-3, y habla el mismo
+  RESP. Si un día KiviDB publica una imagen para ARMv8.0, cambiar es solo la imagen del compose. Como es solo
+  caché sin persistencia, perder sus datos no pierde nada. Se fija la versión menor (`8.1-alpine`).
 
 Configuración en toronja:
-`--maxmemory 128mb --maxmemory-policy allkeys-lru --threads 1 --save "" --appendonly no --update-check no`,
-sin puerto publicado (solo la red de Docker) y con `--requirepass` desde `.env`. `--threads 1` deja tres núcleos
-para el worker y Next; se mide contra `--threads 2` (criterio 1).
+`valkey-server --maxmemory 128mb --maxmemory-policy allkeys-lru --io-threads 1 --save "" --appendonly no`,
+sin puerto publicado (solo la red de Docker) y con `--requirepass` desde `.env`.
 
 ## Decisiones (usuario, 2026-11-29)
-1. **Motor con protocolo Redis**, de preferencia KiviDB, en un contenedor junto a `server`, `worker` y `app`.
+1. **Motor con protocolo Redis**, de preferencia KiviDB; por la medición, **Valkey 8.1**, en un contenedor junto a `server`, `worker` y `app`.
 2. **Se invalida al guardar**: los hooks de Go borran o marcan como viejas las claves afectadas. Un TTL de respaldo
    cubre lo que se escape.
 3. **Alcance**: páginas públicas de `sobremesa-app`, rutas `/api/sobremesa/*` y lecturas públicas de PocketBase.
 4. **`apps/web` se queda congelada** (ADR-0008) y fuera del alcance: no está desplegada en toronja.
 5. **Cloudflare también guarda** las páginas públicas, con purga por API al guardar (requisito 4).
-6. **`ENABLE_CACHE=true|false`** enciende o apaga toda la caché (KiviDB y Cloudflare) en cada entorno. `make dev`
-   levanta KiviDB con Docker solo si vale `true`.
+6. **`ENABLE_CACHE=true|false`** enciende o apaga toda la caché (Valkey y Cloudflare) en cada entorno. `make dev`
+   levanta Valkey con Docker solo si vale `true`.
 7. **Totales públicos de `stats`**: 30 s de caché, sin invalidar al guardar.
 
 ## Diseño
 
 ```
 navegador → Cloudflare → cloudflared → app (Next) ──┐
-                                      server (Go) ──┼──► KiviDB (128 MB, LRU, sin disco)
+                                      server (Go) ──┼──► Valkey (128 MB, LRU, sin disco)
                                       worker ───────┘ (solo lee: no lo necesita)
 ```
 
@@ -93,18 +107,18 @@ Las etiquetas son las mismas en Go y en Next: `recipes`, `recipe:<id>`, `notes`,
 ## Requisitos
 
 ### 1. Infraestructura
-- Servicio `cache` en `docker-compose.yml`: `kividb/kividb:1.2.2`, sin `ports`, con un límite de memoria de Docker
+- Servicio `cache` en `docker-compose.yml`: `valkey/valkey:8.1-alpine`, sin `ports`, con un límite de memoria de Docker
   (`mem_limit: 160m`, un poco más que `maxmemory`) y `restart: unless-stopped`. `server` y `app` reciben
-  `CACHE_URL=redis://:<pass>@cache:6380`.
+  `CACHE_URL=redis://:<pass>@cache:6379`.
 - `.env.example`: `ENABLE_CACHE` (`false` por omisión), `CACHE_URL` y `CACHE_PASSWORD`, documentados.
   `ENABLE_CACHE=false` gana aunque haya `CACHE_URL`: nadie abre conexión ni manda encabezados de caché.
-- Desarrollo: `make dev` levanta KiviDB en Docker (`docker run --rm`, mismos flags que producción, puerto 6380
+- Desarrollo: `make dev` levanta Valkey en Docker (`docker run --rm`, mismos flags que producción, puerto 6379
   solo en `127.0.0.1`) cuando `ENABLE_CACHE=true`, con prefijo `[cache]` en sus logs, y lo detiene con Ctrl-C.
   Con `false`, `make dev` sigue como hoy. `make dev-cache` lo levanta solo.
 - `docs/despliegue.md` y `docs/arquitectura.md` §4.2 y §14: el servicio nuevo y su presupuesto de memoria.
 
 ### 2. Servidor (Go, `server/cache/`)
-- Cliente `go-redis` con *timeouts* cortos (50 ms) y **falla abierta**: si KiviDB no responde, se sigue sin caché y
+- Cliente `go-redis` con *timeouts* cortos (50 ms) y **falla abierta**: si Valkey no responde, se sigue sin caché y
   se registra una vez por minuto, nunca un error para quien visita.
 - **Lecturas públicas de PocketBase**: middleware en `GET /api/collections/{c}/records[/{id}]` solo si la petición
   es **anónima** (sin `Authorization` ni cookie de sesión) y la colección está en una lista blanca (recetas
@@ -128,10 +142,15 @@ Las etiquetas son las mismas en Go y en Next: `recipes`, `recipe:<id>`, `notes`,
 - Encabezado `X-Cache: hit|miss|bypass` en las respuestas cacheables (sirve para depurar y para qa).
 
 ### 3. Páginas (`sobremesa-app`)
+- **Errores de PocketBase** (decisión del usuario, 2026-11-29): con el borde apagado, cada página degrada como antes
+  (avisos y partes que faltan). Con el borde encendido, cualquier error que no sea un 404 real responde 500
+  `private, no-store`, para que Cloudflare nunca guarde una página incompleta. En ningún modo un error entra en
+  Valkey. Toda respuesta pública que no sea 200, 304 o un 404 real, y toda respuesta RSC (`text/x-component`), sale
+  `private, no-store` (`instrumentation.ts`).
 - `cacheComponents` / `'use cache'` en las lecturas de datos de las páginas públicas, con `cacheTag()` de las
   etiquetas de arriba y `cacheLife` con 10 min de respaldo.
-- Cache handler propio (`lib/cache-handler.ts`) que guarda en KiviDB (`cacheHandlers`) e implementa
-  `get`, `set`, `refreshTags`, `getExpiration` y `updateTags` sobre las claves `sm:tag:*`. Si KiviDB no está, usa
+- Cache handler propio (`lib/cache-handler.ts`) que guarda en Valkey (`cacheHandlers`) e implementa
+  `get`, `set`, `refreshTags`, `getExpiration` y `updateTags` sobre las claves `sm:tag:*`. Si Valkey no está, usa
   la caché en memoria por omisión de Next. Los errores en `refreshTags()` se atrapan, como pide la guía de Next.
 - Nunca se cachea: cuenta, plataforma, moderación, pegar, ni nada bajo el layout con `robots: { index: false }`.
 - **Tiempo real**: `useLive()` / `<LiveRefresh>` no cambian. Cuando avisan, la página recarga y ya encuentra la
@@ -139,7 +158,10 @@ Las etiquetas son las mismas en Go y en Next: `recipes`, `recipe:<id>`, `notes`,
 
 ### 4. Cloudflare (borde)
 - Solo **páginas HTML públicas** de `sobremesa-app` y rutas `/api/sobremesa/*` cuya respuesta no depende de quién
-  pregunta (`graph`, `recipes/{id}/related`, `profiles/{id}`, `profiles/{id}/favorites`, `memories`, `search`):
+  pregunta (`graph`, `recipes/{id}/related`, `profiles/{id}`, `search`). `memories` (trae `liked` y `saved` de cada
+  persona) y `profiles/{id}/favorites` (la dueña ve sus favoritos aunque estén ocultos) se quedan solo en Valkey para
+  anónimos: Cloudflare no separa por sesión ni por `X-Visitor` (qa, 2026-11-29). Un corazón (`like`) borra en Valkey
+  las memorias y los favoritos de quien lo da:
   `Cache-Control: public, s-maxage=600, stale-while-revalidate=60` y `Cache-Tag` con las mismas etiquetas.
   El navegador no guarda (`max-age=0`), así que una purga se ve en la siguiente carga.
 - **Nunca en el borde**: `/api/collections/*` (Cloudflare no separa por sesión: una autora con sesión recibiría la
@@ -157,16 +179,15 @@ Las etiquetas son las mismas en Go y en Next: `recipes`, `recipe:<id>`, `notes`,
 - `apps/web` (congelada, ADR-0008; no está desplegada).
 - Archivos (`/api/files/*`): ya los sirve PocketBase desde disco y Cloudflare los cachea.
 - El realtime de PocketBase (`/api/realtime`).
-- Persistencia, réplicas o clúster de KiviDB.
+- Persistencia, réplicas o clúster de Valkey.
 - Su búsqueda vectorial (`FT.*`): la búsqueda híbrida sigue en Go (ADR-0003).
 
 ## Criterios de aceptación
-1. **Presupuesto en toronja**: con KiviDB corriendo (`--threads 1` y `--threads 2`), su RSS en reposo y con
-   10 000 claves está **por debajo de 160 MB**, y la RAM disponible de la Pi no baja de 1.8 GB. Se anotan los números
-   en este PRD; si falla, se cambia a Valkey y se mide igual.
+1. ✅ **Presupuesto en toronja** (2026-11-29): KiviDB no arranca (ARMv8.1); Valkey 8.1 ocupa 4 MiB en reposo y
+   30 MiB con 10 000 claves (tope 160 MB) y la Pi conserva 2.1 GB disponibles. Ver "Medición" arriba.
 2. **Falla abierta**: con el contenedor `cache` detenido, `make check` pasa y las páginas y rutas responden igual
-   (`X-Cache: bypass`). Hay prueba en `server/*_test.go` con un KiviDB caído.
-   **Apagado**: con `ENABLE_CACHE=false` y `CACHE_URL` puesto, no se abre ninguna conexión a KiviDB, no sale
+   (`X-Cache: bypass`). Hay prueba en `server/*_test.go` con un Valkey caído.
+   **Apagado**: con `ENABLE_CACHE=false` y `CACHE_URL` puesto, no se abre ninguna conexión a Valkey, no sale
    `s-maxage` en ninguna respuesta y no se llama a Cloudflare (prueba).
 3. **Acierto**: dos `GET` anónimos iguales a `/api/collections/recipes/records?filter=…` dan `X-Cache: miss` y luego
    `hit`. El mismo `GET` con sesión da `bypass`. Hay prueba de API con `newEnv(t)`.
@@ -178,7 +199,7 @@ Las etiquetas son las mismas en Go y en Next: `recipes`, `recipe:<id>`, `notes`,
 6. **Búsqueda**: la segunda búsqueda del mismo texto no llama al worker (prueba con un `/embed` falso que cuenta
    llamadas).
 7. **Privado sin caché**: ninguna página de cuenta o plataforma ni ninguna ruta de la lista negra escribe claves
-   en KiviDB (prueba con `SCAN sm:*` antes y después).
+   en Valkey (prueba con `SCAN sm:*` antes y después).
 8. **Stats**: dos `GET /api/sobremesa/stats` del mismo target dentro de 30 s leen SQLite una sola vez para los
    totales; `liked` cambia al momento después de `like` (prueba).
 9. **Borde**: las páginas públicas y las rutas de la lista traen `s-maxage` y `Cache-Tag`. `/api/collections/*`,
@@ -192,5 +213,5 @@ Las etiquetas son las mismas en Go y en Next: `recipes`, `recipe:<id>`, `notes`,
 ## Preguntas resueltas (usuario, 2026-11-29)
 1. `apps/web`: congelada, fuera del alcance.
 2. Cloudflare: sí, en el borde con purga al guardar (requisito 4).
-3. Desarrollo: `make dev` levanta KiviDB, siempre que `ENABLE_CACHE=true`.
+3. Desarrollo: `make dev` levanta Valkey, siempre que `ENABLE_CACHE=true`.
 4. Stats: 30 s.
