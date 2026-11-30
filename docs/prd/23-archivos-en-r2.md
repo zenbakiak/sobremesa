@@ -1,6 +1,7 @@
 # PRD-23 — Archivos y respaldos en Cloudflare R2, y archivos en el borde
 
-- Estado: aprobado 2026-11-29
+- Estado: en curso. Hecho 2026-11-29: requisitos 1–3 (buckets, `BACKUPS_S3_*` en PR #77, migración de toronja).
+  Pendiente: purga del borde al borrar (#78) y Cache Rule de `/api/files/*` con la guía de `docs/despliegue.md` (#79).
 - Tipo: requerimiento técnico (operación), sin pantalla nueva
 - Depende de: — · Relacionado: PRD-22 (caché), ADR-0006 (almacenamiento S3-compatible)
 
@@ -151,3 +152,20 @@ cachea por extensión y sin regla explícita no hay garantía (p. ej. las URL co
 1. Bucket aparte para respaldos: sí (`sobremesa-backups`, con su propio token).
 2. Borrado de fotos: una foto borrada desaparece al borrar el registro (bucket y borde). En la baja de una cuenta
    el contenido publicado se queda en el bucket, porque se publicó bajo la licencia copyleft.
+
+## Verificación en toronja (2026-11-29)
+- Buckets `sobremesa-stg` (archivos) y `sobremesa-stg-bkp` (respaldos), cada uno con su token; los nombres reales
+  difieren de los del ejemplo (`sobremesa-files`, `sobremesa-backups`).
+- Criterio 2: cada archivo que usa un registro carga por la API, idéntico byte a byte a su copia local (los `.attrs`
+  son metadatos del disco local y no se sirven; los PDF de importaciones son privados: 404 anónimo, 200 con token).
+- Criterio 3: las subidas nuevas llegan a R2. `pb_data/storage` ya se borró de la tarjeta (paso de limpieza hecho).
+- Criterio 4: con PR #77 desplegado, la prueba S3 de PocketBase pasa en los dos buckets y un respaldo desde la API
+  (`prd23-check-20261129-2115.zip`) aparece en `sobremesa-stg-bkp`.
+
+## Pendiente
+- [#78](https://github.com/zenbakiak/sobremesa/issues/78): purga del borde al borrar un archivo (requisito 4,
+  criterios 7 y 8).
+- [#79](https://github.com/zenbakiak/sobremesa/issues/79): Cache Rule de `/api/files/*` (requisito 4, criterio 5),
+  la guía "Archivos en R2" de `docs/despliegue.md` (requisito 5) y mover a `sobremesa-stg-bkp` los respaldos que
+  quedaron en `sobremesa-stg` y en `pb_data/backups/` de la tarjeta.
+- Criterio 6 (ensayo de la reversa en local) no se corrió.
