@@ -3,12 +3,14 @@ package main
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"net/http"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/labnl/sobremesa/server/cache"
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/types"
@@ -170,6 +172,7 @@ func likeHandler(e *core.RequestEvent) error {
 		return e.NotFoundError("", nil)
 	}
 	day := statsDay(time.Now())
+	changed := false
 	err := e.App.RunInTransaction(func(tx core.App) error {
 		q := `INSERT OR IGNORE INTO likes (target, liker, day, created) VALUES ({:t}, {:w}, {:d}, {:c})` // created: the hearts digest (digests.go)
 		delta := 1
@@ -183,10 +186,14 @@ func likeHandler(e *core.RequestEvent) error {
 		if n, _ := res.RowsAffected(); n == 0 {
 			return nil
 		}
+		changed = true
 		return bump(tx, body.Target, day, "likes", delta) // daily likes are net: hearts given minus taken back
 	})
 	if err != nil {
 		return e.InternalServerError("", err)
+	}
+	if changed && kv != nil {
+		likeCache(e, who)
 	}
 	row := statsRow{}
 	e.App.DB().NewQuery(`SELECT likes FROM stats WHERE target = {:t}`).Bind(dbx.Params{"t": body.Target}).One(&row)
@@ -205,13 +212,38 @@ func statsHandler(e *core.RequestEvent) error {
 	for i, t := range targets {
 		in[i], out[t] = t, &statsRow{}
 	}
-	rows := []statsRow{}
-	if err := e.App.DB().Select("target", "impressions", "views", "likes").From("stats").
-		Where(dbx.In("target", in...)).All(&rows); err != nil {
-		return e.InternalServerError("", err)
+	// Totals come from sm:stats:<target> (30 s) when the cache is on; only the missing ones go to SQLite.
+	missing := in
+	if kv != nil {
+		keys := make([]string, len(targets))
+		for i, t := range targets {
+			keys[i] = "sm:stats:" + t
+		}
+		state := cache.Bypass
+		if vals, ok := kv.MGet(keys); ok {
+			missing, state = []any{}, cache.Hit
+			for i, v := range vals {
+				if v == nil || json.Unmarshal(v, out[targets[i]]) != nil {
+					missing, state = append(missing, targets[i]), cache.Miss
+				}
+			}
+		}
+		e.Response.Header().Set("X-Cache", string(state))
 	}
-	for _, r := range rows {
-		*out[r.Target] = r
+	if len(missing) > 0 {
+		rows := []statsRow{}
+		if err := e.App.DB().Select("target", "impressions", "views", "likes").From("stats").
+			Where(dbx.In("target", missing...)).All(&rows); err != nil {
+			return e.InternalServerError("", err)
+		}
+		for _, r := range rows {
+			*out[r.Target] = r
+		}
+		fresh := map[string][]byte{}
+		for _, t := range missing {
+			fresh["sm:stats:"+t.(string)], _ = json.Marshal(out[t.(string)])
+		}
+		kv.SetMany(fresh, statsTTL)
 	}
 	if who := visitor(e); who != "" {
 		var liked []string

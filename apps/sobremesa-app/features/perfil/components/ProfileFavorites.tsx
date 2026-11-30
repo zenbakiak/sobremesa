@@ -6,7 +6,7 @@ import type { FavoritesPage } from "@sobremesa/shared";
 import { t, tAround } from "@/lib/i18n";
 import { useLive } from "@/lib/live";
 import { useSession } from "@/lib/session";
-import { favoritesQuery } from "../queries";
+import { favoritesQuery } from "../favorites";
 import { ProfileRecipes } from "./ProfileRecipes";
 
 /** The recipes the person gave a heart. The server's read (anonymous) shows first; the browser reads again with the

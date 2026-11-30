@@ -289,6 +289,83 @@ Sin sesión. Body `{ "token": "…" }` → `204`; `400` si el token está altera
 
 `{"status":"ok"}`, para monitoreo.
 
+## Caché (PRD-22)
+
+Opcional y apagada por omisión (`server/caching.go`, `server/cache/`). Con `ENABLE_CACHE=true` y `CACHE_URL`
+(`redis://:<contraseña>@cache:6379`) el servidor guarda en Valkey las lecturas públicas y las borra al guardar.
+Con `ENABLE_CACHE=false` (aunque haya `CACHE_URL`) no abre ninguna conexión ni cambia ningún encabezado. Si Valkey
+no responde (50 ms por paso), cada petición sigue sin caché (`X-Cache: bypass`) y el servidor lo registra como mucho
+una vez por minuto.
+
+**Qué se guarda.** Solo peticiones anónimas: sin `Authorization`, sin cookie `pb_auth` y sin `X-Visitor`. Con
+cualquiera de ellas la respuesta es `X-Cache: bypass` y nunca se lee ni se escribe en la caché. Solo se guardan
+respuestas `200`; la primera lectura pasa por las API rules normales.
+
+| Qué | Clave | TTL de respaldo |
+|---|---|---|
+| `GET /api/collections/{c}/records[/{id}]` de `recipes`, `notes`, `media`, `taxonomies`, `terms`, `ingredients`, `faqs`, `faq_categories`, `hero_slides` | `sm:api:<colección>:<sha256 de la URL con query>` | 10 min |
+| `graph`, `recipes/{id}/related`, `memories`, `search` | `sm:rt:<graph\|related\|memories\|search>:<sha256>` | 10 min |
+| `profiles/{id}`, `profiles/{id}/favorites` | `sm:rt:profiles:<id>:<sha256>` | 10 min |
+| Vector de la consulta de `search` (no se le vuelve a pedir al worker) | `sm:emb:<EMBED_MODEL>:<sha256 del texto en minúsculas y con espacios simples>` | 24 h |
+| Totales de `stats` por target (`liked` siempre en vivo) | `sm:stats:<target>` | 30 s, sin invalidar |
+| Última invalidación de una etiqueta, en ms epoch (la lee el cache handler de `sobremesa-app`) | `sm:tag:<etiqueta>` | — |
+
+**Encabezados** (solo con la caché encendida):
+
+- `X-Cache: hit | miss | bypass` en las respuestas que pueden salir de la caché (las de la tabla y `stats`).
+- `graph`, `search`, `recipes/{id}/related` y `profiles/{id}` (no dependen de quién pregunta), anónimas y con
+  `CLOUDFLARE_ZONE_ID` + `CLOUDFLARE_API_TOKEN`:
+  `Cache-Control: public, max-age=0, s-maxage=600, stale-while-revalidate=60` y `Cache-Tag` (abajo). Sin las
+  variables de Cloudflare no se manda `s-maxage` (nadie purgaría el borde). Un error o un `404` nunca lo llevan.
+- `memories` (lleva `liked` y `saved` de quien pregunta) y `profiles/{id}/favorites` (la dueña ve su lista aunque
+  `show_favorites` esté apagado) se guardan en Valkey para anónimos pero **nunca en el borde**: Cloudflare usa la URL
+  como clave y le daría la copia anónima a quien tiene sesión. No llevan `Cache-Control` ni `Cache-Tag`.
+- `Cache-Control: private, no-store`: todo `/api/collections/*` (Cloudflare no distingue sesiones), `stats`,
+  `stats/daily`, `track`, `like`, `likes/mine`, `account/*`, `mail/*` y cualquier petición con sesión o `X-Visitor`.
+
+| Ruta | `Cache-Tag` |
+|---|---|
+| `graph` | `recipes,notes,taxonomy` |
+| `search` | `recipes,taxonomy` |
+| `recipes/{id}/related` | `recipes,recipe:<id>,taxonomy` |
+| `profiles/{id}` | `profile:<id>,recipes,notes` |
+
+**Invalidación al guardar.** Crear, editar o borrar un registro borra (`SCAN` + `UNLINK`) las claves afectadas,
+escribe `sm:tag:<etiqueta>` y, con Cloudflare, purga en segundo plano (`POST /zones/{zona}/purge_cache` con
+`{"tags": […]}`, o con `CLOUDFLARE_PURGE=urls` `{"files": […]}` con las páginas de `PUBLIC_APP_URL` y las rutas de
+`PUBLIC_PB_URL` de cada etiqueta). Los guardados de 2 s se juntan en una llamada; un fallo se reintenta y luego
+solo se registra. El mapa vive en `cacheMap` (`server/caching.go`):
+
+| Colección guardada | Borra `sm:api:` de | Borra `sm:rt:` de | Etiquetas |
+|---|---|---|---|
+| `recipes` | `recipes`, `notes`, `media` | todas | `recipes`, `recipe:<id>`, `profile:<autor>` |
+| `recipe_index` (vector del worker) | — | `graph`, `related`, `search` | `recipes`, `recipe:<receta>` |
+| `notes` | `notes`, `media`, `recipes` | `graph`, `memories`, `profiles` | `notes`, `recipe:<receta>`, `profile:<autor>` |
+| `media` | `media`, `notes`, `recipes` | `memories`, `profiles` | `media`, `recipe:<receta de la nota o propia>` |
+| `taxonomies`, `terms` | esas dos, `ingredients`, `recipes`, `notes` | `graph`, `related`, `search` | `taxonomy` |
+| `ingredients` | `ingredients`, `recipes` | `graph`, `search` | `taxonomy` |
+| `faqs`, `faq_categories` | esas dos | — | `faq` |
+| `hero_slides` | `hero_slides` | — | `slides` |
+| `users` (no se guarda en caché; su nombre va en `expand=author`) | `recipes`, `notes`, `media` | `profiles`, `memories`, `search` | `profile:<id>` |
+
+`stats` no tiene invalidación: `track` no borra nada y los totales viven 30 s (`liked` es en vivo). Un `like` que
+cambia algo (dar o quitar) borra en Valkey `sm:rt:memories:*` y, con sesión, `sm:rt:profiles:<quien da el corazón>:*`
+(sus favoritos) y escribe `sm:tag:profile:<quien da el corazón>` para la página de favoritos de `sobremesa-app`. No
+purga Cloudflare: `memories` y `favorites` no están en el borde y una purga por corazón rebasaría el límite de la API;
+las páginas `/perfil/<id>` del borde esperan su `s-maxage` (10 min).
+
+**Orden frente al tiempo real.** La invalidación (claves y `sm:tag:*`) ocurre antes de que PocketBase emita el evento
+realtime del registro, así `<LiveRefresh>` ya encuentra la etiqueta nueva al recargar. Solo corre si el guardado se
+confirmó (`OnRecordAfter*Success`).
+
+| Variable | Valor |
+|---|---|
+| `ENABLE_CACHE` | `true` \| `false` (por omisión). `false` gana siempre |
+| `CACHE_URL` | `redis://:<contraseña>@host:6379` |
+| `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN` | zona y token con permiso solo de *Cache Purge*; sin ellos no hay `s-maxage` ni purga |
+| `CLOUDFLARE_PURGE` | `tags` (por omisión) \| `urls` |
+| `EMBED_MODEL` | el mismo modelo del worker; forma parte de la clave `sm:emb:` |
+
 ## Colecciones (API genérica)
 
 | Colección | Lectura pública | Escritura | Notas |

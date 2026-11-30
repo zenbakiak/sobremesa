@@ -38,6 +38,10 @@ export const metadata: Metadata = {
   twitter: siteTwitter,
 };
 
+// Pages may block on their data (cacheComponents, PRD-22): every page renders per request, reading cached data,
+// rather than shipping a prerendered shell with Suspense fallbacks.
+export const instant = false;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html

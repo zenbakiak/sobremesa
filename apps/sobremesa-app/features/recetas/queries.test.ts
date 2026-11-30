@@ -291,3 +291,29 @@ describe("getRelated", () => {
     );
   });
 });
+
+describe("with the edge on (ENABLE_CACHE and CLOUDFLARE_ZONE_ID, PRD-22)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const edgeOn = () => {
+    vi.stubEnv("ENABLE_CACHE", "true");
+    vi.stubEnv("CLOUDFLARE_ZONE_ID", "z1");
+  };
+
+  it("getRecipe throws a PocketBase error instead of a 404 the edge would keep, and is still null on a 404", async () => {
+    edgeOn();
+    server.use(http.get(list, () => HttpResponse.json({ message: "boom" }, { status: 500 })));
+    await expect(getRecipe("caida-con-borde")).rejects.toMatchObject({ status: 500 });
+    server.use(http.get(list, () => HttpResponse.json(page([]))));
+    expect(await getRecipe("no-esta-con-borde")).toBeNull();
+  });
+
+  it("getRelated throws instead of leaving the band out", async () => {
+    edgeOn();
+    server.use(
+      http.get("*/api/sobremesa/recipes/r1/related", () =>
+        HttpResponse.json({ message: "boom" }, { status: 500 }),
+      ),
+    );
+    await expect(getRelated("r1")).rejects.toMatchObject({ status: 500 });
+  });
+});

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
@@ -25,11 +26,21 @@ type env struct {
 	tok   map[string]string       // auth tokens by the same keys; "" = anonymous
 }
 
-func newEnv(t *testing.T) *env {
+// vars overrides the environment the server starts with (the cache reads ENABLE_CACHE, CACHE_URL… at serve time).
+func newEnv(t *testing.T, vars ...map[string]string) *env {
 	t.Helper()
 	t.Setenv("WORKER_URL", "http://127.0.0.1:1") // no worker unless a test starts a fake one
 	t.Setenv("PUBLIC_APP_URL", "http://web.test")
 	t.Setenv("PUBLIC_PB_URL", "http://api.test")
+	for _, k := range []string{"ENABLE_CACHE", "CACHE_URL", "CLOUDFLARE_ZONE_ID", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_PURGE"} {
+		t.Setenv(k, "") // no cache unless a test asks for one (caching_test.go)
+	}
+	for _, v := range vars {
+		for k, val := range v {
+			t.Setenv(k, val)
+		}
+	}
+	purgeDelay, purgeRetries = 0, []time.Duration{10 * time.Millisecond}
 	mailPause = 0
 	vectors = &vectorIndex{v: map[string][]float32{}}
 
@@ -84,6 +95,7 @@ type res struct {
 	Status int
 	Body   map[string]any
 	Raw    string
+	Header http.Header
 }
 
 func (r res) str(k string) string { s, _ := r.Body[k].(string); return s }
@@ -136,7 +148,7 @@ func (e *env) doWith(as string, headers map[string]string, method, url string, b
 	}
 	rec := httptest.NewRecorder()
 	e.mux.ServeHTTP(rec, req)
-	out := res{Status: rec.Code, Raw: rec.Body.String()}
+	out := res{Status: rec.Code, Raw: rec.Body.String(), Header: rec.Header()}
 	json.Unmarshal(rec.Body.Bytes(), &out.Body)
 	return out
 }

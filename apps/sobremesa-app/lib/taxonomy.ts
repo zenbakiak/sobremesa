@@ -48,14 +48,20 @@ export function resolveTermRefs(refs: string[], { taxonomies, terms }: TaxonomyD
   return refs.flatMap((ref) => byRef.get(ref) ?? []);
 }
 
-/** Every taxonomy and term. A PocketBase error yields no taxonomy (the page shows no filters) instead of breaking it. */
+/** Every taxonomy and term; throws on a PocketBase error. */
+export async function fetchTaxonomy(pb: PocketBase): Promise<TaxonomyData> {
+  const [taxonomies, terms] = await Promise.all([
+    pb.collection("taxonomies").getFullList<Taxonomy>({ sort: "sort" }),
+    pb.collection("terms").getFullList<Term>({ sort: "sort" }),
+  ]);
+  return { taxonomies, terms };
+}
+
+/** Every taxonomy and term. A PocketBase error yields no taxonomy (the page shows no filters) instead of breaking it.
+ *  The public pages read it through public-taxonomy.ts, cached. */
 export async function getTaxonomy(pb: PocketBase = serverPb()): Promise<TaxonomyData> {
   try {
-    const [taxonomies, terms] = await Promise.all([
-      pb.collection("taxonomies").getFullList<Taxonomy>({ sort: "sort" }),
-      pb.collection("terms").getFullList<Term>({ sort: "sort" }),
-    ]);
-    return { taxonomies, terms };
+    return await fetchTaxonomy(pb);
   } catch (err) {
     console.error("taxonomy: could not load taxonomies and terms", err);
     return { taxonomies: [], terms: [] };

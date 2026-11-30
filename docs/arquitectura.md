@@ -186,20 +186,27 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    U["Navegador / app"] --> CDN["Cloudflare (DNS + caché + TLS)"]
-    CDN --> CADDY["Caddy (reverse proxy)"]
-    subgraph VPS["VPS 2 vCPU · 4 GB (~US$5/mes)"]
+    U["Navegador / app"] --> CDN["Cloudflare (DNS + caché de borde + TLS)"]
+    CDN --> CADDY["Caddy o cloudflared (túnel)"]
+    subgraph VPS["VPS 2 vCPU · 4 GB (~US$5/mes) u Orange Pi"]
         CADDY --> WEBC["web :3000"]
+        CADDY --> APPC["app :3002"]
         CADDY --> SRV["server :8090"]
+        APPC --> SRV
         SRV <--> WRK["worker :8091 (red interna)"]
         SRV --- VOL[("volumen pb_data")]
+        SRV -.-> CACHE[("cache · Valkey 8.1<br/>128 MB, LRU, sin disco<br/>(opcional, red interna)")]
+        APPC -.-> CACHE
     end
     SRV --- R2[("Cloudflare R2<br/>archivos + backups")]
+    SRV -. "purga por etiqueta al guardar" .-> CDN
 ```
 
 Para el autohospedaje mínimo basta con el binario `sobremesa serve`: el sitio queda sin la web pública de Next
 (se puede usar el dashboard o una app ligera) y la búsqueda funciona solo con texto completo. Con
-`docker compose up` se levantan las tres piezas.
+`docker compose up` se levantan las piezas. La caché (§14, ADR-0014) es opcional: con `ENABLE_CACHE=true` y el
+*profile* `cache` se agrega Valkey (≈ 4 MiB en reposo, 30 MiB con 10 000 claves, tope de 160 MB); sin ella todo
+funciona igual. Producción corre en una Orange Pi Zero3 detrás de `cloudflared`.
 
 ---
 
@@ -638,11 +645,25 @@ La pregunta no es si PocketBase escala para siempre, sino **hasta dónde llega y
 | Etapa | Señal | Acción |
 |---|---|---|
 | 0 – 10 mil recetas, miles de visitas al día | — | Arquitectura actual |
-| Tráfico alto de lectura | CPU del VPS > 60% | Caché en CDN de las páginas públicas (`revalidate` o ISR en Next) y un VPS más grande |
+| Tráfico alto de lectura | CPU del VPS > 60% | Encender la caché (ya implementada, abajo) y, si no basta, un VPS más grande |
 | > 100 mil recetas | Búsqueda vectorial > 50 ms | sqlite-vec (índice en disco) en lugar del mapa en memoria |
 | Importaciones masivas | Cola de `imports` creciendo | Varios workers (el estado `processing` funciona como reclamo; para concurrencia real, reclamo atómico con un hook) |
 | Necesidad de multinodo o analítica pesada | Escrituras > cientos/s o reportes complejos | Replicar de SQLite a Postgres para analítica; en último caso, migrar el backend. Los datos y el esquema son portables y la web solo usa el SDK en `lib/pb.ts` y `lib/catalog.ts` |
 | Red de instancias | Varias comunidades quieren compartir | Exportar e importar en un formato abierto (Markdown con frontmatter y JSON). Federación (ActivityPub) como fase futura |
+
+**Caché (implementada, PRD-22, ADR-0014)**: opcional con `ENABLE_CACHE=true`. Dos niveles que comparten las
+mismas etiquetas (`recipes`, `recipe:<id>`, `notes`, `media`, `profile:<id>`, `taxonomy`, `faq`, `slides`, `stats`):
+- **Valkey 8.1** (contenedor `cache`, protocolo Redis, solo memoria) guarda las lecturas **anónimas** de PocketBase
+  de una lista blanca de colecciones, las rutas públicas de `/api/sobremesa/*` (`graph`, `related`, perfiles,
+  `memories`, `search`), los vectores de búsqueda (`sm:emb:*`, el mayor ahorro de CPU: no se llama al worker),
+  los totales de `stats` (30 s) y la caché de `'use cache'` de `sobremesa-app` (cache handler propio).
+- **Cloudflare** guarda las páginas HTML públicas de `sobremesa-app` y las rutas que no cambian por persona
+  (`graph`, `search`, `related`, `profiles/{id}`), con `s-maxage=600` y `Cache-Tag`. Nunca `/api/collections/*`,
+  `/api/realtime`, las peticiones RSC de Next ni nada con sesión (`private, no-store`). Cada despliegue purga todo.
+- **Invalidación al guardar**: los hooks de Go mapean colección → etiquetas en un solo lugar, borran las claves
+  `sm:api:*`, escriben `sm:tag:<etiqueta>` (que Next lee en `refreshTags()`, así Go invalida las páginas sin llamar
+  a Next) y piden la purga a Cloudflare en segundo plano. TTL de respaldo: 10 min (24 h para embeddings).
+- **Falla abierta**: si Valkey no responde (50 ms), se sigue sin caché (`X-Cache: bypass`). `apps/web` queda fuera.
 
 **Extensibilidad funcional**: las funciones nuevas siguen el mismo patrón: una colección con sus API rules, hooks
 solo si hay reglas que no caben en una rule, y una página. Ejemplos previstos: favoritos (`favorites`:
