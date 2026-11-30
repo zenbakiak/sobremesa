@@ -23,20 +23,22 @@ services:
     depends_on: [server]
     restart: unless-stopped
 
-  web:
-    build:
-      context: .
-      dockerfile: apps/web/Dockerfile
-      args:
-        NEXT_PUBLIC_PB_URL: "${PUBLIC_PB_URL:-http://localhost:8090}"
-        NEXT_PUBLIC_SITE_URL: "${PUBLIC_SITE_URL:-http://localhost:3000}"
-    environment:
-      PB_INTERNAL_URL: http://server:8090
-    ports: ["${WEB_PORT:-3000}:3000"]
-    depends_on: [server]
-    restart: unless-stopped
+  # Old web (apps/web): frozen (ADR-0008) and not deployed, so `docker compose up --build` skips it.
+  # Uncomment to build and run it again.
+  # web:
+  #   build:
+  #     context: .
+  #     dockerfile: apps/web/Dockerfile
+  #     args:
+  #       NEXT_PUBLIC_PB_URL: "${PUBLIC_PB_URL:-http://localhost:8090}"
+  #       NEXT_PUBLIC_SITE_URL: "${PUBLIC_SITE_URL:-http://localhost:3000}"
+  #   environment:
+  #     PB_INTERNAL_URL: http://server:8090
+  #   ports: ["${WEB_PORT:-3000}:3000"]
+  #   depends_on: [server]
+  #   restart: unless-stopped
 
-  # New web (apps/sobremesa-app, ADR-0008). Runs next to `web` so both can be compared; reuses the same API.
+  # New web (apps/sobremesa-app, ADR-0008). Reuses the same API.
   app:
     build:
       context: .

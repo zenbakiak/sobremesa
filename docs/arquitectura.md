@@ -607,6 +607,8 @@ backups:
 | MinIO / Garage | `http://minio:9000` | `us-east-1` | `STORAGE_S3_FORCE_PATH_STYLE=true` |
 | Backblaze B2 | `https://s3.<región>.backblazeb2.com` | la región | |
 
+Los backups pueden ir a otro bucket, con su propia llave, con las mismas variables bajo `BACKUPS_S3_*` (PRD-23).
+
 Las miniaturas (`600x400` y `1200x800`) las genera PocketBase al primer pedido y las guarda junto al original.
 Los videos no se alojan: se enlazan (YouTube o Vimeo) para no disparar el almacenamiento ni el ancho de banda.
 
