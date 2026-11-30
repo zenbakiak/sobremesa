@@ -1,5 +1,5 @@
 # The harness contract: agents and humans use these targets, nothing else.
-.PHONY: setup dev dev-server dev-worker dev-web dev-app test check build verificar correos
+.PHONY: setup dev dev-server dev-worker dev-web dev-app dev-cache test check build verificar correos
 
 # Local accounts created by `make setup`:
 #   dashboard http://127.0.0.1:8090/_/  superuser  admin@sobremesa.local / sobremesa123
@@ -7,6 +7,14 @@
 #   app       http://127.0.0.1:3001/entrar  (same users as web)
 #   worker    superuser from PB_SUPERUSER_EMAIL / PB_SUPERUSER_PASSWORD in .env
 -include .env
+
+# Valkey for `make dev` only when ENABLE_CACHE=true (PRD-22); otherwise both are empty and `make dev` is unchanged.
+# `$()` keeps the leading space, so each expands right after the `&` / `;` it follows.
+CACHE_CONTAINER = sobremesa-dev-cache
+ifeq ($(ENABLE_CACHE),true)
+DEV_CACHE = $() $(MAKE) --no-print-directory dev-cache 2>&1 | awk '{ print "[cache]  " $$0; fflush() }' &
+DEV_CACHE_STOP = $() docker stop $(CACHE_CONTAINER) >/dev/null 2>&1;
+endif
 
 setup:            ## install deps and create the local accounts above
 	test -f .env || cp .env.example .env
@@ -16,11 +24,11 @@ setup:            ## install deps and create the local accounts above
 	cd server && go run . admin upsert admin@sobremesa.local sobremesa123
 	cd server && go run . superuser upsert "$(PB_SUPERUSER_EMAIL)" "$(PB_SUPERUSER_PASSWORD)"
 
-dev: worker/node_modules ## server + worker + app together, each log line prefixed; Ctrl-C stops all three
-	@trap 'trap - INT TERM; kill 0' INT TERM; \
+dev: worker/node_modules ## server + worker + app (+ cache if ENABLE_CACHE=true), each log line prefixed; Ctrl-C stops all
+	@trap 'trap - INT TERM;$(DEV_CACHE_STOP) kill 0' INT TERM; \
 	$(MAKE) --no-print-directory dev-server 2>&1 | awk '{ print "[server] " $$0; fflush() }' & \
 	$(MAKE) --no-print-directory dev-worker 2>&1 | awk '{ print "[worker] " $$0; fflush() }' & \
-	$(MAKE) --no-print-directory dev-app    2>&1 | awk '{ print "[app]    " $$0; fflush() }' & \
+	$(MAKE) --no-print-directory dev-app    2>&1 | awk '{ print "[app]    " $$0; fflush() }' &$(DEV_CACHE) \
 	wait
 
 dev-server:       ## PocketBase on :8090, dashboard at /_/ (schema edits become migrations)
@@ -31,6 +39,12 @@ dev-worker: worker/node_modules ## embeddings + imports (reads ../.env)
 
 worker/node_modules:
 	pnpm install
+
+dev-cache:        ## Valkey on 127.0.0.1:6379 with the production flags (Docker, in memory, removed on stop)
+	@test -n "$(CACHE_PASSWORD)" || { echo "dev-cache: set CACHE_PASSWORD in .env" >&2; exit 1; }
+	docker run --rm --name $(CACHE_CONTAINER) -p 127.0.0.1:6379:6379 valkey/valkey:8.1-alpine \
+	  valkey-server --maxmemory 128mb --maxmemory-policy allkeys-lru --io-threads 1 --save "" --appendonly no \
+	  --requirepass "$(CACHE_PASSWORD)"
 
 dev-web:          ## Next.js on :3000
 	pnpm dev:web

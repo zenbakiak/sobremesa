@@ -13,7 +13,8 @@ docker compose restart worker
 ```
 
 - `server` → `:8090` (API y dashboard `/_/`), `web` → `:3000`, `app` (nueva web, `apps/sobremesa-app`) → `:3002`.
-  El `worker` no expone puertos al host. `web` y `app` corren en paralelo contra la misma API para compararlas (ADR-0008);
+  El `worker` y `cache` (opcional, ver "Caché") no exponen puertos al host. `web` y `app` corren en paralelo
+  contra la misma API para compararlas (ADR-0008);
   `PUBLIC_APP_URL` es el dominio de la nueva y su enlace "Escribir receta" lleva a `PUBLIC_SITE_URL` (la web anterior).
 - Solo la nueva web: `docker compose up -d --build app` (no reconstruye ni reinicia los demás servicios).
 - Pon un proxy con TLS al frente. Ejemplo de `Caddyfile`:
@@ -32,6 +33,127 @@ nueva.sobremesa.mx {
 
 - `PUBLIC_PB_URL` se integra en el build de las dos webs (en `app` también define el host permitido de imágenes): si lo cambias,
   reconstruye (`docker compose up -d --build web app`).
+
+## Caché (opcional: Valkey + borde de Cloudflare)
+
+PRD-22 y ADR-0014. Con `ENABLE_CACHE=false` (por omisión) no hay caché: nadie se conecta a Valkey, no sale
+`s-maxage` y no se purga Cloudflare, aunque `CACHE_URL` esté puesto. Si Valkey se cae con la caché encendida, todo
+sigue funcionando sin ella (falla abierta, `X-Cache: bypass`).
+
+**El servicio `cache`** (`valkey/valkey:8.1-alpine`) es solo memoria (`--save "" --appendonly no`): perderlo no
+pierde datos. No publica puertos; `server` y `app` lo alcanzan en la red de Docker con
+`CACHE_URL=redis://:${CACHE_PASSWORD}@cache:6379` (el compose lo fija; `web` no usa caché). Va en el *profile*
+`cache`, así que `docker compose up` sin él no lo levanta y el autohospedaje mínimo no cambia.
+
+**Presupuesto de memoria** (medido en la Orange Pi Zero3 de producción, 2026-11-29, valores de 2 KB):
+
+| Estado | RAM del contenedor | `used_memory` / RSS |
+|---|---|---|
+| En reposo | 4.3 MiB | — |
+| 10 000 claves | 30.0 MiB | 26.2 MB / 34.2 MB |
+| Tope | `maxmemory 128mb` con `allkeys-lru` (desaloja lo menos usado); `mem_limit: 160m` en Docker | |
+
+Con Valkey la Pi conservó 2.1 GB disponibles (junto a `app` ≈ 545 MiB, `worker` ≈ 740 MiB, `server` ≈ 190 MiB).
+Se usa `--io-threads 1`: con 2 no mejora y le quita un núcleo al worker y a Next.
+
+**Activarlo** en `.env`:
+
+```bash
+ENABLE_CACHE=true
+CACHE_PASSWORD=$(openssl rand -hex 24)   # pega el valor; solo letras, dígitos y -, porque va dentro de la URL
+COMPOSE_PROFILES=cache
+CLOUDFLARE_ZONE_ID=…                     # dashboard de Cloudflare → la zona → Overview → API → Zone ID
+CLOUDFLARE_API_TOKEN=…                   # ver abajo
+CLOUDFLARE_PURGE=tags                    # o urls
+```
+
+Luego `docker compose up -d` (levanta `cache` y reinicia `server` y `app` con las variables nuevas). Para apagarla:
+`ENABLE_CACHE=false` y `docker compose up -d`; el contenedor `cache` puede seguir corriendo (≈ 4 MiB) o detenerse
+con `docker compose stop cache`. Sin `CACHE_PASSWORD` el contenedor no arranca (se niega a correr sin contraseña).
+
+**Token de Cloudflare**: *My Profile → API Tokens → Create Token → Custom token*, con un solo permiso,
+**Zone → Cache Purge → Purge**, y en *Zone Resources* solo la zona de Sobremesa. Nada más: el servidor solo llama a
+`POST /zones/{zone}/purge_cache`. Sin `CLOUDFLARE_ZONE_ID` o sin token no se purga ni se manda `s-maxage`.
+`CLOUDFLARE_PURGE=tags` purga por `Cache-Tag`, que el plan Free admite (límite de la cuenta: 5 purgas por minuto,
+ráfaga de 25, hasta 100 etiquetas por petición); `urls` purga por URL.
+
+**Cache Rules (obligatorias para el borde)**: Cloudflare por omisión **no guarda HTML ni JSON**, solo estáticos por
+extensión; sin una regla, `s-maxage` no tiene efecto y `cf-cache-status` sale `DYNAMIC`. En *Caching → Cache Rules*
+crea estas tres **en este orden**. Las reglas se acumulan y, si chocan (guardar contra saltar), **gana la última que
+coincide**, así que el *Bypass* va al final. En los ejemplos, `nueva.sobremesa.mx` es el host de `PUBLIC_APP_URL` y
+`api.sobremesa.mx` el de `PUBLIC_PB_URL`. El plan Free no tiene el operador `matches` (regex), por eso las rutas
+usan `starts_with` / `ends_with`.
+
+1. **App: páginas públicas.** Expresión `(http.host eq "nueva.sobremesa.mx")` → **Eligible for cache**:
+   - *Edge TTL*: *Use cache-control header if present, bypass cache if not*. Las páginas privadas y de cuenta
+     responden `private, no-store`, así que el borde no las guarda.
+   - *Status Code TTL*: *Range* `300`–`303` → *No store* y *Greater than or equal* `305` → *No store*. No pongas TTL
+     para `200` ni para `304`: un TTL por código ignora el `Cache-Control` del origen (así el `200` sigue usando su
+     `s-maxage`), y un `304` con TTL distinto al del `200` haría que, tras revalidar un objeto vencido, cada petición
+     vuelva al origen. Sin esto, la redirección `307` que Next devuelve con un `_rsc` inválido o una página de error
+     podrían quedar guardadas.
+   - *Browser TTL*: *Respect origin*.
+2. **Servidor: solo las rutas que no dependen de quién pregunta.** Expresión:
+   ```
+   (http.host eq "api.sobremesa.mx" and (
+     http.request.uri.path eq "/api/sobremesa/graph"
+     or http.request.uri.path eq "/api/sobremesa/search"
+     or (starts_with(http.request.uri.path, "/api/sobremesa/recipes/") and ends_with(http.request.uri.path, "/related"))
+     or (starts_with(http.request.uri.path, "/api/sobremesa/profiles/") and not ends_with(http.request.uri.path, "/favorites"))
+   ))
+   ```
+   → **Eligible for cache**, con la misma configuración que la regla 1. Queda fuera todo lo demás:
+   `/api/collections/*` y `/api/realtime` (Cloudflare no separa por sesión), `memories` y `profiles/{id}/favorites`
+   (cambian por persona), `stats`, `like`, `track`, `account/*` y `mail/*`.
+3. **Bypass (al final).** Expresión:
+   ```
+   (http.host eq "nueva.sobremesa.mx" and (
+     any(lower(http.request.headers.names[*])[*] == "rsc")
+     or any(lower(http.request.headers.names[*])[*] == "next-router-prefetch")
+     or http.request.uri.query contains "_rsc"
+   ))
+   or (http.host eq "api.sobremesa.mx" and (
+     any(lower(http.request.headers.names[*])[*] == "authorization")
+     or any(lower(http.request.headers.names[*])[*] == "x-visitor")
+   ))
+   or http.request.headers.truncated
+   ```
+   → **Bypass cache**. Va con `lower()` porque `http.request.headers.names` conserva las mayúsculas con las que
+   llegó el encabezado (en HTTP/1.1 puede venir `RSC: 1`). `http.request.headers.truncated` cierra el hueco de una
+   petición con cientos de encabezados de relleno y `rsc: 1` al final: Cloudflare deja de listar los nombres que no
+   caben (y marca `truncated`), así que sin esa condición la regla no vería el `rsc`.
+   - **Por qué (envenenamiento por RSC)**: la navegación de Next pide la misma URL con el encabezado `rsc: 1` (o
+     `next-router-prefetch`) y recibe la carga RSC en lugar del HTML, distinguida solo por `Vary: rsc`. Por
+     omisión Cloudflare **no toma en cuenta `Vary`** para la llave de caché, así que sin esta regla una sola
+     petición `curl -H 'rsc: 1' https://nueva.sobremesa.mx/recetas/x` dejaría guardada la carga RSC como el HTML de
+     `/recetas/x` para todos. (El ajuste *Vary* de las Cache Rules no lo resuelve: Next manda `Vary: rsc` también en
+     el HTML, y su acción `bypass` dejaría sin caché todas las páginas.)
+   - En el servidor, `Authorization` o `X-Visitor` indican una respuesta por persona: es una defensa extra por si
+     una ruta de la lista llegara a responder distinto con sesión.
+
+**Después de cada despliegue de la app: purgar todo.** El HTML guardado en el borde apunta a los archivos
+`/_next/static/…` del build anterior, que ya no existen en el nuevo; sin purgar, las páginas guardadas cargan sin
+estilos ni JavaScript hasta que venza su `s-maxage`. Corre esto justo después de `docker compose up -d --build`
+(ver "Actualizar"), cuando `app` ya responde:
+
+```bash
+set -a; . ./.env; set +a
+curl -fsS -X POST "https://api.cloudflare.com/client/v4/zones/$CLOUDFLARE_ZONE_ID/purge_cache" \
+  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+  --data '{"purge_everything":true}'     # responde {"success":true,…}
+```
+
+El mismo token de *Cache Purge* sirve. Cuenta para el límite de purgas de la cuenta (arriba).
+
+**Verificar** (después de `docker compose up -d`):
+
+```bash
+docker compose exec cache sh -c 'valkey-cli -a "$CACHE_PASSWORD" --no-auth-warning PING'   # PONG
+curl -so /dev/null -D - "$PUBLIC_PB_URL/api/sobremesa/graph" | grep -i x-cache   # miss y luego hit (Valkey)
+curl -so /dev/null -D - https://nueva.sobremesa.mx/recetas/<slug> | grep -iE 'cf-cache-status|cache-control'
+# 1.ª visita MISS, 2.ª HIT; después de editar la receta, MISS otra vez (la purga funcionó)
+docker compose stats --no-stream cache                                              # memoria del contenedor
+```
 
 ## Opción B — Solo el binario (autohospedaje mínimo)
 
@@ -67,6 +189,9 @@ WhatsApp guarda la vista previa de cada URL por días. Si cambiaste la foto o el
 ```bash
 git pull && docker compose up -d --build
 ```
+
+Con la caché de borde encendida, al terminar purga todo Cloudflare (comando en "Caché": *Después de cada
+despliegue de la app*).
 
 Las migraciones corren solas al arrancar. Antes de subir de versión PocketBase en `server/go.mod`, lee su
 CHANGELOG (hay cambios incompatibles entre versiones menores) y corre `make check` y el checklist de QA.
