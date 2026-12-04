@@ -12,7 +12,7 @@ export function AccountPage({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-contenido flex-col items-center px-5 pt-12 pb-20 md:px-15">
+    <div className="contenedor flex flex-col items-center pt-12 pb-20">
       <div className={narrow ? "flex w-full max-w-md flex-col gap-8" : "flex w-full flex-col gap-10"}>
         <div className="flex flex-col gap-2 font-titulo text-cafe italic">
           <h1 className="text-3xl font-bold md:text-5xl">{title}</h1>

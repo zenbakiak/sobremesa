@@ -216,7 +216,7 @@ function AudioPicker({
       <Button
         asChild
         variant="outline"
-        className="h-11 cursor-pointer px-5 text-base peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:pointer-events-none peer-disabled:opacity-50"
+        className="peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:pointer-events-none peer-disabled:opacity-50"
       >
         <label htmlFor="pegar-audio">{t("pegarRecuerdo.uploadAudio")}</label>
       </Button>

@@ -40,6 +40,9 @@ const config: NextConfig = {
     ],
     // The local PocketBase lives on 127.0.0.1, which the optimizer refuses by default (SSRF guard); only in dev.
     dangerouslyAllowLocalIP: process.env.NODE_ENV === "development",
+    // docker compose on a laptop (PUBLIC_PB_URL=http://localhost:8090): inside the app container localhost is the
+    // container itself, so the optimizer can't reach the photos; the browser loads them straight from PocketBase.
+    unoptimized: process.env.NODE_ENV === "production" && ["localhost", "127.0.0.1"].includes(pb.hostname),
   },
 };
 

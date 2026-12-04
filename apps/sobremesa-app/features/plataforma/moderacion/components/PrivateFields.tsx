@@ -24,10 +24,7 @@ function Text({ label, children, markdown }: { label: string; children: string; 
  *  its photos are public since PRD-18: the preview above shows them. */
 export function PrivateFields({ recipe }: { recipe: Private }) {
   return (
-    <section
-      aria-labelledby="moderacion-privado"
-      className="mx-auto flex w-full max-w-contenido flex-col gap-6 px-5 py-12 md:px-15"
-    >
+    <section aria-labelledby="moderacion-privado" className="contenedor flex flex-col gap-6 py-12">
       <h2 id="moderacion-privado" className="font-titulo text-3xl font-bold text-cafe italic">
         {t("moderation.private")}
       </h2>

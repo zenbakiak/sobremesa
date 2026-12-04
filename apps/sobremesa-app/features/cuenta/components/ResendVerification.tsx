@@ -13,13 +13,7 @@ export function ResendVerification({ email }: { email: string }) {
   const resend = useMutation({ mutationFn: () => requestVerification(email) });
   return (
     <div className="flex flex-col items-start gap-3">
-      <Button
-        type="button"
-        variant="outline"
-        disabled={resend.isPending}
-        onClick={() => resend.mutate()}
-        className="text-base"
-      >
+      <Button type="button" variant="outline" disabled={resend.isPending} onClick={() => resend.mutate()}>
         {resend.isPending ? t("verify.resending") : t("verify.resend")}
       </Button>
       <FormMessage

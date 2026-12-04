@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { PlusIcon } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { pasteHref } from "../album";
@@ -14,7 +15,11 @@ export function AddMemoryLink({ slug }: { slug: string }) {
   return (
     <Link
       href={session === null ? `/entrar?next=${encodeURIComponent(form)}` : form}
-      className="inline-flex min-h-12 items-center gap-4 rounded-full bg-receta-acento px-6 py-2 font-serif text-xl text-tinta hover:bg-receta-acento/80 hover:text-tinta md:text-2xl"
+      className={buttonVariants({
+        variant: "acento",
+        size: "lg",
+        className: "gap-4 text-xl hover:text-tinta md:text-2xl",
+      })}
     >
       {t("addMemory.cta")}
       <PlusIcon aria-hidden className="size-6" />

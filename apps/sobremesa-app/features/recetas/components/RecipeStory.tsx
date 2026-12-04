@@ -12,7 +12,7 @@ export function RecipeStory({ recipe, media }: { recipe: RecipeDetail; media: Me
   if (!text && photos.length === 0) return null;
   return (
     <section aria-label={t("story.label", { title: recipe.title })} className="semblanza-fondo">
-      <div className="mx-auto flex w-full max-w-contenido flex-col gap-16 px-5 py-14 md:px-7.5 md:py-24 lg:gap-36">
+      <div className="contenedor flex flex-col gap-16 py-14 md:py-24 lg:gap-36">
         {text && (
           <p className="mx-auto w-full max-w-232 font-cuenta text-lg/8 whitespace-pre-line text-tinta first-letter:float-left first-letter:mr-3 first-letter:font-receta first-letter:text-6xl first-letter:leading-none md:text-2xl/9 md:first-letter:text-7xl">
             {text}

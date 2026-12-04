@@ -137,13 +137,7 @@ export function FaqForm({
             {errors.root.message}
           </p>
         )}
-        <Button
-          type="submit"
-          variant="secondary"
-          size="lg"
-          disabled={isSubmitting}
-          className="self-start text-base"
-        >
+        <Button type="submit" variant="secondary" disabled={isSubmitting} className="self-start">
           {isSubmitting ? t("form.saving") : t(id ? "form.save" : "faqAdmin.create")}
         </Button>
       </form>

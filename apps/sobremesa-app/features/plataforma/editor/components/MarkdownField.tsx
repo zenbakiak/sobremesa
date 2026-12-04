@@ -53,7 +53,7 @@ export function MarkdownField({
   const { ref, ...field } = form.register(name);
   const id = `recipe-${name}`;
   const question = useContext(FieldLookContext) === "pregunta";
-  const pill = question ? "rounded-full font-cuenta" : undefined;
+  const pill = question ? "font-cuenta" : undefined;
 
   const addHeading = () => {
     const el = area.current;

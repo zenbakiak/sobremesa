@@ -12,7 +12,7 @@ export function MemoryPreview({ memory: { note, media, audio } }: { memory: Revi
   const kind = note.kind || "memory";
   return (
     <div className="receta-fondo">
-      <div className="mx-auto flex w-full max-w-contenido flex-col gap-10 px-5 pt-12 pb-20 text-cafe md:px-15">
+      <div className="contenedor flex flex-col gap-10 pt-12 pb-20 text-cafe">
         <header className="flex flex-col gap-2 font-receta">
           <p className="text-lg">{t(`album.kind.${kind}`)}</p>
           <SpeakTitle title={note.title} src={audio.memory}>

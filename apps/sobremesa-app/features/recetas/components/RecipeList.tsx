@@ -23,7 +23,7 @@ export function RecipeList({
   const refs = active.map((term) => term.ref);
   const form = <RecipeFilters filters={filters} refs={refs} />;
   return (
-    <div className="mx-auto flex w-full max-w-contenido flex-col gap-10 px-5 pt-12 pb-20 md:px-15">
+    <div className="contenedor flex flex-col gap-10 pt-12 pb-20">
       <SectionHeading as="h1" id="recetas" title={t("recipes.title")} subtitle={t("recipes.subtitle")} />
       <div className={cn("grid gap-10", filters.length > 0 && "lg:grid-cols-[17rem_1fr]")}>
         {filters.length > 0 && <aside className="hidden lg:block">{form}</aside>}

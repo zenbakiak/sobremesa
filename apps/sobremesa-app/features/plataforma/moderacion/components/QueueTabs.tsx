@@ -14,7 +14,7 @@ function Tab({ kind, active }: { kind: ReviewKind; active: boolean }) {
     <Link
       href={QUEUE_BASE[kind]}
       aria-current={active ? "page" : undefined}
-      className={buttonVariants({ variant: active ? "default" : "outline", className: "text-base" })}
+      className={buttonVariants({ variant: active ? "default" : "outline" })}
     >
       {t(`moderation.tab.${kind}`)}
       {count !== undefined && (

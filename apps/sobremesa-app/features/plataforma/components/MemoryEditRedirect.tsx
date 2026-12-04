@@ -18,7 +18,7 @@ export function MemoryEditRedirect({ id }: { id: string }) {
     if (target) router.replace(target);
   }, [target, router]);
   return (
-    <p role="status" className="mx-auto w-full max-w-contenido px-5 pt-12 pb-20 text-lg md:px-15">
+    <p role="status" className="contenedor pt-12 pb-20 text-lg">
       {t("pegarRecuerdo.loading")}
     </p>
   );

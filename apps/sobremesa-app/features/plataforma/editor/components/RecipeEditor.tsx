@@ -21,7 +21,7 @@ export function RecipeEditor({ id }: { id?: string }) {
   return (
     <>
       <RecipeHeader editing={editing} title={recipe.data?.title} />
-      <div className="mx-auto w-full max-w-contenido px-5 pt-10 pb-20 md:px-16">
+      <div className="contenedor pt-12 pb-20">
         <EditorBody id={id} recipe={recipe} />
       </div>
     </>

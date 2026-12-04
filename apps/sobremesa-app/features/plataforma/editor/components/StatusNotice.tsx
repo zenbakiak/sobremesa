@@ -54,7 +54,6 @@ export function StatusNotice({
       variant="secondary"
       disabled={busy}
       onClick={action.confirm ? undefined : () => move(action.to)}
-      className="text-base"
     >
       {t(action.label)}
     </Button>

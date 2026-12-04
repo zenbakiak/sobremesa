@@ -18,7 +18,6 @@ export function SavedTabs({ state }: { state: SavedState }) {
                 className={buttonVariants({
                   variant: tab === state.tab ? "default" : "outline",
                   size: "lg",
-                  className: "text-lg",
                 })}
               >
                 {t(`saved.tab.${tab}`)}

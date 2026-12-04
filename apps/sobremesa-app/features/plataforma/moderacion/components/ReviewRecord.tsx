@@ -15,7 +15,7 @@ export function ReviewRecord<T>({
 }) {
   if (query.data !== undefined) return children(query.data);
   return (
-    <div className="mx-auto w-full max-w-contenido px-5 pt-12 pb-20 md:px-15">
+    <div className="contenedor pt-12 pb-20">
       {query.isError ? (
         <p role="alert" className="text-lg">
           {t(

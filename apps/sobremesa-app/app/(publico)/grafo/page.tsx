@@ -15,7 +15,7 @@ export default async function GraphPage() {
   await connection(); // published recipes and memories change: render per request
   const data = await getGraph();
   return (
-    <div className="mx-auto flex w-full max-w-contenido flex-col gap-5 px-5 pt-5 pb-20 sm:gap-10 sm:pt-12 md:px-15">
+    <div className="contenedor flex flex-col gap-5 pt-5 pb-20 sm:gap-10 sm:pt-12">
       <LiveRefresh subs={[{ collection: "recipes" }, { collection: "terms" }, { collection: "notes" }]} />
       <GraphHeader summary={data && data.recipes.length > 0 ? graphSummary(data) : undefined} />
       {!data ? (

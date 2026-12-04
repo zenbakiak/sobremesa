@@ -23,7 +23,7 @@ export function ProfileHeader({ profile }: { profile: PublicProfile }) {
   return (
     <header>
       <div aria-hidden className="perfil-cabecera h-32 md:h-48" />
-      <div className="mx-auto flex w-full max-w-contenido flex-col gap-6 px-5 md:gap-10 md:px-15">
+      <div className="contenedor flex flex-col gap-6 md:gap-10">
         <div className="flex flex-col gap-4 md:pl-6">
           <ProfileAvatar profile={profile} className="-mt-14 size-28 md:-mt-22 md:size-45" />
           <div className="flex flex-wrap items-end justify-between gap-4">

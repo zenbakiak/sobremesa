@@ -24,7 +24,7 @@ export function SearchBar({ state }: { state: SearchState }) {
           className="h-12 rounded-md border border-input bg-background px-4 font-titulo text-xl text-cafe placeholder:text-cafe focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         />
       </label>
-      <Button type="submit" variant="secondary" size="lg" className="h-12 text-lg">
+      <Button type="submit" variant="secondary" size="lg">
         <SearchIcon aria-hidden />
         {t("search.submit")}
       </Button>

@@ -8,7 +8,7 @@ import { footerColumns } from "@/lib/site-config";
 export function SiteFooter() {
   return (
     <footer className="flex flex-col text-muted-foreground">
-      <div className="mx-auto flex w-full max-w-contenido flex-col items-center gap-12 px-5 pt-16 lg:flex-row lg:items-start lg:gap-46.75 lg:pt-28 lg:pl-32">
+      <div className="contenedor flex flex-col items-center gap-12 pt-16 lg:flex-row lg:items-start lg:gap-24 lg:pt-28">
         <div className="flex w-60.5 flex-col items-center gap-8 text-center">
           <Link href="/" className="font-logo text-logo-lg">
             {t("site.name")}

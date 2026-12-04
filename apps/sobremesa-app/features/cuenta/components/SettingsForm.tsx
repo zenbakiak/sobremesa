@@ -114,13 +114,7 @@ export function SettingsForm({ account: initial }: { account: Account }) {
         />
       ))}
       <FormMessage error={errors.root?.message} success={saved && !isDirty ? t("form.saved") : undefined} />
-      <Button
-        type="submit"
-        variant="secondary"
-        size="lg"
-        disabled={isSubmitting}
-        className="self-start text-base"
-      >
+      <Button type="submit" variant="secondary" disabled={isSubmitting} className="self-start">
         {isSubmitting ? t("form.saving") : t("form.save")}
       </Button>
     </form>
