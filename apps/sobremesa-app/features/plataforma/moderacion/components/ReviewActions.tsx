@@ -39,7 +39,7 @@ export function ReviewActions({ kind, id, title }: { kind: ReviewKind; id: strin
     <div role="group" aria-label={t("moderation.actions")} className="flex flex-wrap gap-3">
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button type="button" size="lg" disabled={decide.isPending} className="text-base">
+          <Button type="button" disabled={decide.isPending}>
             {t("moderation.approve")}
           </Button>
         </AlertDialogTrigger>

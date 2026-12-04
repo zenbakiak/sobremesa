@@ -12,7 +12,7 @@ export function SavedEmpty({ state }: { state: SavedState }) {
         {t(filtered ? "saved.emptyPage" : `saved.empty.${state.tab}.${state.type}`)}
       </p>
       {!filtered && (
-        <Button asChild size="lg" className="text-lg">
+        <Button asChild size="lg">
           <Link href={state.type === "recipes" ? "/recetas" : "/memorias"}>
             {t(`saved.browse.${state.type}`)}
           </Link>

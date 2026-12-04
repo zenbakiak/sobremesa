@@ -16,7 +16,7 @@ export function RelatedRecipes({ recipes }: { recipes: RelatedRecipe[] }) {
       aria-labelledby="receta-relacionadas"
       className="bg-relacionadas pt-16 pb-16 font-receta text-relacionadas-tinta md:pt-25 md:pb-25"
     >
-      <div className="mx-auto flex w-full max-w-contenido flex-col gap-1 px-5 md:px-7.5">
+      <div className="contenedor flex flex-col gap-1">
         <h2 id="receta-relacionadas" className="text-3xl font-semibold italic md:text-titulo-seccion">
           {t("recipe.related")}
         </h2>

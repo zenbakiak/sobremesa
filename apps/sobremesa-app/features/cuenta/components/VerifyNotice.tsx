@@ -17,7 +17,7 @@ export function VerifyNotice() {
   const account = useQuery({ ...accountQuery(id), enabled: !!id });
   if (!session || account.data?.verified !== false) return null;
   return (
-    <div className="mx-auto w-full max-w-contenido px-5 pt-8 md:px-15">
+    <div className="contenedor pt-8">
       <Alert role="region" aria-labelledby="verificar-correo" className="text-base">
         <MailWarningIcon aria-hidden />
         <AlertTitle id="verificar-correo" className="line-clamp-none">

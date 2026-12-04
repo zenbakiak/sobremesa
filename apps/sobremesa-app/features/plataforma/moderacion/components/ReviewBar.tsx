@@ -18,9 +18,9 @@ export function ReviewBar({
 }) {
   const title = record.title || t("myRecipes.untitled");
   return (
-    <div className="mx-auto flex w-full max-w-contenido flex-col gap-6 px-5 pt-8 pb-10 md:px-15">
+    <div className="contenedor flex flex-col gap-6 pt-8 pb-10">
       <div>
-        <Button asChild variant="ghost" className="-ml-3 text-base">
+        <Button asChild variant="ghost" className="-ml-3">
           <Link href={QUEUE_BASE[kind]}>
             <ArrowLeftIcon aria-hidden />
             {t("moderation.back")}

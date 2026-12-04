@@ -20,7 +20,7 @@ export default async function MemoriesPage({ searchParams }: Props) {
   const kind = filterKind(filter);
   const first = (await getFirstPage(undefined, kind)) ?? { items: [], next: null };
   return (
-    <div className="mx-auto flex w-full max-w-contenido flex-col gap-5 px-5 pt-5 pb-20 sm:gap-10 sm:pt-12 md:px-15">
+    <div className="contenedor flex flex-col gap-5 pt-5 pb-20 sm:gap-10 sm:pt-12">
       <AlbumHeader
         title={t("memories.title")}
         subtitle={t("memories.subtitle")}

@@ -21,7 +21,7 @@ export function RequireSession({ children }: { children: React.ReactNode }) {
 
   if (!session)
     return (
-      <p role="status" className="mx-auto w-full max-w-contenido px-5 pt-12 pb-20 text-lg md:px-15">
+      <p role="status" className="contenedor pt-12 pb-20 text-lg">
         {t("account.loading")}
       </p>
     );

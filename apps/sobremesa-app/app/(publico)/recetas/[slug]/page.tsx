@@ -56,7 +56,7 @@ export default async function RecipePage({ params }: Props) {
         after={<RelatedRecipes recipes={related} />}
       >
         <AddMemory slug={recipe.slug} hasMemories={hasMemories} />
-        <div className="mx-auto w-full max-w-contenido px-5 pt-14 empty:hidden md:px-7.5">
+        <div className="contenedor pt-14 empty:hidden">
           <RecipeVariants variants={variants} />
         </div>
       </RecipeContent>

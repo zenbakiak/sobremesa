@@ -33,7 +33,7 @@ export default async function AlbumPage({ params, searchParams }: Props) {
   if (!first) notFound();
   const summary = summaryText(first.summary ?? { memories: 0, people: 0 });
   return (
-    <div className="mx-auto flex w-full max-w-contenido flex-col gap-5 px-5 pt-5 pb-28 sm:gap-10 sm:pt-12 sm:pb-20 md:px-15">
+    <div className="contenedor flex flex-col gap-5 pt-5 pb-28 sm:gap-10 sm:pt-12 sm:pb-20">
       <AlbumHeader
         title={t("album.title", { recipe: recipe.title })}
         subtitle={t("album.subtitle")}

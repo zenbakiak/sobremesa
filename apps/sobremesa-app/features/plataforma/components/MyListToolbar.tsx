@@ -46,7 +46,7 @@ export function MyListToolbar({ kind, state }: { kind: ContentKind; state: ListS
           />
         </div>
         {kind.newHref && (
-          <Button asChild size="lg" className="h-12 text-lg">
+          <Button asChild size="lg">
             <Link href={kind.newHref}>
               <PlusIcon aria-hidden />
               {t(`${kind.messages}.add`)}
@@ -65,7 +65,6 @@ export function MyListToolbar({ kind, state }: { kind: ContentKind; state: ListS
                   aria-current={active ? "page" : undefined}
                   className={buttonVariants({
                     variant: active ? "default" : "outline",
-                    className: "text-base",
                   })}
                 >
                   {t(label)}

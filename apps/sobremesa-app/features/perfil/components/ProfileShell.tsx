@@ -17,7 +17,7 @@ export function ProfileShell({
   return (
     <div className="bg-perfil-fondo pb-20">
       <ProfileHeader profile={profile} />
-      <div className="mx-auto mt-10 flex w-full max-w-contenido flex-col gap-10 px-5 md:mt-14 md:px-15">
+      <div className="contenedor mt-10 flex flex-col gap-10 md:mt-14">
         <ProfileTabs id={profile.id} active={section} />
         <section aria-label={t(`perfil.section.${section}`)} className="flex flex-col gap-10">
           {children}

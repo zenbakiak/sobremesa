@@ -11,10 +11,7 @@ export function EditProfileLink({ id }: { id: string }) {
   const session = useSession();
   if (session?.id !== id) return null;
   return (
-    <Link
-      href="/cuenta/perfil"
-      className={buttonVariants({ variant: "outline", size: "lg", className: "font-cuenta text-base" })}
-    >
+    <Link href="/cuenta/perfil" className={buttonVariants({ variant: "outline", className: "font-cuenta" })}>
       {t("perfil.edit")}
     </Link>
   );

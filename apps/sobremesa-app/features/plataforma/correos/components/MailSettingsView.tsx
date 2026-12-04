@@ -41,10 +41,8 @@ function MailSettingsForm({ settings }: { settings: MailSettings }) {
           <Button
             type="button"
             variant="secondary"
-            size="lg"
             disabled={template === settings.template || save.isPending}
             onClick={() => save.mutate()}
-            className="text-base"
           >
             {t("mailAdmin.save")}
           </Button>

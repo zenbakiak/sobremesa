@@ -48,10 +48,10 @@ export function PasteFields({ kind, slug, step }: { kind: PasteKind; slug: strin
       </EditorField>
       <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-4">
         <p className="flex-[1_1_15rem] text-sm text-muted-foreground italic">{t("pegarRecuerdo.reviewed")}</p>
-        <Button asChild variant="ghost" className="h-11 px-4 text-base">
+        <Button asChild variant="ghost">
           <Link href={albumHref(slug)}>{t("pegarRecuerdo.cancel")}</Link>
         </Button>
-        <Button type="submit" variant="secondary" className="h-12 px-6 text-base">
+        <Button type="submit" variant="secondary">
           {t("pegarRecuerdo.submit")}
         </Button>
       </div>

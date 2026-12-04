@@ -13,7 +13,7 @@ export function RecipeFilters({ filters, refs }: { filters: TaxonomyFilter[]; re
         <TermFilters filters={filters} refs={refs} />
       </div>
       <div className="flex flex-wrap items-center gap-4">
-        <Button type="submit" variant="secondary" size="lg" className="text-lg">
+        <Button type="submit" variant="secondary" size="lg">
           {t("recipes.apply")}
         </Button>
         {refs.length > 0 && (

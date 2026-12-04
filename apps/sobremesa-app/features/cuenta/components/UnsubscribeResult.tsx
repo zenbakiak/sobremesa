@@ -9,7 +9,7 @@ export function UnsubscribeResult({ ok }: { ok: boolean }) {
   return (
     <div className="flex flex-col items-start gap-6">
       {ok ? <FormMessage success={t("unsubscribe.ok")} /> : <FormMessage error={t("unsubscribe.invalid")} />}
-      <Button asChild variant="secondary" size="lg" className="text-base">
+      <Button asChild variant="secondary">
         <Link href="/cuenta/configuracion">{t("unsubscribe.settings")}</Link>
       </Button>
     </div>

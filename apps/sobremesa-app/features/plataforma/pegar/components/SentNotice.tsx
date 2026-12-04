@@ -23,10 +23,10 @@ export function SentNotice({ slug, onAnother }: { slug: string; onAnother: () =>
       </h2>
       <p className="max-w-lg font-receta text-xl text-cafe">{t("pegarRecuerdo.sentBody")}</p>
       <div className="flex flex-wrap gap-3">
-        <Button asChild variant="secondary" className="h-12 px-6 text-base">
+        <Button asChild variant="secondary">
           <Link href={albumHref(slug)}>{t("pegarRecuerdo.back")}</Link>
         </Button>
-        <Button type="button" variant="outline" className="h-12 px-6 text-base" onClick={onAnother}>
+        <Button type="button" variant="outline" onClick={onAnother}>
           {t("pegarRecuerdo.another")}
         </Button>
       </div>

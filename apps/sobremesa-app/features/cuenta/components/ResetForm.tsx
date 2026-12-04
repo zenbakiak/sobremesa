@@ -71,7 +71,7 @@ export function ResetForm({ token }: { token: string }) {
           {...form.register("passwordConfirm")}
         />
         <FormMessage error={errors.root?.message} />
-        <Button type="submit" variant="secondary" size="lg" disabled={isSubmitting} className="text-base">
+        <Button type="submit" variant="secondary" disabled={isSubmitting}>
           {t("reset.submit")}
         </Button>
       </form>

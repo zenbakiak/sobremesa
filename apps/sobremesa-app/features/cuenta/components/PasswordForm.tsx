@@ -59,13 +59,7 @@ export function PasswordForm({ account }: { account: Pick<Account, "id" | "email
         {...form.register("passwordConfirm")}
       />
       <FormMessage error={errors.root?.message} success={saved ? t("settings.passwordSaved") : undefined} />
-      <Button
-        type="submit"
-        variant="secondary"
-        size="lg"
-        disabled={isSubmitting}
-        className="self-start text-base"
-      >
+      <Button type="submit" variant="secondary" disabled={isSubmitting} className="self-start">
         {t("settings.passwordSubmit")}
       </Button>
     </form>

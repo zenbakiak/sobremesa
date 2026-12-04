@@ -38,7 +38,7 @@ export function VerifyEmail({ token }: { token: string }) {
     return (
       <div className="flex flex-col items-start gap-6">
         <FormMessage success={t("verify.done")} />
-        <Button asChild variant="secondary" size="lg" className="text-base">
+        <Button asChild variant="secondary">
           {session ? (
             <Link href="/cuenta/perfil">{t("verify.toAccount")}</Link>
           ) : (
@@ -53,7 +53,7 @@ export function VerifyEmail({ token }: { token: string }) {
       {session ? (
         <ResendVerification email={session.email} />
       ) : (
-        <Button asChild variant="secondary" size="lg" className="text-base">
+        <Button asChild variant="secondary">
           <Link href="/entrar">{t("verify.toSignIn")}</Link>
         </Button>
       )}

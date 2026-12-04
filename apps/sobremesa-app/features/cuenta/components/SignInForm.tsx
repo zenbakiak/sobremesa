@@ -56,7 +56,7 @@ export function SignInForm({ next, reset = false }: { next: string; reset?: bool
           {t("auth.forgot")}
         </Link>
         <FormMessage error={errors.root?.message} success={reset ? t("auth.passwordReset") : undefined} />
-        <Button type="submit" variant="secondary" size="lg" disabled={isSubmitting} className="text-base">
+        <Button type="submit" variant="secondary" disabled={isSubmitting}>
           {t("auth.submitSignIn")}
         </Button>
       </form>
