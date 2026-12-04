@@ -4,12 +4,13 @@ import { t } from "@/lib/i18n";
 import table from "@/public/faq-mesa.webp";
 import { InstagramIcon } from "./InstagramIcon";
 
-const email = t("faq.emailAddress");
 const handle = t("faq.instagramHandle");
 
 /** "Hablemos alrededor de la mesa" (FAQContact.png), the target of /contacto: the drawing of a long table, then the
  *  invitation to write with the email and the Instagram account. On phones the drawing goes on top, smaller. */
 export function FaqContact() {
+  // Same variable and default as the server's mails (MAIL_CONTACT, server/mail.go); inlined at build time.
+  const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hola@sobremesa.eat";
   const ways = [
     { label: t("faq.email"), value: email, href: `mailto:${email}`, Icon: MailIcon, external: false },
     {

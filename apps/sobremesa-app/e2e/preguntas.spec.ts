@@ -124,10 +124,9 @@ test("/contacto termina en el contacto de las preguntas frecuentes, también des
   await expect(page).toHaveURL("/preguntas-frecuentes#contacto");
   const contact = page.locator("#contacto");
   await expect(contact.getByRole("heading", { level: 2 })).toHaveText(es["faq.contactTitle"]);
-  await expect(contact.getByRole("link", { name: es["faq.emailAddress"] })).toHaveAttribute(
-    "href",
-    `mailto:${es["faq.emailAddress"]}`,
-  );
+  // The address comes from MAIL_CONTACT (FaqContact.test.tsx covers it); here, only that the link writes to it.
+  const email = contact.locator('a[href^="mailto:"]');
+  await expect(email).toHaveAttribute("href", `mailto:${await email.textContent()}`);
 
   await page.goto("/");
   await page.getByRole("contentinfo").getByRole("link", { name: es["nav.contact"], exact: true }).click();

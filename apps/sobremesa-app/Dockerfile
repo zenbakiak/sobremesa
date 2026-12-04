@@ -9,7 +9,9 @@ RUN pnpm install --frozen-lockfile --filter @sobremesa/app...
 # NEXT_PUBLIC_* are inlined at build time; NEXT_PUBLIC_PB_URL also sets the allowed image host (next.config.ts).
 ARG NEXT_PUBLIC_PB_URL
 ARG NEXT_PUBLIC_SITE_URL
+ARG NEXT_PUBLIC_CONTACT_EMAIL
 ENV NEXT_PUBLIC_PB_URL=$NEXT_PUBLIC_PB_URL NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
+    NEXT_PUBLIC_CONTACT_EMAIL=$NEXT_PUBLIC_CONTACT_EMAIL \
     NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter @sobremesa/app build
 
