@@ -34,6 +34,8 @@ nueva.sobremesa.mx {
 
 - `PUBLIC_PB_URL` se integra en el build de las dos webs (en `app` también define el host permitido de imágenes): si lo cambias,
   reconstruye (`docker compose up -d --build app`, y `web` si la descomentaste).
+- `MAIL_CONTACT` (correo de contacto de los correos) también se integra en el build de `app`, que lo muestra en
+  `/preguntas-frecuentes#contacto`: si lo cambias, reconstruye `app` además de reiniciar `server`.
 
 ## Caché (opcional: Valkey + borde de Cloudflare)
 

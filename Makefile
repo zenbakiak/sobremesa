@@ -49,8 +49,8 @@ dev-cache:        ## Valkey on 127.0.0.1:6379 with the production flags (Docker,
 dev-web:          ## Next.js on :3000
 	pnpm dev:web
 
-dev-app:          ## new web (apps/sobremesa-app) on :3001
-	pnpm dev:app
+dev-app:          ## new web (apps/sobremesa-app) on :3001; shows MAIL_CONTACT from .env as the contact address
+	NEXT_PUBLIC_CONTACT_EMAIL="$(MAIL_CONTACT)" pnpm dev:app
 
 test:             ## all tests: Go (unit + API against a real in-memory server) and node:test
 	cd server && go vet ./... && go test -cover ./...
