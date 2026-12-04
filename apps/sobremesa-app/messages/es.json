@@ -880,5 +880,12 @@
   "mailAdmin.test": "Enviarme una prueba",
   "mailAdmin.testSending": "Enviando…",
   "mailAdmin.testSent": "Te enviamos la prueba a {email}.",
-  "mailAdmin.notAuthorizedBody": "Solo un admin elige la plantilla de los correos."
+  "mailAdmin.notAuthorizedBody": "Solo un admin elige la plantilla de los correos.",
+  "notFound.metaTitle": "Página no encontrada",
+  "notFound.title": "Esta página no llegó a la mesa",
+  "notFound.text": "Puede que el enlace esté viejo o que la receta ya no esté publicada.",
+  "notFound.code": "Error 404",
+  "notFound.home": "Volver al inicio",
+  "notFound.recipes": "Ver las recetas",
+  "notFound.tableAlt": "Dibujo de una mesa larga que serpentea y se pierde a lo lejos"
 }
