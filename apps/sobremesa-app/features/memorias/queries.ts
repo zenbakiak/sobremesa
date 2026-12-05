@@ -13,7 +13,7 @@ export function latestMemoriesQuery() {
   return {
     page: 1,
     perPage: LATEST_MEMORIES_LIMIT,
-    options: { filter: 'status = "published"', sort: "-published_at", expand: "author,terms" },
+    options: { filter: 'status = "published"', sort: "-published_at", expand: "author,terms,terms.taxonomy" },
   };
 }
 

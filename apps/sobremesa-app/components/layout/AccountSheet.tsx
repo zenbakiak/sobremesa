@@ -11,6 +11,7 @@ import {
   PresentationIcon,
   ScaleIcon,
   SettingsIcon,
+  TagsIcon,
   ShieldCheckIcon,
   UserIcon,
   type LucideIcon,
@@ -70,6 +71,7 @@ export function AccountSheet({ name, role, className }: { name: string; role: Ro
             {canAdmin(role) && <Option link={accountLinks.heroSlides} Icon={PresentationIcon} />}
             {canAdmin(role) && <Option link={accountLinks.faqs} Icon={MessageCircleQuestionMarkIcon} />}
             {canAdmin(role) && <Option link={accountLinks.legal} Icon={ScaleIcon} />}
+            {canAdmin(role) && <Option link={accountLinks.taxonomy} Icon={TagsIcon} />}
             {canAdmin(role) && <Option link={accountLinks.mail} Icon={MailIcon} />}
           </li>
           <li className="border-b border-foreground/60">

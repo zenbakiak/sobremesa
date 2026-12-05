@@ -10,7 +10,11 @@ describe("latestMemoriesQuery", () => {
     expect(latestMemoriesQuery()).toEqual({
       page: 1,
       perPage: 7,
-      options: { filter: 'status = "published"', sort: "-published_at", expand: "author,terms" },
+      options: {
+        filter: 'status = "published"',
+        sort: "-published_at",
+        expand: "author,terms,terms.taxonomy",
+      },
     });
   });
 });

@@ -4,7 +4,7 @@ import type { Term, User } from "@sobremesa/shared";
 import es from "@/messages/es.json";
 import { RecipeCard, type RecipeCardData } from "./RecipeCard";
 
-const term = (id: string, name: string) => ({ id, name: { es: name } }) as Term;
+const term = (id: string, name: string) => ({ id, name: { es: name }, active: true }) as Term;
 
 const recipe = (over: Partial<RecipeCardData> = {}) =>
   ({
@@ -39,6 +39,13 @@ describe("RecipeCard", () => {
       "Recuerdos",
       "Monterrey",
     ]);
+  });
+
+  it("leaves out inactive terms and those of a hidden taxonomy", () => {
+    const hidden = { ...term("t2", "Pollo"), expand: { taxonomy: { hidden: true } } } as Term;
+    const terms = [term("t1", "Receta familiar"), hidden, { ...term("t3", "Recuerdos"), active: false }];
+    render(<RecipeCard recipe={recipe({ expand: { terms } })} sizes="434px" />);
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Receta familiar"]);
   });
 
   it("links the author's name to their profile, beside the card's link and not inside it", () => {

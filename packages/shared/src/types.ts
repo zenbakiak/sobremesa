@@ -98,6 +98,8 @@ export interface Taxonomy extends Base {
   description: string;
   multiple: boolean;
   sort: number;
+  /** Hidden from the public web (filters, cards); it still classifies recipes and feeds search. false = visible. */
+  hidden: boolean;
 }
 
 export interface Term extends Base {
@@ -105,6 +107,7 @@ export interface Term extends Base {
   key: string;
   name: I18nText;
   parent: string;
+  /** Free metadata; `synonyms: string[]` are extra words search reads as this value ("frío" → winter). */
   meta: Record<string, unknown> | null;
   sort: number;
   active: boolean;

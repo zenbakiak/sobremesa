@@ -14,7 +14,7 @@ export function latestRecipesQuery() {
   return {
     page: 1,
     perPage: LATEST_RECIPES_LIMIT,
-    options: { filter: 'status = "published"', sort: "-published_at", expand: "author,terms" },
+    options: { filter: 'status = "published"', sort: "-published_at", expand: "author,terms,terms.taxonomy" },
   };
 }
 
@@ -42,7 +42,11 @@ export function recipeListQuery({ page, termIds }: { page: number; termIds: stri
   return {
     page,
     perPage: RECIPES_PER_PAGE,
-    options: { filter: publishedWithTerms(termIds), sort: "-published_at,-created", expand: "author,terms" },
+    options: {
+      filter: publishedWithTerms(termIds),
+      sort: "-published_at,-created",
+      expand: "author,terms,terms.taxonomy",
+    },
   };
 }
 
@@ -181,7 +185,7 @@ async function cachedVariants(id: string, parent: string) {
   const items = await pb.collection("recipes").getFullList<RecipeCardData>({
     filter: pb.filter('status = "published" && (variant_of = {:id} || id = {:parent})', { id, parent }),
     sort: "-published_at",
-    expand: "author,terms",
+    expand: "author,terms,terms.taxonomy",
   });
   cacheTag(tags.recipes, tags.taxonomy, ...authorTags(items));
   return items;

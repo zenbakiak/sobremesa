@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { label, t } from "@/lib/i18n";
-import { termRef } from "@/lib/taxonomy";
+import { termRef, visibleTerms } from "@/lib/taxonomy";
 import { recipesHref } from "../filters";
 import type { Term } from "@sobremesa/shared";
 
 /** The recipe's classifications, each a link to the recipes that share it (white pills over the hero panel, spread
  *  across the panel on wide screens). */
 export function RecipeTerms({ terms }: { terms: Term[] | undefined }) {
-  const linked = (terms ?? []).flatMap((term) => {
+  const linked = visibleTerms(terms).flatMap((term) => {
     const ref = termRef(term, term.expand?.taxonomy?.key);
     return ref ? [{ id: term.id, ref, name: label(term.name) }] : [];
   });

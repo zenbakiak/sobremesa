@@ -20,7 +20,11 @@ describe("latestRecipesQuery", () => {
     expect(latestRecipesQuery()).toEqual({
       page: 1,
       perPage: 7,
-      options: { filter: 'status = "published"', sort: "-published_at", expand: "author,terms" },
+      options: {
+        filter: 'status = "published"',
+        sort: "-published_at",
+        expand: "author,terms,terms.taxonomy",
+      },
     });
   });
 });
@@ -46,7 +50,7 @@ describe("getLatestRecipes", () => {
     expect(params?.get("filter")).toBe('status = "published"');
     expect(params?.get("sort")).toBe("-published_at");
     expect(params?.get("perPage")).toBe("7");
-    expect(params?.get("expand")).toBe("author,terms");
+    expect(params?.get("expand")).toBe("author,terms,terms.taxonomy");
   });
 
   it("returns no recipes and logs when PocketBase fails", async () => {
@@ -90,7 +94,7 @@ describe("recipeListQuery", () => {
       options: {
         filter: 'status = "published" && terms ~ "t1"',
         sort: "-published_at,-created",
-        expand: "author,terms",
+        expand: "author,terms,terms.taxonomy",
       },
     });
   });

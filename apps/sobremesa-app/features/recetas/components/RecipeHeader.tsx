@@ -3,6 +3,7 @@ import Link from "next/link";
 import { authorLink } from "@/lib/authors";
 import { t, tAround } from "@/lib/i18n";
 import { fileUrl } from "@/lib/pb";
+import { visibleTerms } from "@/lib/taxonomy";
 import { cn } from "@/lib/utils";
 import { recipeRegion } from "../format";
 import type { RecipeDetail } from "../queries";
@@ -27,7 +28,7 @@ export function RecipeHeader({ recipe }: { recipe: RecipeDetail }) {
         <RecipePostcard
           title={recipe.title}
           cover={fileUrl(recipe, recipe.cover)}
-          region={recipeRegion(recipe.expand?.terms)}
+          region={recipeRegion(visibleTerms(recipe.expand?.terms))}
           memory={recipe.memory ?? ""}
           className="relative block aspect-3/2 cursor-zoom-in focus-visible:-outline-offset-4 focus-visible:outline-papel lg:aspect-auto"
         >
