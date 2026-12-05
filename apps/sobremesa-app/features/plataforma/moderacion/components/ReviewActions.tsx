@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
+import posthog from "posthog-js";
 import { QUEUE_BASE, type ReviewKind } from "../params";
 import { approve, sendBack } from "../queries";
 import { SendBackDialog } from "./SendBackDialog";
@@ -28,6 +29,10 @@ export function ReviewActions({ kind, id, title }: { kind: ReviewKind; id: strin
   const decide = useMutation({
     mutationFn: (note: string | null) => (note === null ? approve(kind, id) : sendBack(kind, id, note)),
     onSuccess: async (_, note) => {
+      posthog.capture("moderation_decision_completed", {
+        content_kind: kind,
+        decision: note === null ? "approved" : "sent_back",
+      });
       toast.success(t(note === null ? "moderation.approved" : "moderation.sentBack", { title }));
       await queryClient.invalidateQueries({ queryKey: ["moderation"] });
       router.push(QUEUE_BASE[kind]);

@@ -1,5 +1,7 @@
 import type PocketBase from "pocketbase";
 import type { HeroSlide } from "@sobremesa/shared";
+import { SeverityNumber } from "@opentelemetry/api-logs";
+import { posthogLogger } from "@/instrumentation";
 import { serverPb } from "@/lib/pb";
 
 /** List options for the home hero: active slides in their order. The API rules already hide inactive ones from
@@ -12,6 +14,14 @@ export async function getHeroSlides(pb: PocketBase = serverPb()): Promise<HeroSl
     return await pb.collection("hero_slides").getFullList<HeroSlide>(heroSlidesQuery);
   } catch (err) {
     console.error("home: could not list the hero slides", err);
+    posthogLogger.emit({
+      body: "home hero slides load failed",
+      severityNumber: SeverityNumber.ERROR,
+      attributes: {
+        operation: "home_hero_slides.load",
+        outcome: "fallback_empty_hero_slides",
+      },
+    });
     return [];
   }
 }

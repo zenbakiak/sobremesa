@@ -1,5 +1,7 @@
 import type PocketBase from "pocketbase";
 import type { Taxonomy, Term } from "@sobremesa/shared";
+import { SeverityNumber } from "@opentelemetry/api-logs";
+import { posthogLogger } from "@/instrumentation";
 import { label } from "./i18n";
 import { serverPb } from "./pb";
 
@@ -58,6 +60,14 @@ export async function getTaxonomy(pb: PocketBase = serverPb()): Promise<Taxonomy
     return { taxonomies, terms };
   } catch (err) {
     console.error("taxonomy: could not load taxonomies and terms", err);
+    posthogLogger.emit({
+      body: "taxonomy load failed",
+      severityNumber: SeverityNumber.ERROR,
+      attributes: {
+        operation: "taxonomy.load",
+        outcome: "fallback_empty_taxonomy",
+      },
+    });
     return { taxonomies: [], terms: [] };
   }
 }

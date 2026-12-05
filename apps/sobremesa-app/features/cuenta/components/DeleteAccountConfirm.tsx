@@ -6,6 +6,7 @@ import { ClientResponseError } from "pocketbase";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 import { pb } from "@/lib/pb";
+import posthog from "posthog-js";
 import { deleteAccount } from "../queries";
 import { serverErrors } from "../server-errors";
 import { FormMessage } from "./FormMessage";
@@ -22,6 +23,7 @@ export function DeleteAccountConfirm({ token }: { token: string }) {
   const remove = useMutation({
     mutationFn: () => deleteAccount(token),
     onSuccess: () => {
+      posthog.capture("account_deleted");
       pb().authStore.clear();
       queryClient.clear();
     },

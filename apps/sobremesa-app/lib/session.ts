@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
+import posthog from "posthog-js";
 import type { Role, User } from "@sobremesa/shared";
 import { pb } from "./pb";
 
@@ -40,6 +41,41 @@ const serverSnapshot = () => undefined;
 
 export function useSession(): Session {
   return useSyncExternalStore(subscribe, snapshot, serverSnapshot);
+}
+
+/** Keeps browser analytics attached to PocketBase's stable user record for the lifetime of a signed-in session. */
+export function PostHogIdentity() {
+  const session = useSession();
+  const identifiedUserId = useRef<string | undefined>(undefined);
+  const posthogConfigured = Boolean(
+    process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim() && process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim(),
+  );
+
+  useEffect(() => {
+    if (session === undefined || !posthogConfigured) return;
+
+    if (!session) {
+      if (identifiedUserId.current) {
+        posthog.reset();
+        identifiedUserId.current = undefined;
+      }
+      return;
+    }
+
+    if (identifiedUserId.current === session.id) return;
+
+    if (identifiedUserId.current) posthog.reset();
+
+    posthog.identify(session.id, {
+      email: session.email,
+      name: session.name,
+      role: session.role,
+      locale: session.locale,
+    });
+    identifiedUserId.current = session.id;
+  }, [posthogConfigured, session]);
+
+  return null;
 }
 
 /** Signs out: forgets the token, drops every cached query (they may hold private data) and goes home. */

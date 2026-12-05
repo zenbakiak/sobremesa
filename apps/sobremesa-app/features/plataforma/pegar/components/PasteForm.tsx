@@ -8,6 +8,7 @@ import type { Media, Note } from "@sobremesa/shared";
 import { toast } from "sonner";
 import { useLive } from "@/lib/live";
 import { t } from "@/lib/i18n";
+import posthog from "posthog-js";
 import { StaleNotice } from "../../editor/components/StaleNotice";
 import { pasteHref } from "../links";
 import type { AlbumRecipe } from "../recipe";
@@ -66,6 +67,7 @@ export function PasteForm({
           done < total ? t("pegarRecuerdo.uploading", { done: done + 1, total }) : t("pegarRecuerdo.sending"),
         ),
       );
+      posthog.capture("memory_submitted", { memory_kind: values.kind });
       setSent(true);
     } catch (err) {
       const { fields, message } = pasteErrors(err, values.kind);

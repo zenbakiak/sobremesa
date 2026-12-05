@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { t } from "@/lib/i18n";
 import { useLive } from "@/lib/live";
 import { cn } from "@/lib/utils";
+import posthog from "posthog-js";
 import { EditorField } from "../../editor/components/EditorField";
 import { MarkdownField } from "../../editor/components/MarkdownField";
 import { faqErrors } from "../errors";
@@ -69,6 +70,7 @@ export function FaqForm({
       return;
     }
     await queryClient.invalidateQueries({ queryKey: FAQS_KEY });
+    posthog.capture("faq_saved", { action: id ? "updated" : "created", active: values.active });
     toast.success(t("faqAdmin.saved"));
     router.push("/plataforma/preguntas");
   });

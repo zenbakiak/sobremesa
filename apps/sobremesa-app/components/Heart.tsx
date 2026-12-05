@@ -5,6 +5,7 @@ import { useId } from "react";
 import { Badge } from "@/components/ui/badge";
 import { t, tn } from "@/lib/i18n";
 import { formatCount } from "@/lib/stats";
+import posthog from "posthog-js";
 import { cn } from "@/lib/utils";
 import { useHeart } from "./useHeart";
 
@@ -15,6 +16,11 @@ export function Heart({ target, className }: { target: string; className?: strin
   const countId = useId();
   const { liked, likes, toggle, mutation } = useHeart(target);
 
+  const click = () => {
+    posthog.capture("content_like_toggled", { liked: !liked });
+    toggle(!liked);
+  };
+
   return (
     <div className={cn("relative", className)}>
       <div className="relative">
@@ -23,7 +29,7 @@ export function Heart({ target, className }: { target: string; className?: strin
           aria-pressed={liked}
           aria-label={t("stats.like")}
           aria-describedby={likes > 0 ? countId : undefined}
-          onClick={() => toggle(!liked)}
+          onClick={click}
           className="inline-flex size-12 items-center justify-center rounded-full border border-cafe text-calendula transition-colors hover:bg-muted"
         >
           <HeartIcon aria-hidden className={cn("size-6", liked && "fill-current")} />

@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/i18n";
 import { useLive } from "@/lib/live";
 import { fileUrl } from "@/lib/pb";
+import posthog from "posthog-js";
 import { slideErrors } from "../errors";
 import { SLIDES_KEY, saveSlide } from "../queries";
 import { type SlideValues, slideSchema, slideValues } from "../schema";
@@ -56,6 +57,7 @@ export function SlideForm({ slide: initial, nextOrder }: { slide?: HeroSlide; ne
       return;
     }
     await queryClient.invalidateQueries({ queryKey: SLIDES_KEY });
+    posthog.capture("hero_slide_saved", { action: id ? "updated" : "created", active: values.active });
     toast.success(t("heroSlides.saved"));
     router.push("/plataforma/portada");
   });

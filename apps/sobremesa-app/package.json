@@ -21,6 +21,10 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.3",
+    "@opentelemetry/api-logs": "^0.223.0",
+    "@opentelemetry/exporter-logs-otlp-http": "^0.302.0",
+    "@opentelemetry/resources": "^3.1.2",
+    "@opentelemetry/sdk-logs": "^3.1.2",
     "@sobremesa/shared": "workspace:*",
     "@tanstack/react-query": "^5.105.0",
     "animejs": "^4.5.0",
@@ -31,6 +35,7 @@
     "lucide-react": "^1.65.0",
     "next": "^16.3.8",
     "pocketbase": "^0.28.1",
+    "posthog-js": "^1.457.10",
     "radix-ui": "^1.8.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

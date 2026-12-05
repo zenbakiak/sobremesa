@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { Recipe } from "@sobremesa/shared";
 import { toast } from "sonner";
 import { t } from "@/lib/i18n";
+import posthog from "posthog-js";
 import { RECIPES } from "../../kinds";
 import { reviewErrors } from "../review-errors";
 import { firstInvalidStep, type RecipeValues, STEP_FIELDS, STEP_SCHEMAS } from "../schemas";
@@ -103,6 +104,7 @@ export function RecipeForm({
     setSending(true);
     try {
       await draft.moveTo("in_review");
+      posthog.capture("recipe_submitted_for_review", { is_new_recipe: recipe === null });
     } catch (err) {
       const { fields, message, step: errorStep } = reviewErrors(err);
       for (const [field, msg] of Object.entries(fields))

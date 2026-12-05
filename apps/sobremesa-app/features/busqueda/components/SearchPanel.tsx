@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftIcon, SearchIcon } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { t } from "@/lib/i18n";
+import posthog from "posthog-js";
 import { searchHref } from "../params";
 import { suggestionsQuery } from "../queries";
 import { addRecent, browserStore, matchRecent, readRecent, removeRecent } from "../recent";
@@ -43,6 +44,7 @@ export function SearchPanel() {
   }
 
   function search(text: string) {
+    posthog.capture("search_submitted");
     addRecent(browserStore(), text);
     setOpen(false);
     router.push(searchHref({ q: text.trim() }));
