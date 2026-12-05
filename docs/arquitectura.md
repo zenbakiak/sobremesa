@@ -450,7 +450,7 @@ sequenceDiagram
     C->>S: GET ?q=postre de nuez&terms=season:navidad_mx
     S->>F: MATCH "postre"* OR "nuez"* (sin palabras vacías ni acentos, bm25 con peso 5 al título)
     F-->>S: ids por relevancia de texto
-    S->>S: palabras que nombran un term activo o uno de sus meta.synonyms → recetas con ese term
+    S->>S: palabras que nombran un term (aun inactivo u oculto) o uno de sus meta.synonyms → recetas con ese term
     S->>W: POST /embed (solo con 3+ palabras con contenido)
     W-->>S: vector 384d (o timeout → solo texto)
     S->>V: coseno contra todas las recetas
@@ -466,9 +466,10 @@ sequenceDiagram
   largo (el corto más etiquetas, fuente, historia y pasos) va a `recipes_fts`.
 - **Consultas naturales** ("quiero preparar algo para este frío de invierno"): el FTS quita una lista corta de
   palabras vacías y une el resto con `OR`, para que una palabra que falte no deje la consulta en cero. La lista de
-  intención compara cada palabra (sin acentos; plural o prefijo de 4+ letras) con el nombre de los `terms` activos y
+  intención compara cada palabra (sin acentos; plural o prefijo de 4+ letras) con el nombre de los `terms` y
   con `terms.meta.synonyms`, datos que un admin edita (`frío` → `season:winter`, `calientito` → `dish_type:soup`).
-  Sube recetas; no filtra.
+  Sube recetas; no filtra. Incluye valores inactivos y de clasificaciones ocultas: ocultar afecta lo que se
+  muestra, no lo que significa una consulta.
 - **Cuándo entra el vector**: con MiniLM, la similitud de una o dos palabras es ruido (medido con el worker real:
   `camote`, que ninguna receta menciona, da 0.44 con unas gorditas; `machacado` deja al machacado en 5.º lugar con
   0.27) y ningún umbral absoluto separa señal de ruido. Por eso el vector solo se usa con 3 o más palabras con

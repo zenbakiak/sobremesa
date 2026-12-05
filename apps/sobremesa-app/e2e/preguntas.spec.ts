@@ -72,7 +72,7 @@ for (const viewport of [
     await expect(nav.getByRole("link").last()).toHaveText(es["faq.contact"]);
     const ld = await page.locator('script[type="application/ld+json"]').textContent();
     expect(JSON.parse(ld!)).toMatchObject({ "@type": "FAQPage" });
-    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /inicio-hero\.webp/);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/compartir\.png$/);
     await expect(page.locator("body")).toHaveJSProperty("scrollWidth", viewport.width);
   });
 }

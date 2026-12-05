@@ -301,16 +301,17 @@ func ftsSearch(app core.App, q string, n int) []string {
 	return ids
 }
 
-// intentSearch reads the query as classification values: a query word that names an active term (its Spanish name,
-// or one of the synonyms an admin keeps in terms.meta.synonyms, e.g. "frío" for winter) brings the published
-// recipes with that term, those with more matched terms first. It's a third ranked list for rrf: it lifts, never
+// intentSearch reads the query as classification values: a query word that names a term (its Spanish name, or one
+// of the synonyms an admin keeps in terms.meta.synonyms, e.g. "frío" for winter) brings the published recipes with
+// that term, those with more matched terms first. Inactive terms and hidden taxonomies count too: hiding is about
+// what the web shows, not about what a query means. It's a third ranked list for rrf: it lifts, never
 // filters. Names and synonyms of several words need all of them in the query; "Snack / Botana" is two names.
 func intentSearch(app core.App, q string, n int) []string {
 	var words []string
 	for _, w := range queryWords(q) {
 		words = append(words, slugify(w))
 	}
-	terms, err := app.FindAllRecords("terms", dbx.HashExp{"active": true})
+	terms, err := app.FindAllRecords("terms")
 	if err != nil {
 		app.Logger().Error("search intent: terms not read", "error", err)
 		return nil

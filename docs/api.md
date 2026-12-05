@@ -67,9 +67,10 @@ Con `q`, tres listas se fusionan con RRF (k = 60); ninguna filtra, solo ordena:
   historia ni pasos), y se queda solo la cabeza: similitud ≥ `SEARCH_MIN_SIMILARITY` (0.25) **y** a no más de
   `SEARCH_VECTOR_MARGIN` (0.08) de la mejor, máximo 10.
 - **Intención por clasificación**: una palabra de `q` que coincide (sin acentos ni mayúsculas; plural, o prefijo de 4+
-  letras) con el nombre en español de un `term` **activo** o con uno de sus `meta.synonyms` trae las recetas
-  publicadas con ese valor, primero las que tienen más valores coincidentes. Un nombre o sinónimo de varias palabras
-  necesita todas.
+  letras) con el nombre en español de un `term` o con uno de sus `meta.synonyms` trae las recetas publicadas con ese
+  valor, primero las que tienen más valores coincidentes. Un nombre o sinónimo de varias palabras necesita todas.
+  Cuentan también los valores inactivos (`terms.active = false`) y los de clasificaciones ocultas
+  (`taxonomies.hidden`): ocultar quita el valor de la vista, no de la búsqueda.
 
 ### `GET /api/sobremesa/graph`
 
@@ -392,7 +393,7 @@ confirmó (`OnRecordAfter*Success`).
 |---|---|---|---|
 | `users` | perfil: `name`, `avatar`, `bio`, `show_favorites`, `deleted` (sin email; `role`, `locale` y `email_notifications` son campos ocultos: solo los ven la propia persona y `admin`, también en `expand`; filtrar u ordenar por ellos, incluso vía `author.role`, da `400` salvo a superusuarios; `likes_notified_at` solo lo ven superusuarios) | el propio usuario; `admin` | `role` solo lo cambia un admin; `show_favorites` (bool, `true` por defecto; migración `9i_profile_favorites`) y `email_notifications` (bool, `true` por defecto, también en cuentas existentes; migración `9j_mail`) solo la propia persona (`403` a un admin); `deleted` (cuenta cancelada, ver `/account/delete`) no se cambia por la API (`403`). Crear recetas y notas exige `verified` |
 | `mail_settings` | ❌ (solo `admin`) | `admin` edita; nadie crea ni borra (`403`) | Un solo registro: `template` (`cenefa` \| `mosaico` \| `carta`, `cenefa` por defecto). Pídelo con `GET /api/collections/mail_settings/records` (un anónimo o no-admin recibe `items: []`) y cámbialo con `PATCH …/records/<id>` |
-| `taxonomies`, `terms` | ✅ | `admin` | La taxonomía editable. `taxonomies.hidden` (bool, `false` = visible; migración `9l_taxonomy_hidden`): la web pública no la muestra (filtros, tarjetas), pero sigue clasificando y alimentando la búsqueda. `terms.active` es la visibilidad de cada valor (uno inactivo tampoco cuenta para la intención de búsqueda). `terms.meta.synonyms` (arreglo de strings, opcional, dentro del JSON libre `meta`): palabras extra con que la búsqueda reconoce el valor (`season:winter` → `frío`, `invernal`…); la migración `9m_term_synonyms` siembra algunas sin tocar el resto de `meta` |
+| `taxonomies`, `terms` | ✅ | `admin` | La taxonomía editable. `taxonomies.hidden` (bool, `false` = visible; migración `9l_taxonomy_hidden`): la web pública no la muestra (filtros, tarjetas), pero sigue clasificando y alimentando la búsqueda. `terms.active` es la visibilidad de cada valor (uno inactivo no se muestra, pero su nombre y sinónimos siguen contando para la intención de búsqueda). `terms.meta.synonyms` (arreglo de strings, opcional, dentro del JSON libre `meta`): palabras extra con que la búsqueda reconoce el valor (`season:winter` → `frío`, `invernal`…); la migración `9m_term_synonyms` siembra algunas sin tocar el resto de `meta` |
 | `ingredients` | ✅ | `editor`, `admin` | Catálogo canónico con `aliases` |
 | `recipes` | solo `published` | autor (solo en `draft`); `editor`/`admin` | Flujo editorial abajo |
 | `notes` | solo `published` | cualquiera con sesión, `reader` incluido (solo en `draft`); `editor`/`admin` | Un recuerdo del álbum de una receta (PRD-11): al crear, `recipe` es obligatoria y publicada (o propia); las notas viejas sin receta siguen válidas. `kind`, `attribution` (≤ 200), `signature` (≤ 120), `embeds`, mismo flujo editorial que las recetas |

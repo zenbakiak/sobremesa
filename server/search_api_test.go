@@ -200,14 +200,29 @@ func TestSearchNaturalQuery(t *testing.T) {
 	if got := e.search(url.Values{"q": {"machacado"}}).titles(); !equal(got, []string{"Machacado con huevo"}) {
 		t.Fatalf("one word: %v", got)
 	}
-	// An inactive value is not read from the query.
-	winter, _ := e.app.FindRecordById("terms", e.termID("dish_type", "soup"))
-	winter.Set("active", false)
-	if err := e.app.Save(winter); err != nil {
+	// Hiding is about what the web shows: an inactive value, or one of a hidden taxonomy, still reads the query.
+	soup, _ := e.app.FindRecordById("terms", e.termID("dish_type", "soup"))
+	soup.Set("active", false)
+	if err := e.app.Save(soup); err != nil {
 		t.Fatal(err)
 	}
-	if got := e.search(url.Values{"q": {"algo calientito"}}).titles(); len(got) != 0 {
-		t.Fatalf("inactive term still matched: %v", got)
+	if got := e.search(url.Values{"q": {"algo calientito"}}).titles(); !equal(got, []string{"Caldo de res"}) {
+		t.Fatalf("inactive term: %v", got)
+	}
+	soup.Set("active", true)
+	if err := e.app.Save(soup); err != nil {
+		t.Fatal(err)
+	}
+	dishType, _ := e.app.FindFirstRecordByData("taxonomies", "key", "dish_type")
+	dishType.Set("hidden", true)
+	if err := e.app.Save(dishType); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.search(url.Values{"q": {"algo calientito"}}).titles(); !equal(got, []string{"Caldo de res"}) {
+		t.Fatalf("hidden taxonomy: %v", got)
+	}
+	if got := e.search(url.Values{"q": {"camote"}}).titles(); len(got) != 0 {
+		t.Fatalf("q=camote: %v, want []", got)
 	}
 }
 
