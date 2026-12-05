@@ -436,7 +436,8 @@ requiere cambios de esquema ni de código: aparece en el editor y se puede consu
 
 ## 9. Búsqueda híbrida (texto + vectores)
 
-Igual que Linkeer, se combinan dos señales y se fusionan por **Reciprocal Rank Fusion (RRF)**, pero sin pgvector:
+Igual que Linkeer, se combinan señales y se fusionan por **Reciprocal Rank Fusion (RRF)**, pero sin pgvector; además
+de texto y vectores, una tercera lista lee la intención de la consulta en la taxonomía (sin LLM, ADR-0004):
 
 ```mermaid
 sequenceDiagram
@@ -447,24 +448,35 @@ sequenceDiagram
     participant V as índice vectorial (memoria)
 
     C->>S: GET ?q=postre de nuez&terms=season:navidad_mx
-    S->>F: MATCH "postre"* "de"* "nuez"* (sin acentos, bm25 con peso 5 al título)
+    S->>F: MATCH "postre"* OR "nuez"* (sin palabras vacías ni acentos, bm25 con peso 5 al título)
     F-->>S: ids por relevancia de texto
-    S->>W: POST /embed {"text": "postre de nuez"}
+    S->>S: palabras que nombran un term activo o uno de sus meta.synonyms → recetas con ese term
+    S->>W: POST /embed (solo con 3+ palabras con contenido)
     W-->>S: vector 384d (o timeout → solo texto)
     S->>V: coseno contra todas las recetas
-    V-->>S: ids por similitud ≥ SEARCH_MIN_SIMILARITY
+    V-->>S: cabeza: ≥ SEARCH_MIN_SIMILARITY y ≥ mejor − SEARCH_VECTOR_MARGIN, máx. 10
     S->>S: RRF (k=60) → candidatos ordenados
     S->>S: filtro: publicadas ∧ todos los terms ∧ todos los ingredientes
     S-->>C: { items (con terms y author), hasMore }
 ```
 
-- **Indexación**: cada vez que se guarda una receta, un hook compone su texto (título, resumen, ingredientes,
-  nombres de clasificaciones, etiquetas, fuente, historia y pasos), actualiza `recipes_fts` y, si cambió el hash,
-  vacía el vector para que el worker lo recalcule.
+- **Indexación**: cada vez que se guarda una receta, un hook compone dos textos. El corto (`recipetext.Embed`:
+  título, resumen, nombres de clasificaciones e ingredientes) va a `recipe_index.text`; si cambió su hash, vacía el
+  vector para que el worker lo recalcule. MiniLM lee ~128 tokens, así que la historia y los pasos lo diluirían. El
+  largo (el corto más etiquetas, fuente, historia y pasos) va a `recipes_fts`.
+- **Consultas naturales** ("quiero preparar algo para este frío de invierno"): el FTS quita una lista corta de
+  palabras vacías y une el resto con `OR`, para que una palabra que falte no deje la consulta en cero. La lista de
+  intención compara cada palabra (sin acentos; plural o prefijo de 4+ letras) con el nombre de los `terms` activos y
+  con `terms.meta.synonyms`, datos que un admin edita (`frío` → `season:winter`, `calientito` → `dish_type:soup`).
+  Sube recetas; no filtra.
+- **Cuándo entra el vector**: con MiniLM, la similitud de una o dos palabras es ruido (medido con el worker real:
+  `camote`, que ninguna receta menciona, da 0.44 con unas gorditas; `machacado` deja al machacado en 5.º lugar con
+  0.27) y ningún umbral absoluto separa señal de ruido. Por eso el vector solo se usa con 3 o más palabras con
+  contenido, y aun entonces solo su cabeza: a no más de `SEARCH_VECTOR_MARGIN` (0.08) de la mejor, máximo 10.
 - **Vectores en memoria**: un mapa `id → []float32` normalizado, cargado de forma perezosa y actualizado por hooks.
   Con 10 mil recetas el recorrido completo toma unos milisegundos. **A partir de unas 100 mil recetas conviene
   migrar a [sqlite-vec](https://github.com/asg017/sqlite-vec)** (está marcado en el código con un comentario `ponytail:`).
-- **Degradación**: sin worker, la búsqueda sigue funcionando solo con texto completo.
+- **Degradación**: sin worker, la búsqueda sigue funcionando con texto completo e intención.
 - **Vista de grafo** (`/api/sobremesa/graph` + `/grafo`), igual que el grafo de conocimiento de Linkeer: las
   aristas "pertenece a" salen de `recipes.terms`/`ingredients`, y las de "contenido similar" del mismo índice
   vectorial (3 vecinos por receta, umbral `GRAPH_MIN_SIMILARITY`, más estricto que el de búsqueda).

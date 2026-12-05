@@ -202,22 +202,23 @@ func TestCacheEmbeddings(t *testing.T) {
 	t.Cleanup(srv.Close)
 	t.Setenv("WORKER_URL", srv.URL)
 
-	xcache(t, e.must(e.search(url.Values{"q": {"sopa calientita"}}), 200), "miss")
+	// three content words: only those reach the worker (useVector)
+	xcache(t, e.must(e.search(url.Values{"q": {"sopa calientita de la abuela"}}), 200), "miss")
 	// a different URL (no route hit), same text once lowercased and trimmed
-	xcache(t, e.must(e.search(url.Values{"q": {"  Sopa   CALIENTITA "}}), 200), "miss")
+	xcache(t, e.must(e.search(url.Values{"q": {"  Sopa   CALIENTITA  de la abuela "}}), 200), "miss")
 	if n := calls.Load(); n != 1 {
 		t.Fatalf("worker called %d times, want 1", n)
 	}
-	if got := embedQuery("sopa calientita"); !slices.Equal(got, []float32{0.5, -1.25, 2}) {
+	if got := embedQuery("sopa calientita de la abuela"); !slices.Equal(got, []float32{0.5, -1.25, 2}) {
 		t.Fatalf("cached vector = %v", got)
 	}
-	key := "sm:emb:" + defaultEmbedModel + ":" + sha("sopa calientita")
+	key := "sm:emb:" + defaultEmbedModel + ":" + sha("sopa calientita de la abuela")
 	if !mr.Exists(key) || mr.TTL(key) != embedTTL {
 		t.Fatalf("no %s with a 24 h TTL: %v", key, mr.Keys())
 	}
 	// another model, another key
 	t.Setenv("EMBED_MODEL", "otro")
-	embedQuery("sopa calientita")
+	embedQuery("sopa calientita de la abuela")
 	if n := calls.Load(); n != 2 {
 		t.Fatalf("worker called %d times after changing the model, want 2", n)
 	}
@@ -572,5 +573,27 @@ func TestCacheNoEdgeWithoutCloudflare(t *testing.T) {
 	xcache(t, got, "miss")
 	if got.Header.Get("Cache-Control") != "" || got.Header.Get("Cache-Tag") != "" {
 		t.Fatalf("edge headers without Cloudflare: %v", got.Header)
+	}
+}
+
+// Favourites expand terms.taxonomy, so hiding a taxonomy makes them stale in Valkey (taxonomyDeps.routes).
+func TestCacheTaxonomyInvalidatesFavorites(t *testing.T) {
+	e, _ := cacheEnv(t, nil, nil)
+	r := e.recipe("author", map[string]any{"title": "Cabrito", "status": "published", "terms": []string{e.termID("season", "winter")}})
+	e.heart("reader", "recipes/"+r.Id, "2026-01-01")
+	favs := "/api/sobremesa/profiles/" + e.users["reader"].Id + "/favorites"
+	xcache(t, e.must(e.do("", "GET", favs, nil), 200), "miss")
+	xcache(t, e.must(e.do("", "GET", favs, nil), 200), "hit")
+
+	season, err := e.app.FindFirstRecordByData("taxonomies", "key", "season")
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.must(e.do("admin", "PATCH", "/api/collections/taxonomies/records/"+season.Id, map[string]any{"hidden": true}), 200)
+
+	got := e.must(e.do("", "GET", favs, nil), 200)
+	xcache(t, got, "miss")
+	if hidden := termsHidden(t, got.items()[0]); !slices.Equal(hidden, []any{true}) {
+		t.Fatalf("favorites after hiding the taxonomy: expand terms.taxonomy.hidden = %v", hidden)
 	}
 }
