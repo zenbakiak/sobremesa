@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mi perfil</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair:ital,opsz,wght@0,5..1200,300..900;1,5..1200,300..900&amp;family=Playfair+Display:ital,wght@0,400..600;1,400..600&amp;display=swap">
+<style>
+body{margin:0}
+.in{transition:border-color .15s,box-shadow .15s}
+.in:focus-visible{outline:none;border-color:#1e4282!important;box-shadow:0 0 0 2px rgba(30,66,130,.15)!important}
+.b{cursor:pointer;transition:background-color .15s}
+.b:focus-visible{outline:2px solid #1e4282;outline-offset:2px}
+.b[aria-busy=true]{cursor:not-allowed;opacity:.5}
+.b-sec:hover{background:#4b6898!important}
+.b-out:hover{border-color:#2c2a29!important;background:#ede8e2}
+</style>
+</helmet>
+<div style="width: 100%; background: #fcf9e9; color: #2c2a29; font-family: 'Playfair Display', Georgia, serif; font-size: 16px; line-height: 1.5">
+<dc-import name="Encabezado" sesion="{{ true }}" activo="" hint-size="100%,137px"></dc-import>
+<main style="box-sizing: border-box; max-width: 1440px; margin: 0 auto; padding: 48px 60px 80px; display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; width: 100%; max-width: 672px">
+<h1 style="margin: 0; font-family: Playfair, Georgia, serif; font-variation-settings: 'opsz' 12; font-style: italic; font-size: 48px; font-weight: 700; line-height: 1; color: #5f4e3a">Mi perfil</h1>
+<a href="CuentaConfiguracion.dc.html" class="b b-out" style="display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border: 1px solid rgba(95, 78, 58, 0.65); border-radius: 9999px; color: #2c2a29; font: 500 16px/1 'Playfair Display', Georgia, serif; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg>Configurar cuenta</a>
+</div>
+
+<form noValidate="{{ true }}" onSubmit="{{guardar}}" style="width: 100%; max-width: 672px; display: flex; flex-direction: column; gap: 24px">
+<div role="group" style="display: flex; flex-direction: column; gap: 12px">
+<label for="name" style="font-size: 16px; font-weight: 500; line-height: 1.375">Nombre</label>
+<input id="name" name="name" class="in" type="text" autoComplete="name" defaultValue="Sobremesa Staff" aria-invalid="{{nombreInvalido}}" aria-describedby="{{nombreDescribe}}" onInput="{{cambio}}" style="box-sizing: border-box; height: 44px; width: 100%; padding: 0 12px; border: 1px solid {{nombreBorde}}; box-shadow: {{nombreHalo}}; border-radius: 8px; background: transparent; color: #2c2a29; font: 400 16px 'Playfair Display', Georgia, serif">
+<sc-if value="{{nombreError}}" hint-placeholder-val="{{ false }}"><div id="name-error" role="alert" style="font-size: 14px; font-weight: 500">Este campo es obligatorio.</div></sc-if>
+</div>
+
+<div role="group" style="display: flex; flex-direction: column; gap: 12px">
+<label for="avatar" style="font-size: 16px; font-weight: 500; line-height: 1.375">Foto de perfil</label>
+<div style="display: flex; align-items: center; gap: 16px">
+<span style="flex: none; width: 80px; height: 80px; border-radius: 9999px; overflow: hidden; background: #ede8e2"><img src="/_blob/6fbf951b0382fec92a83f4f27eda9b24" alt="Foto de Sobremesa Staff" style="display: block; width: 100%; height: 100%; object-fit: cover"></span>
+<input id="avatar" class="in" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="avatar-hint" onChange="{{cambio}}" style="box-sizing: border-box; flex: 1; min-width: 0; height: 44px; padding: 9px 12px; border: 1px solid rgba(95, 78, 58, 0.65); border-radius: 8px; background: transparent; color: #2c2a29; font: 400 16px 'Playfair Display', Georgia, serif">
+</div>
+<p id="avatar-hint" style="margin: 0; font-size: 14px; color: #5f4e3a">JPG, PNG o WebP. Las fotos grandes se reducen solas.</p>
+</div>
+
+<div role="group" style="display: flex; flex-direction: column; gap: 12px">
+<label for="bio" style="font-size: 16px; font-weight: 500; line-height: 1.375">Sobre ti</label>
+<textarea id="bio" name="bio" class="in" aria-describedby="bio-hint" onInput="{{cambio}}" style="box-sizing: border-box; width: 100%; min-height: 128px; padding: 8px 12px; border: 1px solid rgba(95, 78, 58, 0.65); border-radius: 8px; background: transparent; color: #2c2a29; font: 400 16px/1.5 'Playfair Display', Georgia, serif; resize: vertical"></textarea>
+<p id="bio-hint" style="margin: 0; font-size: 14px; color: #5f4e3a">Cuéntanos quién eres y qué cocinas. Hasta 2000 caracteres.</p>
+</div>
+
+<sc-if value="{{guardado}}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; font-size: 16px">Cambios guardados.</p></sc-if>
+<button type="submit" class="b b-sec" aria-busy="{{ocupado}}" style="align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 24px; border: 0; border-radius: 9999px; background: #1e4282; color: #fcf9e9; font: 500 16px/1 'Playfair Display', Georgia, serif">{{textoGuardar}}</button>
+</form>
+</main>
+<dc-import name="Pie" hint-size="100%,700px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1580}}'>
+class Component extends DCLogic {
+componentWillUnmount() {
+clearTimeout(this.timer);
+}
+renderVals() {
+const s = this.state || {};
+const err = !!s.err;
+const ocupado = !!s.ocupado;
+return {
+nombreError: err,
+nombreInvalido: err ? 'true' : 'false',
+nombreDescribe: err ? 'name-error' : undefined,
+nombreBorde: err ? '#af4929' : 'rgba(95, 78, 58, 0.65)',
+nombreHalo: err ? '0 0 0 2px rgba(175, 73, 41, 0.2)' : 'none',
+guardado: !!s.guardado && !ocupado,
+ocupado: ocupado ? 'true' : 'false',
+textoGuardar: ocupado ? 'Guardando…' : 'Guardar cambios',
+cambio: () => { if (s.guardado) this.setState({ guardado: false }); },
+guardar: (ev) => {
+if (ev && ev.preventDefault) ev.preventDefault();
+if (ocupado) return;
+const f = ev && ev.target && ev.target.elements;
+const nombre = f && f.name ? String(f.name.value).trim() : '';
+if (!nombre) { this.setState({ err: true, guardado: false }); return; }
+this.setState({ err: false, ocupado: true, guardado: false });
+this.timer = setTimeout(() => this.setState({ ocupado: false, guardado: true }), 900);
+}
+};
+}
+}
+</script>
+</body>
+</html>

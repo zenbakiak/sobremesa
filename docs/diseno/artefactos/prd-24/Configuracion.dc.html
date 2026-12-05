@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Configuración</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair:ital,opsz,wght@0,5..1200,300..900;1,5..1200,300..900&amp;family=Playfair+Display:ital,wght@0,400..600;1,400..600&amp;family=Reenie+Beanie&amp;display=swap">
+<style>
+body{margin:0}
+.c{transition:transform .2s,border-color .2s}
+.c:hover{transform:translateY(-2px);border-color:rgba(95,78,58,.65)!important}
+.c:focus-visible{outline:2px solid #1e4282;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){.c{transition:none}.c:hover{transform:none}}
+</style>
+</helmet>
+<div style="width: 100%; background: #fcf9e9; color: #2c2a29; font-family: 'Playfair Display', Georgia, serif; font-size: 16px; line-height: 1.5">
+<dc-import name="Encabezado" sesion="{{ true }}" activo="" hint-size="100%,137px"></dc-import>
+<main style="box-sizing: border-box; max-width: 1440px; margin: 0 auto; padding: 48px 60px 80px; display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; flex-direction: column; gap: 12px; color: #5f4e3a">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<h1 style="margin: 0; font-family: Playfair, Georgia, serif; font-variation-settings: 'opsz' 12; font-style: italic; font-weight: 700; font-size: 48px; line-height: 1.2">Configuración</h1>
+<span style="display: inline-flex; align-items: center; padding: 2px 12px; border-radius: 9999px; background: #1e4282; color: #fcf9e9; font-size: 13px; font-weight: 500">{{rolTexto}}</span>
+</div>
+<p style="margin: 0; font-family: Playfair, Georgia, serif; font-style: italic; font-size: 20px; line-height: 1.4">Lo que se administra del sitio. Solo entran moderadores y administradores.</p>
+</div>
+<nav aria-label="Secciones de configuración" style="display: flex; flex-wrap: wrap; gap: 24px">
+<a href="Portada.dc.html" class="c" style="box-sizing: border-box; flex: 1 1 340px; max-width: 424px; min-height: 200px; display: flex; flex-direction: column; gap: 12px; padding: 28px; border: 1px solid rgba(95, 78, 58, 0.25); border-radius: 10px; background: #fffdf4; color: #2c2a29; text-decoration: none">
+<span style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 9999px; background: #ede8e2; color: #5f4e3a"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M2 3h20"></path><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"></path><path d="m7 21 5-5 5 5"></path></svg></span>
+<h2 style="margin: 0; font-family: Playfair, Georgia, serif; font-style: italic; font-weight: 600; font-size: 28px; line-height: 1.3; color: #5f4e3a">Portada</h2>
+<p style="margin: 0; flex: 1; font-size: 16px; color: #2c2a29">Las diapositivas del inicio y el orden en que se muestran.</p>
+<span style="display: inline-flex; align-items: center; gap: 8px; font-weight: 500; font-size: 16px; color: #1e4282">Abrir<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span>
+</a>
+<a href="PreguntasAdmin.dc.html" class="c" style="box-sizing: border-box; flex: 1 1 340px; max-width: 424px; min-height: 200px; display: flex; flex-direction: column; gap: 12px; padding: 28px; border: 1px solid rgba(95, 78, 58, 0.25); border-radius: 10px; background: #fffdf4; color: #2c2a29; text-decoration: none">
+<span style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 9999px; background: #ede8e2; color: #5f4e3a"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg></span>
+<h2 style="margin: 0; font-family: Playfair, Georgia, serif; font-style: italic; font-weight: 600; font-size: 28px; line-height: 1.3; color: #5f4e3a">Preguntas frecuentes</h2>
+<p style="margin: 0; flex: 1; font-size: 16px; color: #2c2a29">Las preguntas y respuestas de la página de preguntas frecuentes.</p>
+<span style="display: inline-flex; align-items: center; gap: 8px; font-weight: 500; font-size: 16px; color: #1e4282">Abrir<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span>
+</a>
+<sc-if value="{{esAdmin}}" hint-placeholder-val="{{true}}">
+<a href="#" class="c" style="box-sizing: border-box; flex: 1 1 340px; max-width: 424px; min-height: 200px; display: flex; flex-direction: column; gap: 12px; padding: 28px; border: 1px solid rgba(95, 78, 58, 0.25); border-radius: 10px; background: #fffdf4; color: #2c2a29; text-decoration: none">
+<span style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 9999px; background: #ede8e2; color: #5f4e3a"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="M7 21h10"></path><path d="M12 3v18"></path><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"></path></svg></span>
+<h2 style="margin: 0; font-family: Playfair, Georgia, serif; font-style: italic; font-weight: 600; font-size: 28px; line-height: 1.3; color: #5f4e3a">Páginas legales</h2>
+<p style="margin: 0; flex: 1; font-size: 16px; color: #2c2a29">Los textos legales del sitio.</p>
+<span style="display: inline-flex; align-items: center; gap: 8px; font-weight: 500; font-size: 16px; color: #1e4282">Abrir<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span>
+</a>
+</sc-if>
+<sc-if value="{{esAdmin}}" hint-placeholder-val="{{true}}">
+<a href="#" class="c" style="box-sizing: border-box; flex: 1 1 340px; max-width: 424px; min-height: 200px; display: flex; flex-direction: column; gap: 12px; padding: 28px; border: 1px solid rgba(95, 78, 58, 0.25); border-radius: 10px; background: #fffdf4; color: #2c2a29; text-decoration: none">
+<span style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 9999px; background: #ede8e2; color: #5f4e3a"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"></path><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"></circle></svg></span>
+<h2 style="margin: 0; font-family: Playfair, Georgia, serif; font-style: italic; font-weight: 600; font-size: 28px; line-height: 1.3; color: #5f4e3a">Taxonomía</h2>
+<p style="margin: 0; flex: 1; font-size: 16px; color: #2c2a29">Las clasificaciones de las recetas y sus términos: cuáles están activos y cuáles se ven como filtros.</p>
+<span style="display: inline-flex; align-items: center; gap: 8px; font-weight: 500; font-size: 16px; color: #1e4282">Abrir<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span>
+</a>
+</sc-if>
+<sc-if value="{{esAdmin}}" hint-placeholder-val="{{true}}">
+<a href="#" class="c" style="box-sizing: border-box; flex: 1 1 340px; max-width: 424px; min-height: 200px; display: flex; flex-direction: column; gap: 12px; padding: 28px; border: 1px solid rgba(95, 78, 58, 0.25); border-radius: 10px; background: #fffdf4; color: #2c2a29; text-decoration: none">
+<span style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 9999px; background: #ede8e2; color: #5f4e3a"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg></span>
+<h2 style="margin: 0; font-family: Playfair, Georgia, serif; font-style: italic; font-weight: 600; font-size: 28px; line-height: 1.3; color: #5f4e3a">Correos</h2>
+<p style="margin: 0; flex: 1; font-size: 16px; color: #2c2a29">Los correos que envía la plataforma.</p>
+<span style="display: inline-flex; align-items: center; gap: 8px; font-weight: 500; font-size: 16px; color: #1e4282">Abrir<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span>
+</a>
+</sc-if>
+</nav>
+</main>
+<dc-import name="Pie" hint-size="100%,700px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"rol":{"editor":"enum","options":["administrador","moderador"],"default":"administrador"},"$preview":{"width":1440,"height":1600}}'>
+class Component extends DCLogic {
+renderVals() {
+const mod = (this.props.rol ?? 'administrador') === 'moderador';
+return { esAdmin: !mod, rolTexto: mod ? 'Moderador' : 'Administrador' };
+}
+}
+</script>
+</body>
+</html>
