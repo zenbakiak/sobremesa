@@ -224,9 +224,15 @@ GitHub Actions (runner `ubuntu-24.04-arm`, `linux/arm64`) y sube a GHCR después
 | `ghcr.io/<owner>/sobremesa-worker` | igual |
 | `ghcr.io/<owner>/sobremesa-app` | igual; además lleva integradas las URLs del entorno |
 
-- `images` construye y sube solo `:<sha>`, y ninguna corrida cancela a otra: cada commit tiene sus tres imágenes.
+- `images` sube `:<sha>`, y ninguna corrida cancela a otra: cada commit tiene sus tres imágenes.
+- Solo se reconstruye lo que cambió. Cada imagen lleva también `:src-<huella>`, la huella de sus entradas (lo que copia
+  su Dockerfile y, en `app`, los `NEXT_PUBLIC_*`). Si ya existe una imagen con esa huella, `images` solo le pone el
+  `:<sha>` del commit, en segundos. Así un release a `main` reutiliza el `server` y el `worker` probados en staging.
+  La imagen base (`FROM`) no entra en la huella: se actualiza la próxima vez que cambie el servicio.
+- En un push a `main`, el job `verified` busca entre los últimos 50 commits de `develop` uno con el mismo árbol y
+  `check` en verde; si lo hay, `check` no se repite. Si no lo encuentra o falla, `check` corre normal.
 - Después, `promote` mueve `:staging` o `:production` al `:<sha>` de los tres servicios, sin reconstruir, solo si
-  los tres se construyeron y el commit sigue siendo la cabeza de la rama; si ya hay uno más nuevo, sale en verde con
+  los tres se construyeron o reutilizaron y el commit sigue siendo la cabeza de la rama; si ya hay uno más nuevo, sale en verde con
   un aviso y no mueve nada. Así `:<entorno>` siempre apunta a un commit con los tres servicios construidos y que fue
   cabeza de su rama, nunca a uno anterior, aunque las corridas terminen en otro orden o se repita una vieja.
 - `server` y `worker` no dependen del entorno, pero llevan los mismos tags para que cada Pi pida el mismo `:<sha>`

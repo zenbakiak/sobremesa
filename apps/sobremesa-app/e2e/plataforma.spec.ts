@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import es from "../messages/es.json" with { type: "json" };
 import { seed } from "./seed";
 
-// The seeded recipes belong to the first user, the admin account of `make setup` (global-setup.ts).
+// The seeded recipes belong to the admin account of `make setup` (global-setup.ts).
 async function signIn(page: Page) {
   await page.getByLabel(es["auth.email"]).fill("admin@sobremesa.local");
   await page.getByLabel(es["auth.password"], { exact: true }).fill("sobremesa123");

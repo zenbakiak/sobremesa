@@ -34,7 +34,9 @@ test.beforeAll(async () => {
   await Promise.all(old.map((r) => admin.collection("recipes").delete(r.id)));
   const notes = await admin.collection("notes").getFullList({ filter: 'slug ~ "e2e-filtros-%"' });
   await Promise.all(notes.map((n) => admin.collection("notes").delete(n.id)));
-  const author = (await admin.collection("users").getList(1, 1, { sort: "created" })).items[0];
+  const author = await admin
+    .collection("users")
+    .getFirstListItem(admin.filter("email = {:e}", { e: "admin@sobremesa.local" }));
   recipeId = (await admin.collection("recipes").create({ ...recipe, status: "published", author: author.id }))
     .id;
   for (const m of [memory, quote]) {

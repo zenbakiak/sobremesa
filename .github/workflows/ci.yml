@@ -12,7 +12,37 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 jobs:
+  # A release to main carries a tree that already passed `check` on develop: if a recent develop commit has the
+  # same tree and a green `check`, main skips it. Any failure here just lets `check` run.
+  verified:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      skip: ${{ steps.find.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - id: find
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          for sha in $(git log -50 --format='%H %T' origin/develop | awk -v t="$tree" '$2 == t { print $1 }'); do
+            ok=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=check" \
+              --jq '[.check_runs[] | select(.conclusion == "success")] | length') || ok=0
+            if [ "${ok:-0}" -gt 0 ]; then
+              echo "::notice::Same tree as develop $sha, which passed check: skipping check."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
   check:
+    needs: verified
+    if: ${{ !cancelled() && needs.verified.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -36,9 +66,14 @@ jobs:
   # Images for the Orange Pis (docs/despliegue.md#imágenes-desde-ci-staging-y-producción): built here on native
   # arm64 and pushed to GHCR as :<sha>, so the Pis only pull. develop → staging, main → production (released by merging develop into main).
   # Every commit gets its images (no run cancels another); `promote` moves the :staging/:production tag.
+  # An image whose inputs did not change is not rebuilt: it is also tagged :src-<hash of its inputs>, and a
+  # commit whose hash already has an image just tags that one with its :<sha>.
   images:
-    needs: check
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
+    needs: [verified, check]
+    if: >-
+      ${{ !cancelled() && github.event_name != 'pull_request' &&
+      (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main') &&
+      (needs.check.result == 'success' || (needs.check.result == 'skipped' && needs.verified.outputs.skip == 'true')) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
@@ -87,13 +122,36 @@ jobs:
             echo "GIT_SHA=$GITHUB_SHA"
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
+      # The image's inputs: what its Dockerfile copies, plus app's build args (GIT_SHA aside, it changes every commit).
+      - id: src
+        env:
+          BUILD_ARGS: ${{ steps.app.outputs.build-args }}
+        run: |
+          case "${{ matrix.service }}" in
+            server) paths="server" ;;
+            worker) paths="package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json .dockerignore packages/shared worker" ;;
+            app) paths="package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json .dockerignore packages/shared apps/sobremesa-app" ;;
+          esac
+          hash=$({ git ls-tree -r HEAD -- $paths; printf '%s\n' "$BUILD_ARGS" | grep -v '^GIT_SHA='; } | sha256sum | cut -c1-20)
+          echo "tag=src-$hash" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - id: reuse
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          SRC: ${{ steps.src.outputs.tag }}
+        run: |
+          if docker buildx imagetools inspect "$IMAGE:$SRC" >/dev/null 2>&1; then
+            docker buildx imagetools create -t "$IMAGE:$GITHUB_SHA" "$IMAGE:$SRC"
+            echo "::notice::${{ matrix.service }} unchanged: reused $IMAGE:$SRC."
+            echo "hit=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.reuse.outputs.hit != 'true'
+        uses: docker/build-push-action@v6
         env:
           # Source maps to PostHog (docs/analitica.md#source-maps), only for app. Empty = nothing uploaded.
           POSTHOG_CLI_TOKEN: ${{ matrix.service == 'app' && secrets.POSTHOG_CLI_TOKEN || '' }}
@@ -106,7 +164,9 @@ jobs:
           # A plain image (no attestation manifests): what the Pis pull is exactly what was built.
           provenance: false
           sbom: false
-          tags: ${{ steps.image.outputs.name }}:${{ github.sha }}
+          tags: |
+            ${{ steps.image.outputs.name }}:${{ github.sha }}
+            ${{ steps.image.outputs.name }}:${{ steps.src.outputs.tag }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
@@ -121,6 +181,8 @@ jobs:
   # commit is still the head of the branch.
   promote:
     needs: images
+    # !cancelled(): when main skips `check`, the skip would otherwise propagate down the chain.
+    if: ${{ !cancelled() && needs.images.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
@@ -162,7 +224,7 @@ jobs:
   # deploy/deploy.sh (pull, up, health check, rollback). The only thing sent is the commit SHA.
   deploy:
     needs: promote
-    if: needs.promote.outputs.moved == 'true'
+    if: ${{ !cancelled() && needs.promote.outputs.moved == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
