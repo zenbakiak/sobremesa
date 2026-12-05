@@ -84,12 +84,15 @@ async function seedStory(pb: PocketBase, author: string) {
 export default async function globalSetup() {
   const pb = await adminPb();
   await clean(pb);
+  // The tests sign in as the admin account of `make setup`, so the seeded recipes are its.
   const author = await pb
     .collection("users")
-    .getList(1, 1, { sort: "created" })
-    .then((res) => res.items[0]);
-  if (!author)
-    throw new Error("e2e: no hay usuarios en PocketBase; corre `make setup` para crear la cuenta admin.");
+    .getFirstListItem(pb.filter("email = {:e}", { e: "admin@sobremesa.local" }))
+    .catch((cause: unknown) => {
+      throw new Error("e2e: falta el usuario admin@sobremesa.local; corre `make setup` para crearlo.", {
+        cause,
+      });
+    });
 
   const now = new Date().toISOString();
   const { full } = seed;

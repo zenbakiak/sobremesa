@@ -103,7 +103,9 @@ test("al volver a abrir una receta desde Mis recetas el editor muestra y conserv
   page,
 }) => {
   const pb = await adminPb();
-  const author = (await pb.collection("users").getList(1, 1, { sort: "created" })).items[0];
+  const author = await pb
+    .collection("users")
+    .getFirstListItem(pb.filter("email = {:e}", { e: "admin@sobremesa.local" }));
   const title = "e2e Pan de plátano";
   const { id } = await pb.collection("recipes").create({
     slug: "e2e-pan-de-platano",
@@ -169,7 +171,9 @@ test("editar un borrador lo reanuda en su paso y la vista previa de ingredientes
   page,
 }) => {
   const pb = await adminPb();
-  const author = (await pb.collection("users").getList(1, 1, { sort: "created" })).items[0];
+  const author = await pb
+    .collection("users")
+    .getFirstListItem(pb.filter("email = {:e}", { e: "admin@sobremesa.local" }));
   const title = "e2e Salsa de molcajete";
   const ingredients = "#### Salsa\n4 jitomates\n2 chiles serranos";
   const { id } = await pb.collection("recipes").create({

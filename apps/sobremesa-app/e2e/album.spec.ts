@@ -30,7 +30,9 @@ test.beforeAll(async () => {
     .collection("recipes")
     .getFullList({ filter: admin.filter("slug = {:s}", { s: recipe.slug }) });
   await Promise.all(old.map((r) => admin.collection("recipes").delete(r.id)));
-  const author = (await admin.collection("users").getList(1, 1, { sort: "created" })).items[0];
+  const author = await admin
+    .collection("users")
+    .getFirstListItem(admin.filter("email = {:e}", { e: "admin@sobremesa.local" }));
   recipeId = (await admin.collection("recipes").create({ ...recipe, status: "published", author: author.id }))
     .id;
   for (const [i, m] of memories.entries()) {
@@ -151,7 +153,9 @@ test.describe("un álbum de dos páginas", () => {
   let longId: string;
 
   test.beforeAll(async () => {
-    const author = (await admin.collection("users").getList(1, 1, { sort: "created" })).items[0];
+    const author = await admin
+      .collection("users")
+      .getFirstListItem(admin.filter("email = {:e}", { e: "admin@sobremesa.local" }));
     const old = await admin
       .collection("recipes")
       .getFullList({ filter: admin.filter("slug = {:s}", { s: long.slug }) });
