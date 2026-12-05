@@ -17,7 +17,7 @@ describe("SiteFooter", () => {
     expect(es["footer.aboutUs"]).toBe("Sobre nosotrxs");
     expect(links(es["footer.aboutUs"])).toEqual([
       [es["nav.about"], "/nosotrxs"],
-      [es["nav.ourRecipes"], "/nuestras-recetas"],
+      [es["nav.ourRecipes"], "/recetas"],
       [es["nav.blog"], "/blog"],
     ]);
     expect(links(es["footer.support"])).toEqual([
