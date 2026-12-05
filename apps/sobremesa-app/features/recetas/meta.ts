@@ -6,6 +6,7 @@ import { fileUrl } from "@/lib/pb";
 import { recipeDescription, recipeJsonLd } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site-config";
 import { siteOpenGraph, siteTwitter } from "@/lib/site-meta";
+import { visibleTerms } from "@/lib/taxonomy";
 import { recipesHref, type ListParams } from "./filters";
 import type { RecipeDetail } from "./queries";
 
@@ -41,7 +42,7 @@ export function recipeMetadata(r: RecipeDetail): Metadata {
       publishedTime: r.published_at || undefined,
       modifiedTime: r.updated || undefined,
       authors: r.expand?.author?.name ? [r.expand.author.name] : undefined,
-      tags: [...(r.expand?.terms ?? []).map((term) => label(term.name)), ...(r.tags ?? [])],
+      tags: [...visibleTerms(r.expand?.terms).map((term) => label(term.name)), ...(r.tags ?? [])],
     },
     twitter: {
       ...siteTwitter,
@@ -58,7 +59,7 @@ export function recipeLd(r: RecipeDetail) {
   return recipeJsonLd(r, {
     url: `${SITE_URL}${recipePath(r)}`,
     image: coverImage(r)?.url,
-    terms: r.expand?.terms,
+    terms: visibleTerms(r.expand?.terms),
     taxonomyOf: (term) => term.expand?.taxonomy?.key ?? "",
   });
 }

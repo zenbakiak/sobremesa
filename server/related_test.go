@@ -71,6 +71,22 @@ func TestRelated(t *testing.T) {
 	if items[2]["label"] != nil {
 		t.Fatalf("no dish_type should be null: %v", items[2]["label"])
 	}
+	// No label from an inactive value, nor from dish_type when its taxonomy is hidden.
+	dessert.Set("active", false)
+	if err := e.app.Save(dessert); err != nil {
+		t.Fatal(err)
+	}
+	if l := e.related(ids["Glorias"], "").items()[0]["label"]; l != nil {
+		t.Fatalf("inactive term label: %v", l)
+	}
+	dishType, _ := e.app.FindFirstRecordByData("taxonomies", "key", "dish_type")
+	dishType.Set("hidden", true)
+	if err := e.app.Save(dishType); err != nil {
+		t.Fatal(err)
+	}
+	if l := e.related(ids["Glorias"], "").items()[1]["label"]; l != nil {
+		t.Fatalf("hidden taxonomy label: %v", l)
+	}
 	if items[0]["cover"] != "" || items[0]["collectionId"] != "sm_recipes" || items[0]["slug"] == "" {
 		t.Fatalf("item: %v", items[0])
 	}

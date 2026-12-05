@@ -14,7 +14,7 @@ import (
 // Score = cosine similarity of embeddings + 0.1 per shared region or occasion term;
 // ties (and recipes with no score at all) go most recently published first.
 //
-//	{ items: [{id, collectionId, title, slug, cover, label: {key, name, color} | null}] }  // label = first dish_type term
+//	{ items: [{id, collectionId, title, slug, cover, label: {key, name, color} | null}] }  // label = first active dish_type term, null if dish_type is hidden
 
 type relatedLabel struct {
 	Key   string            `json:"key"`
@@ -87,9 +87,16 @@ func relatedHandler(e *core.RequestEvent) error {
 	if err != nil {
 		return e.InternalServerError("", err)
 	}
+	// No label from an inactive value or from a taxonomy hidden from the public web (taxonomies.hidden).
+	hidden := map[string]bool{}
+	for id := range taxKey {
+		if tax, err := app.FindRecordById("taxonomies", id); err == nil && tax.GetBool("hidden") {
+			hidden[id] = true
+		}
+	}
 	dishTypes := map[string]*core.Record{}
 	for _, t := range terms {
-		if taxKey[t.GetString("taxonomy")] == "dish_type" {
+		if taxKey[t.GetString("taxonomy")] == "dish_type" && t.GetBool("active") && !hidden[t.GetString("taxonomy")] {
 			dishTypes[t.Id] = t
 		}
 	}

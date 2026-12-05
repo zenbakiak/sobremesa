@@ -94,7 +94,7 @@ var cacheMap = map[string]cacheDeps{
 
 var (
 	taxonomyDeps = cacheDeps{api: []string{"taxonomies", "terms", "ingredients", "recipes", "notes"},
-		routes: []string{"graph", "related", "search"}, tags: fixedTags("taxonomy")}
+		routes: []string{"graph", "related", "search", "profiles"}, tags: fixedTags("taxonomy")} // profiles: favorites expand terms.taxonomy
 	faqDeps = cacheDeps{api: []string{"faqs", "faq_categories"}, tags: fixedTags("faq")}
 
 	cachedCollections = []string{"recipes", "notes", "media", "taxonomies", "terms", "ingredients", "faqs", "faq_categories", "hero_slides", "legal_pages"}

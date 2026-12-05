@@ -50,7 +50,7 @@ async function loadRecipes(ids: string[]) {
     .collection("recipes")
     .getFullList<RecipeCardData>({
       filter: `status = "published" && (${anyOf("id", ids)})`,
-      expand: "author,terms",
+      expand: "author,terms,terms.taxonomy",
       requestKey: null,
     });
   return inOrder(ids, records);

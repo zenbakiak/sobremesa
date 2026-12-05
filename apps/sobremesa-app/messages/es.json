@@ -186,6 +186,7 @@
   "account.heroSlides": "Portada",
   "account.faqs": "Preguntas frecuentes",
   "account.legal": "Páginas legales",
+  "account.taxonomy": "Taxonomía",
   "account.signOut": "Cerrar sesión",
   "account.loading": "Cargando tu cuenta…",
   "auth.signInTitle": "Entrar",
@@ -917,5 +918,15 @@
   "globalError.metaTitle": "Algo salió mal",
   "globalError.title": "Algo se quemó en la cocina",
   "globalError.text": "La página no pudo cargar. Inténtalo de nuevo; si sigue fallando, vuelve en unos minutos.",
-  "globalError.retry": "Intentar de nuevo"
+  "globalError.retry": "Intentar de nuevo",
+  "taxonomyAdmin.title": "Taxonomía",
+  "taxonomyAdmin.intro": "Elige qué clasificaciones y valores se muestran en los filtros y en las etiquetas de las recetas. Las recetas siguen apareciendo; solo se ocultan sus etiquetas.",
+  "taxonomyAdmin.taxonomyVisible": "Mostrar «{name}»",
+  "taxonomyAdmin.hiddenNote": "Oculta: ni sus filtros ni sus etiquetas se muestran en el sitio.",
+  "taxonomyAdmin.terms": "Valores visibles",
+  "taxonomyAdmin.noTerms": "Esta clasificación todavía no tiene valores.",
+  "taxonomyAdmin.loading": "Cargando la taxonomía…",
+  "taxonomyAdmin.loadError": "No pudimos cargar la taxonomía. Inténtalo de nuevo en unos minutos.",
+  "taxonomyAdmin.saveError": "No pudimos guardar el cambio. Inténtalo de nuevo.",
+  "taxonomyAdmin.notAuthorizedBody": "La taxonomía la administran solo las personas con rol de administrador."
 }

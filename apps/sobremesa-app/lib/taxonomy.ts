@@ -25,10 +25,11 @@ export function parseTermRefs(value: string | string[] | undefined): string[] {
   return [...new Set(parts.map((p) => p.trim()).filter((p) => /^[\w-]+:[\w-]+$/.test(p)))];
 }
 
-/** Taxonomies in their order with their active terms; taxonomies without active terms are left out. */
+/** Visible taxonomies in their order with their active terms; taxonomies without active terms are left out.
+ *  Admins hide a taxonomy (`hidden`) or one of its values (`active` off) in /plataforma/taxonomia. */
 export function taxonomyFilters({ taxonomies, terms }: TaxonomyData): TaxonomyFilter[] {
   return [...taxonomies]
-    .filter((tax) => tax.key !== INGREDIENT_TAXONOMY)
+    .filter((tax) => tax.key !== INGREDIENT_TAXONOMY && !tax.hidden)
     .sort((a, b) => a.sort - b.sort)
     .map((tax) => ({
       key: tax.key,
@@ -40,6 +41,16 @@ export function taxonomyFilters({ taxonomies, terms }: TaxonomyData): TaxonomyFi
     }))
     .filter((tax) => tax.terms.length > 0);
 }
+
+/** Whether a recipe or memory shows this term as a chip: it is active and its taxonomy, when expanded
+ *  (`expand=terms.taxonomy`), is not hidden. The record still lists and matches it; only the chip goes. */
+export function isVisibleTerm(term: Pick<Term, "active" | "expand">): boolean {
+  return term.active && !term.expand?.taxonomy?.hidden;
+}
+
+/** The terms of `terms` that show as chips (isVisibleTerm), in their order. */
+export const visibleTerms = <T extends Pick<Term, "active" | "expand">>(terms: T[] | undefined): T[] =>
+  (terms ?? []).filter(isVisibleTerm);
 
 /** The terms named by `refs`, inactive ones included (a recipe still links to them); unknown refs are dropped. */
 export function resolveTermRefs(refs: string[], { taxonomies, terms }: TaxonomyData): Term[] {

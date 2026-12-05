@@ -4,8 +4,8 @@ import { siteOpenGraph } from "@/lib/site-meta";
 import type { RecipeDetail } from "./queries";
 import { recipeLd, recipeMetadata, recipesMetadata } from "./meta";
 
-const term = (taxonomy: string, es: string) =>
-  ({ id: es, name: { es }, expand: { taxonomy: { key: taxonomy } } }) as unknown as Term;
+const term = (taxonomy: string, es: string, active = true, hidden = false) =>
+  ({ id: es, name: { es }, active, expand: { taxonomy: { key: taxonomy, hidden } } }) as unknown as Term;
 
 const recipe = (over: Partial<RecipeDetail> = {}) =>
   ({
@@ -41,6 +41,18 @@ describe("recipeMetadata", () => {
     const [image] = (meta.openGraph?.images ?? []) as { url: string; width: number }[];
     expect(image.url).toContain("/api/files/sm_recipes/r1/glorias.jpg?thumb=1200x800");
     expect(meta.twitter).toMatchObject({ card: "summary_large_image" });
+  });
+
+  it("leaves inactive terms and those of hidden taxonomies out of the tags", () => {
+    const terms = [
+      term("dish_type", "Postre"),
+      term("region", "Linares", false),
+      term("season", "Cuaresma", true, true),
+    ];
+    const meta = recipeMetadata(
+      recipe({ expand: { author: { name: "Ana" }, terms } } as Partial<RecipeDetail>),
+    );
+    expect(meta.openGraph).toMatchObject({ tags: ["Postre", "dulce"] });
   });
 
   it("shares no image without a cover", () => {

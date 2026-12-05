@@ -30,7 +30,7 @@ Búsqueda híbrida sobre las recetas **publicadas**. No requiere sesión.
 
 | Parámetro | Ejemplo | Significado |
 |---|---|---|
-| `q` | `cabrito al pastor` | Texto libre: FTS5 sin acentos + similitud semántica, fusionados con RRF |
+| `q` | `algo para este frío de invierno` | Texto libre: FTS5 sin acentos + similitud semántica + intención por clasificación, fusionados con RRF (abajo) |
 | `terms` | `dish_type:soup,dish_type:stew,season:cuaresma_mx` | `taxonomía:valor`, separados por coma. Dentro de una misma clasificación basta **uno** (O); entre clasificaciones deben cumplirse **todas** (Y). Los valores que no existen se ignoran; si ninguno de una clasificación existe, no hay resultados |
 | `ingredients` | `pollo,papa,espinaca` | Claves de ingredientes canónicos. **Todos** deben estar en la receta |
 | `difficulty` | `easy` | `easy` · `intermediate` · `advanced` |
@@ -45,12 +45,31 @@ Respuesta:
     "id": "vgon56mptva8rza", "title": "Glorias de Linares", "slug": "glorias-de-linares",
     "summary": "Dulce de leche quemada de cabra con nuez…", "status": "published",
     "terms": ["…"], "ingredient_lines": [{ "quantity": 1, "unit": "l", "ingredient": "…", "text": "1 l de leche de cabra" }],
-    "expand": { "terms": [{ "key": "dessert", "name": { "es": "Postre", "en": "Dessert" } }], "author": { "name": "Ana" } }
+    "expand": { "terms": [{ "key": "dessert", "name": { "es": "Postre", "en": "Dessert" },
+                          "expand": { "taxonomy": { "key": "dish_type", "hidden": false } } }], "author": { "name": "Ana" } }
   }]
 }
 ```
 
 Sin `q`, ordena por `published_at` descendente. Si el worker no responde, la búsqueda usa solo texto completo.
+Cada término trae `expand.taxonomy` (con `hidden`) para que la web omita los valores de clasificaciones ocultas.
+
+Con `q`, tres listas se fusionan con RRF (k = 60); ninguna filtra, solo ordena:
+
+- **Texto completo** (FTS5, bm25): se quitan palabras vacías en español (`quiero`, `preparar`, `algo`, `para`, `este`,
+  `de`…; si solo hay palabras vacías se usan todas) y cada palabra restante entra como prefijo unido con `OR`
+  (`"frío"* OR "invierno"*`); las recetas con más palabras suben por bm25. Una sola palabra se busca igual que antes.
+  Indexa título, resumen, ingredientes, nombres de clasificaciones, etiquetas, fuente, historia y pasos.
+- **Vector** (worker `/embed`): solo si `q` tiene **3 o más palabras con contenido** (sin contar las vacías); con una
+  o dos, la similitud de MiniLM es ruido (`camote` quedaría cerca de cualquier receta) y la búsqueda usa solo texto
+  completo e intención, así que una palabra que ninguna receta menciona da `items: []`. Se compara contra
+  `recipe_index.text`, un texto corto (título, resumen, nombres de clasificaciones y líneas de ingredientes; sin
+  historia ni pasos), y se queda solo la cabeza: similitud ≥ `SEARCH_MIN_SIMILARITY` (0.25) **y** a no más de
+  `SEARCH_VECTOR_MARGIN` (0.08) de la mejor, máximo 10.
+- **Intención por clasificación**: una palabra de `q` que coincide (sin acentos ni mayúsculas; plural, o prefijo de 4+
+  letras) con el nombre en español de un `term` **activo** o con uno de sus `meta.synonyms` trae las recetas
+  publicadas con ese valor, primero las que tienen más valores coincidentes. Un nombre o sinónimo de varias palabras
+  necesita todas.
 
 ### `GET /api/sobremesa/graph`
 
@@ -87,7 +106,7 @@ nunca queda vacía mientras haya otras recetas publicadas.
 ```
 
 `cover` es el nombre de archivo de la portada (`""` si no hay; URL: `/api/files/{collectionId}/{id}/{cover}`).
-`label` es el primer término `dish_type` de la receta con su `color` (`""` si no tiene), o `null` si no tiene ninguno.
+`label` es el primer término `dish_type` **activo** de la receta con su `color` (`""` si no tiene), o `null` si no tiene ninguno o si la clasificación `dish_type` está oculta (`taxonomies.hidden`).
 El `color` de los términos (`#rrggbb`, opcional) se edita en el dashboard `/_/`.
 
 ### Impresiones, vistas y corazones
@@ -206,11 +225,11 @@ su cuenta.
 
 ```json
 { "items": [{ "id": "vgon56mptva8rza", "title": "Cabrito al pastor", "…": "…",
-              "expand": { "author": { "id": "…", "name": "Ana", "avatar": "", "bio": "" }, "terms": [{ "…": "…" }] } }],
+              "expand": { "author": { "id": "…", "name": "Ana", "avatar": "", "bio": "" }, "terms": [{ "…": "…", "expand": { "taxonomy": { "…": "…" } } }] } }],
   "page": 1, "totalPages": 2, "totalItems": 30 }
 ```
 
-- `items`: registros de `recipes` como los da la API de colecciones, con `expand` de `author` y `terms` (como
+- `items`: registros de `recipes` como los da la API de colecciones, con `expand` de `author` y `terms.taxonomy` (como
   `/api/sobremesa/search`); `?expand=` agrega más.
 - Orden: del corazón más reciente al más antiguo. `likes` no guarda hora: por `day` (día en Monterrey) descendente y,
   dentro del mismo día, el último corazón dado primero (orden de inserción), como `/likes/mine`.
@@ -342,7 +361,7 @@ solo se registra. El mapa vive en `cacheMap` (`server/caching.go`):
 | `recipe_index` (vector del worker) | — | `graph`, `related`, `search` | `recipes`, `recipe:<receta>` |
 | `notes` | `notes`, `media`, `recipes` | `graph`, `memories`, `profiles` | `notes`, `recipe:<receta>`, `profile:<autor>` |
 | `media` | `media`, `notes`, `recipes` | `memories`, `profiles` | `media`, `recipe:<receta de la nota o propia>` |
-| `taxonomies`, `terms` | esas dos, `ingredients`, `recipes`, `notes` | `graph`, `related`, `search` | `taxonomy` |
+| `taxonomies`, `terms` | esas dos, `ingredients`, `recipes`, `notes` | `graph`, `related`, `search`, `profiles` (los favoritos expanden `terms.taxonomy`) | `taxonomy` |
 | `ingredients` | `ingredients`, `recipes` | `graph`, `search` | `taxonomy` |
 | `faqs`, `faq_categories` | esas dos | — | `faq` |
 | `hero_slides` | `hero_slides` | — | `slides` |
@@ -373,7 +392,7 @@ confirmó (`OnRecordAfter*Success`).
 |---|---|---|---|
 | `users` | perfil: `name`, `avatar`, `bio`, `show_favorites`, `deleted` (sin email; `role`, `locale` y `email_notifications` son campos ocultos: solo los ven la propia persona y `admin`, también en `expand`; filtrar u ordenar por ellos, incluso vía `author.role`, da `400` salvo a superusuarios; `likes_notified_at` solo lo ven superusuarios) | el propio usuario; `admin` | `role` solo lo cambia un admin; `show_favorites` (bool, `true` por defecto; migración `9i_profile_favorites`) y `email_notifications` (bool, `true` por defecto, también en cuentas existentes; migración `9j_mail`) solo la propia persona (`403` a un admin); `deleted` (cuenta cancelada, ver `/account/delete`) no se cambia por la API (`403`). Crear recetas y notas exige `verified` |
 | `mail_settings` | ❌ (solo `admin`) | `admin` edita; nadie crea ni borra (`403`) | Un solo registro: `template` (`cenefa` \| `mosaico` \| `carta`, `cenefa` por defecto). Pídelo con `GET /api/collections/mail_settings/records` (un anónimo o no-admin recibe `items: []`) y cámbialo con `PATCH …/records/<id>` |
-| `taxonomies`, `terms` | ✅ | `admin` | La taxonomía editable |
+| `taxonomies`, `terms` | ✅ | `admin` | La taxonomía editable. `taxonomies.hidden` (bool, `false` = visible; migración `9l_taxonomy_hidden`): la web pública no la muestra (filtros, tarjetas), pero sigue clasificando y alimentando la búsqueda. `terms.active` es la visibilidad de cada valor (uno inactivo tampoco cuenta para la intención de búsqueda). `terms.meta.synonyms` (arreglo de strings, opcional, dentro del JSON libre `meta`): palabras extra con que la búsqueda reconoce el valor (`season:winter` → `frío`, `invernal`…); la migración `9m_term_synonyms` siembra algunas sin tocar el resto de `meta` |
 | `ingredients` | ✅ | `editor`, `admin` | Catálogo canónico con `aliases` |
 | `recipes` | solo `published` | autor (solo en `draft`); `editor`/`admin` | Flujo editorial abajo |
 | `notes` | solo `published` | cualquiera con sesión, `reader` incluido (solo en `draft`); `editor`/`admin` | Un recuerdo del álbum de una receta (PRD-11): al crear, `recipe` es obligatoria y publicada (o propia); las notas viejas sin receta siguen válidas. `kind`, `attribution` (≤ 200), `signature` (≤ 120), `embeds`, mismo flujo editorial que las recetas |
@@ -385,7 +404,7 @@ confirmó (`OnRecordAfter*Success`).
 | `legal_pages` | ✅ | `admin` | Páginas legales (issue #91), cada una en `/<slug>` de la web: `slug` (requerido, único, solo `a-z`, `0-9` y `-`, ≤ 100; uno repetido → `400`), `title` (≤ 120, requerido), `body` (markdown ≤ 100000). `author` como en `hero_slides`. Pídela con `?filter=(slug="aviso-de-privacidad")` (o `getFirstListItem` del SDK). La migración `9k_legal_pages` siembra `aviso-de-privacidad` y `terminos-y-condiciones` con un texto de marcador |
 | `stats`, `stats_daily`, `likes` | ❌ | ❌ | Internas; se leen con `/api/sobremesa/stats` |
 | `imports` | solo el dueño | crear (dueño) | El archivo es **protegido** (se descarga con token) |
-| `recipe_index` | ❌ | ❌ (solo superusuario o worker) | Interno: texto indexado y vector |
+| `recipe_index` | ❌ | ❌ (solo superusuario o worker) | Interno: texto corto que se embebe (título, resumen, clasificaciones, ingredientes), su `hash` y el vector. La migración `9n_reembed_short_text` los recalculó y vació los vectores para que el worker los rehaga |
 | `speech_audio` | si la receta o la nota está publicada | ❌ (solo superusuario o worker) | Voz pre-generada (MP3) por sección; ver abajo |
 
 ### Flujo editorial (`recipes` y `notes`)

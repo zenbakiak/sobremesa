@@ -52,8 +52,38 @@ func TestLinkedIngredients(t *testing.T) {
 }
 
 func TestFtsQuery(t *testing.T) {
-	if got := ftsQuery(`Pan de "muerto"!`); got != `"pan"* "de"* "muerto"*` {
-		t.Fatal(got)
+	for in, want := range map[string]string{
+		`Pan de "muerto"!`: `"pan"* OR "muerto"*`, // stopwords out, any word matches
+		"machacado":        `"machacado"*`,        // one word: as before
+		"Quiero preparar algo para este frío de invierno": `"frío"* OR "invierno"*`,
+		"Para la receta": `"para"* OR "la"* OR "receta"*`, // only stopwords: keep them
+		"":               "",
+	} {
+		if got := ftsQuery(in); got != want {
+			t.Errorf("ftsQuery(%q) = %s, want %s", in, got, want)
+		}
+	}
+}
+
+func TestPhraseMatches(t *testing.T) {
+	for _, c := range []struct {
+		phrase string
+		query  []string
+		want   bool
+	}{
+		{"Invierno", []string{"frio", "invierno"}, true},
+		{"frío", []string{"frios"}, true},              // accents and plurals
+		{"Sopa", []string{"sopas"}, true},              // plural
+		{"Invierno", []string{"invier"}, true},         // prefix of 4+ letters
+		{"Invierno", []string{"inv"}, false},           // too short
+		{"Pan", []string{"panela"}, false},             // not an inflection
+		{"Día de Muertos", []string{"muertos"}, false}, // every word of the name
+		{"Día de Muertos", []string{"dia", "muertos"}, true},
+		{"Comida", []string{"comida"}, false}, // a name of stopwords only never matches
+	} {
+		if got := phraseMatches(c.phrase, c.query); got != c.want {
+			t.Errorf("phraseMatches(%q, %v) = %v, want %v", c.phrase, c.query, got, c.want)
+		}
 	}
 }
 
@@ -71,6 +101,36 @@ func TestNearest(t *testing.T) {
 	x.set("far", []float32{-1, 0})
 	if got := x.nearest([]float32{2, 0}, 10); !slices.Equal(got, []string{"near"}) {
 		t.Fatal(got)
+	}
+	// Only the head: within vectorMargin of the best hit, at most n.
+	x.set("close", []float32{0.97, 0.243}) // ≈ 0.97, within 0.08 of "near" (≈ 0.995)
+	x.set("tail", []float32{0.8, 0.6})     // 0.8: above SEARCH_MIN_SIMILARITY, behind the head
+	if got := x.nearest([]float32{2, 0}, 10); !slices.Equal(got, []string{"near", "close"}) {
+		t.Fatalf("head: %v", got)
+	}
+	if got := x.nearest([]float32{2, 0}, 1); !slices.Equal(got, []string{"near"}) {
+		t.Fatalf("n: %v", got)
+	}
+	// The best hit is the head, but below SEARCH_MIN_SIMILARITY (≈ 0.1 and 0): nothing.
+	y := &vectorIndex{v: map[string][]float32{}}
+	y.set("weak", []float32{1, 0.1})
+	y.set("orthogonal", []float32{1, 0})
+	if got := y.nearest([]float32{0, 1}, 10); len(got) != 0 {
+		t.Fatalf("below minSimilarity: %v", got)
+	}
+}
+
+func TestUseVector(t *testing.T) {
+	for q, want := range map[string]bool{
+		"camote":                         false,
+		"camote dulce":                   false,
+		"Quiero preparar algo de camote": false, // stopwords don't count
+		"postre de nuez y piloncillo":    true,
+		"algo para este frío de invierno con familia": true,
+	} {
+		if got := useVector(q); got != want {
+			t.Errorf("useVector(%q) = %v, want %v", q, got, want)
+		}
 	}
 }
 
