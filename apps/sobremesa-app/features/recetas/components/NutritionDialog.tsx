@@ -1,5 +1,4 @@
 import type { NutritionFacts } from "@sobremesa/shared";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { t } from "@/lib/i18n";
 import { NutritionTable, hasNutrition } from "./NutritionTable";
@@ -9,10 +8,8 @@ export function NutritionDialog({ facts, manual }: { facts: NutritionFacts | nul
   if (!hasNutrition(facts)) return null;
   return (
     <Dialog>
-      <DialogTrigger asChild>
-        <Button variant="link" className="h-auto self-start p-0 text-lg text-receta-acento underline">
-          {t("nutrition.open")}
-        </Button>
+      <DialogTrigger className="cursor-pointer self-start text-lg text-receta-acento underline underline-offset-4">
+        {t("nutrition.open")}
       </DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
