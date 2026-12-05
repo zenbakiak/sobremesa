@@ -47,3 +47,7 @@ playwright-report/
 # Fuentes de diseño pesadas (32–84 MB); en el repo va la captura de docs/diseno/capturas/
 docs/diseno/*.pdf
 docs/diseno/*.fig
+
+# deploy/deploy.sh state on the Pis
+deploy/.lock
+deploy/.last-good
