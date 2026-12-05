@@ -175,6 +175,68 @@ la librería sigue fuera del JavaScript principal.
 6. Si no llega nada: en la pestaña *Red* del navegador deben verse peticiones a `/ingest/…` con respuesta 200. Un 404
    en `/ingest/static/…` significa que la imagen se construyó sin `POSTHOG_KEY` (sin clave no hay reenvío).
 
+### Source maps
+
+El JavaScript que llega al navegador está minificado: sin ayuda, un `$exception` muestra `chunks/1es93….js`, línea 1,
+columna 48 213. Al construir la imagen, el build puede subir a PostHog los *source maps* del navegador para que
+**Error tracking** muestre el archivo y la línea reales. Lo hace `scripts/sourcemaps.ts` con el CLI oficial
+(`@posthog/cli`, versión fija en `features/analitica/sourcemaps.ts`), que se descarga con `npx` solo en la etapa de
+build de la imagen y solo si va a subir; no es dependencia de la app ni queda en la imagen final.
+
+**Qué hace el build** (`apps/sobremesa-app/Dockerfile`, en el mismo `RUN` que `next build`):
+
+1. Con las dos credenciales del CLI **y** `POSTHOG_KEY`, `next.config.ts` enciende `productionBrowserSourceMaps`.
+   Sin alguna de ellas no se genera ningún mapa y el build queda igual que antes.
+2. `posthog-cli sourcemap inject` agrega a cada *chunk* un id (`_posthogChunkIds`) y lo escribe también en su mapa;
+   con ese id PostHog empata cada error con su mapa.
+3. `posthog-cli sourcemap upload --delete-after` sube los mapas y los borra.
+4. Pase lo que pase, el script borra cualquier `.map` que quede en `.next/static`: la imagen nunca lleva uno y
+   `/_next/static/**/*.map` responde 404.
+
+**Si la subida falla** (clave mala, PostHog caído) el build **solo avisa** (`PostHog source maps: upload FAILED`) y
+sigue: un problema con PostHog no debe bloquear un despliegue. Ese build queda sin mapas (los errores se ven
+minificados) y los *chunks* conservan su comentario `sourceMappingURL`, que apunta a un archivo que no existe (404).
+Corrige la clave y vuelve a construir.
+
+**Credenciales** (son secretas; van en el `.env` del servidor, nunca en el repositorio):
+
+| Variable en `.env` | Qué es |
+|---|---|
+| `POSTHOG_CLI_TOKEN` | *Personal API key* de PostHog con el permiso de error tracking |
+| `POSTHOG_CLI_ENV_ID` | Id numérico del proyecto de PostHog |
+| `GIT_SHA` (opcional) | El commit que se construye; nombra el *release* de los mapas |
+
+- **Crear la clave**: en PostHog, avatar → **Account settings → Personal API keys → Create personal API key**.
+  Nombre `sobremesa source maps`; organización y proyecto: solo el de la web; scopes: solo **Error tracking →
+  Write** (`error_tracking:write`). Copia la clave (`phx_…`) al crearla: después no se vuelve a mostrar.
+- **Id del proyecto**: **Project settings → General → Project ID**; es también el número de la URL
+  (`/project/<id>/…`).
+- **Host**: el CLI sube a la app de la misma nube que `POSTHOG_HOST` (`https://us.posthog.com` o
+  `https://eu.posthog.com`); no hay que configurarlo.
+
+`docker-compose.yml` las pasa como **build secrets** de Docker (`secrets` de `app`, leídos del entorno del host o de
+`.env`), no como `ARG`: solo existen durante ese `RUN` y no quedan en ninguna capa ni en el historial de la imagen.
+`GIT_SHA` no es secreto y llega como `ARG`; el contexto de Docker no trae `.git`, así que se pasa al construir:
+
+```sh
+GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build app
+```
+
+Sin `GIT_SHA` los mapas suben igual, sin *release* (el CLI avisa `no release could be resolved`); el empate por id
+de *chunk* funciona igual.
+
+**Verificar**:
+
+1. En el log del build (`docker compose build --progress=plain app`) aparece
+   `PostHog source maps: uploading to https://…posthog.com`, luego `found N pairs` y `injecting done` del CLI, y al
+   final `deleted N .map file(s)`. Sin credenciales dice `nothing uploaded` y `deleted 0 .map file(s)`.
+2. En PostHog, **Error tracking → Settings → Symbol sets** (*Source maps*) aparecen los archivos subidos.
+3. Ningún mapa se sirve: `curl -sI https://<dominio-de-la-web>/_next/static/chunks/<un-chunk>.js.map` responde 404.
+4. Provoca un error en el navegador: en la consola de la página, `setTimeout(() => { throw new Error("prueba source
+   maps") })`. En **Error tracking**, la pila de ese `$exception` muestra rutas del código (`features/…`,
+   `node_modules/…`) en vez de `chunks/….js`. Las pilas que salen de la consola apuntan a código de la consola; para
+   una prueba fiel, usa un error real de la web.
+
 ## Qué va en cada entorno
 
 | Entorno | `GA_MEASUREMENT_ID` | `POSTHOG_KEY` / `POSTHOG_HOST` |

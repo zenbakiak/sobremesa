@@ -51,6 +51,9 @@ services:
         NEXT_PUBLIC_GA_MEASUREMENT_ID: "${GA_MEASUREMENT_ID:-}"
         NEXT_PUBLIC_POSTHOG_KEY: "${POSTHOG_KEY:-}"
         NEXT_PUBLIC_POSTHOG_HOST: "${POSTHOG_HOST:-}"
+        GIT_SHA: "${GIT_SHA:-}" # the release of the source maps: GIT_SHA=$(git rev-parse HEAD) docker compose …
+      # Source maps to PostHog (docs/analitica.md#source-maps): build secrets, not args. Unset = nothing uploaded.
+      secrets: [posthog_cli_token, posthog_cli_env_id]
     environment:
       PB_INTERNAL_URL: http://server:8090
       ENABLE_CACHE: "${ENABLE_CACHE:-false}"
@@ -80,6 +83,13 @@ services:
         --save "" --appendonly no --requirepass "$$CACHE_PASSWORD"
     mem_limit: 160m
     restart: unless-stopped
+
+# Build secrets of `app`, read from the host's environment or .env (empty = no source maps uploaded).
+secrets:
+  posthog_cli_token:
+    environment: POSTHOG_CLI_TOKEN
+  posthog_cli_env_id:
+    environment: POSTHOG_CLI_ENV_ID
 
 volumes:
   pb_data:
