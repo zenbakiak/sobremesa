@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
+import type PocketBase from "pocketbase";
 import es from "../messages/es.json" with { type: "json" };
 import { adminPb, seed } from "./seed";
 
@@ -7,6 +8,13 @@ import { adminPb, seed } from "./seed";
 // sent ("e2e …" title: clean() in seed.ts deletes it either way).
 const TITLE = "e2e Receta del stepper";
 const cover = fileURLToPath(new URL("../public/inicio-hero.webp", import.meta.url));
+
+// One superuser session per file: authenticating on every poll attempt runs into PocketBase's rate limit (429).
+let pb: PocketBase;
+
+test.beforeAll(async () => {
+  pb = await adminPb();
+});
 
 async function signIn(page: Page) {
   await page.getByLabel(es["auth.email"]).fill("admin@sobremesa.local");
@@ -16,16 +24,15 @@ async function signIn(page: Page) {
 
 /** What the server has stored of the recipe, read as superuser. */
 async function stored(id: string) {
-  const pb = await adminPb();
   return pb.collection("recipes").getOne(id);
 }
 
-const openStep = (page: Page) => page.locator('li[aria-current="step"]');
+// Visible only: with cacheComponents, Next keeps a route left behind (e.g. /new) mounted but hidden.
+const openStep = (page: Page) => page.locator('li[aria-current="step"]').filter({ visible: true });
 
 /** The id of a term of the seeded taxonomy ("taxonomy:key"). */
 async function termId(ref: string) {
   const [taxonomy, key] = ref.split(":");
-  const pb = await adminPb();
   const term = await pb
     .collection("terms")
     .getFirstListItem(pb.filter("key = {:key} && taxonomy.key = {:taxonomy}", { key, taxonomy }));
@@ -102,7 +109,6 @@ test("un autor escribe una receta paso a paso, recarga a la mitad, sigue donde i
 test("al volver a abrir una receta desde Mis recetas el editor muestra y conserva lo último guardado", async ({
   page,
 }) => {
-  const pb = await adminPb();
   const author = await pb
     .collection("users")
     .getFirstListItem(pb.filter("email = {:e}", { e: "admin@sobremesa.local" }));
@@ -149,6 +155,8 @@ test("al volver a abrir una receta desde Mis recetas el editor muestra y conserv
     .click();
   await expect(page).toHaveURL("/plataforma/recetas");
   await page.getByLabel(es["myRecipes.search"]).fill(title);
+  // The search reaches the URL after a debounce; clicking before it lets that replace() undo the navigation.
+  await expect(page).toHaveURL(/\/plataforma\/recetas\?q=/);
   await page
     .getByRole("group", { name: es["myRecipes.actions"].replace("{title}", title) })
     .getByRole("link", { name: es["myRecipes.edit"] })
@@ -170,7 +178,6 @@ test("al volver a abrir una receta desde Mis recetas el editor muestra y conserv
 test("editar un borrador lo reanuda en su paso y la vista previa de ingredientes muestra sus títulos", async ({
   page,
 }) => {
-  const pb = await adminPb();
   const author = await pb
     .collection("users")
     .getFirstListItem(pb.filter("email = {:e}", { e: "admin@sobremesa.local" }));
