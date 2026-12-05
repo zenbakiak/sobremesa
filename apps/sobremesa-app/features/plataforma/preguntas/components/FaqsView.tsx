@@ -42,13 +42,13 @@ export function FaqsView() {
   return (
     <div className="flex flex-col gap-14">
       <div className="flex flex-wrap gap-3">
-        <Button asChild variant="secondary" size="lg" className="text-base">
+        <Button asChild variant="secondary">
           <Link href="/plataforma/preguntas/new">
             <PlusIcon aria-hidden />
             {t("faqAdmin.new")}
           </Link>
         </Button>
-        <Button asChild variant="outline" size="lg" className="text-base">
+        <Button asChild variant="outline">
           <Link href="/preguntas-frecuentes">
             <ExternalLinkIcon aria-hidden />
             {t("faqAdmin.viewPage")}

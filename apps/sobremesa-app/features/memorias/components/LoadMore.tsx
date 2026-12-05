@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef } from "react";
+import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 
 export type LoadMoreProps = {
@@ -35,13 +36,9 @@ export function LoadMore({ hasMore, loading, failed, onLoad }: LoadMoreProps) {
         {loading ? t("album.loading") : failed ? t("album.loadError") : ""}
       </p>
       {hasMore && !loading && (
-        <button
-          type="button"
-          onClick={onLoad}
-          className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-cafe/35 px-5 py-1 text-base text-tinta hover:text-cobalto"
-        >
+        <Button type="button" variant="outline" onClick={onLoad}>
           {t("album.loadMore")}
-        </button>
+        </Button>
       )}
     </div>
   );

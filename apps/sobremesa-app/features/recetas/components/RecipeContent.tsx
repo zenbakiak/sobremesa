@@ -30,7 +30,7 @@ export function RecipeContent({
       <RecipeHeader recipe={recipe} />
       <RecipeStory recipe={recipe} media={storyMedia} />
       <div className="receta-fondo pb-20">
-        <div className="mx-auto flex w-full max-w-contenido flex-col gap-14 px-5 pt-12 pb-16 md:px-7.5">
+        <div className="contenedor flex flex-col gap-14 pt-12 pb-16">
           <RecipeBody recipe={recipe} audio={audio} />
           <RecipeGallery recipe={recipe} />
         </div>

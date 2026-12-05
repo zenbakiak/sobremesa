@@ -11,7 +11,7 @@ import { SiteMenu } from "./SiteMenu";
 export function SiteHeader({ search }: { search: React.ReactNode }) {
   return (
     <header className="bg-cabecera">
-      <div className="mx-auto flex w-full max-w-contenido items-center justify-between px-5 py-6 md:px-20 md:py-8">
+      <div className="contenedor flex items-center justify-between py-6 md:py-8">
         <Link href="/" className="font-logo text-5xl leading-none md:text-logo">
           {t("site.name")}
         </Link>

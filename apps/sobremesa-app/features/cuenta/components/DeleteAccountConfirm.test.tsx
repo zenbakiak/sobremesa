@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pb, PB_URL } from "@/lib/pb";
 import { server } from "@/lib/test/msw";
 import { signInAs } from "@/lib/test/session";
@@ -20,6 +20,9 @@ function renderPage(token: string, queryClient = new QueryClient()) {
   return queryClient;
 }
 
+const { track } = vi.hoisted(() => ({ track: vi.fn() }));
+vi.mock("@/lib/analytics", () => ({ track }));
+beforeEach(() => track.mockClear());
 afterEach(() => act(() => pb().authStore.clear()));
 
 describe("DeleteAccountConfirm", () => {
@@ -41,6 +44,7 @@ describe("DeleteAccountConfirm", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(es["accountDelete.done"]);
     expect(body).toEqual({ token: "tok123" });
     expect(pb().authStore.isValid).toBe(false);
+    expect(track.mock.calls).toEqual([["account_deleted"]]);
     expect(queryClient.getQueryData(["users", "u1"])).toBeUndefined();
     expect(screen.getByRole("link", { name: es["accountDelete.home"] })).toHaveAttribute("href", "/");
   });
@@ -59,6 +63,7 @@ describe("DeleteAccountConfirm", () => {
     await userEvent.click(screen.getByRole("button", { name: es["accountDelete.confirm"] }));
     expect(await screen.findByRole("alert")).toHaveTextContent(es["accountDelete.invalid"]);
     expect(pb().authStore.isValid).toBe(true);
+    expect(track).not.toHaveBeenCalled();
   });
 
   it("without a token offers no button", () => {

@@ -37,7 +37,7 @@ export default async function FaqPage() {
         />
       )}
       <LiveRefresh subs={[{ collection: "faqs" }, { collection: "faq_categories" }]} />
-      <div className="mx-auto flex w-full max-w-contenido flex-col gap-16 px-5 pt-8 pb-20 md:px-12 lg:gap-30 lg:pt-10 lg:pb-12">
+      <div className="contenedor flex flex-col gap-16 pt-12 pb-20 lg:gap-30">
         <FaqHero />
         <div className="flex flex-col gap-10 lg:flex-row lg:gap-0 lg:pl-6">
           <FaqNav groups={groups ?? []} />

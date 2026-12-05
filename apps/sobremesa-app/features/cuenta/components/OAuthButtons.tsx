@@ -47,10 +47,9 @@ export function OAuthButtons() {
             key={p.name}
             type="button"
             variant="outline"
-            size="lg"
             disabled={pending}
             onClick={() => signIn(p.name)}
-            className={p.name === "google" ? "border-input bg-papel text-base text-foreground" : "text-base"}
+            className={p.name === "google" ? "bg-papel text-foreground" : undefined}
           >
             {p.name === "google" && <GoogleLogo className="size-5" />}
             {t("auth.oauth", { provider: p.displayName })}

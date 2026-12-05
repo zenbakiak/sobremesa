@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Media, Note } from "@sobremesa/shared";
 import { toast } from "sonner";
+import { track } from "@/lib/analytics";
 import { useLive } from "@/lib/live";
 import { t } from "@/lib/i18n";
 import { StaleNotice } from "../../editor/components/StaleNotice";
@@ -66,6 +67,7 @@ export function PasteForm({
           done < total ? t("pegarRecuerdo.uploading", { done: done + 1, total }) : t("pegarRecuerdo.sending"),
         ),
       );
+      track("memory_submitted", { memory_kind: values.kind });
       setSent(true);
     } catch (err) {
       const { fields, message } = pasteErrors(err, values.kind);

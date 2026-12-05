@@ -1,10 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { Suspense } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { server } from "@/lib/test/msw";
-import ReviewRecipePage from "./page";
+import { ReviewRecipePreview } from "./preview";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/live", () => ({ useLive: () => {} }));
@@ -38,13 +37,10 @@ describe("/plataforma/moderacion/recetas/[id]", () => {
       ),
       http.get("*/api/sobremesa/stats", () => HttpResponse.json({})),
     );
-    const params = Promise.resolve({ id: "r1" });
     await act(async () => {
       render(
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-          <Suspense>
-            <ReviewRecipePage params={params} />
-          </Suspense>
+          <ReviewRecipePreview id="r1" />
         </QueryClientProvider>,
       );
     });

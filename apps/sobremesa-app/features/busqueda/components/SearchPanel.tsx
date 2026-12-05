@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftIcon, SearchIcon } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { track } from "@/lib/analytics";
 import { t } from "@/lib/i18n";
 import { searchHref } from "../params";
 import { suggestionsQuery } from "../queries";
@@ -43,6 +44,7 @@ export function SearchPanel() {
   }
 
   function search(text: string) {
+    track("search_submitted");
     addRecent(browserStore(), text);
     setOpen(false);
     router.push(searchHref({ q: text.trim() }));

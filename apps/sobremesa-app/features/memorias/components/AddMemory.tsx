@@ -8,7 +8,7 @@ import { AddMemoryLink } from "./AddMemoryLink";
 export function AddMemory({ slug, hasMemories }: { slug: string; hasMemories: boolean }) {
   return (
     <section aria-labelledby="receta-recuerdo" className="recuerdo-fondo">
-      <div className="mx-auto flex w-full max-w-contenido flex-col items-center gap-5 px-5 py-8 text-center md:py-10">
+      <div className="contenedor flex flex-col items-center gap-5 py-8 text-center md:py-10">
         <h2 id="receta-recuerdo" className="font-serif text-2xl font-bold text-cafe md:text-3xl">
           {t("addMemory.question")}
         </h2>

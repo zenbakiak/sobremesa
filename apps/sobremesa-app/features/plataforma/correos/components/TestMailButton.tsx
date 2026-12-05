@@ -18,14 +18,7 @@ export function TestMailButton({ template, mail }: { template: MailTemplate; mai
   const send = useMutation({ mutationFn: () => sendTestMail(template, mail) });
   return (
     <div className="flex flex-col items-start gap-3">
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        disabled={send.isPending}
-        onClick={() => send.mutate()}
-        className="text-base"
-      >
+      <Button type="button" variant="outline" disabled={send.isPending} onClick={() => send.mutate()}>
         {send.isPending ? t("mailAdmin.testSending") : t("mailAdmin.test")}
       </Button>
       {send.isError && (

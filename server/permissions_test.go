@@ -232,3 +232,57 @@ func TestUpsertAdmin(t *testing.T) {
 		t.Fatalf("role = %v", role)
 	}
 }
+
+// Criterion 5 of PRD-22: the shared cache never shows an anonymous visitor what only a session may read, even
+// right after the author read it, and unpublishing hides it at once (caching.go).
+func TestCachedReadsKeepVisibility(t *testing.T) {
+	e, _ := cacheEnv(t, nil, nil)
+	pub := e.recipe("author", map[string]any{"title": "Publicada", "status": "published"})
+	draft := e.recipe("author", map[string]any{"title": "Borrador"})
+	shown := e.note("author", map[string]any{"recipe": pub.Id, "kind": "memory", "title": "Pública", "status": "published"})
+	private := e.note("author", map[string]any{"recipe": pub.Id, "kind": "memory", "title": "Privada"})
+
+	recipes, notes := "/api/collections/recipes/records", "/api/collections/notes/records"
+	cases := []struct {
+		url    string
+		titles []string // anonymous list; nil = a view that must be 404
+	}{
+		{recipes, []string{"Publicada"}},
+		{recipes + "?expand=author", []string{"Publicada"}},
+		{recipes + "/" + draft.Id, nil},
+		{notes, []string{"Pública"}},
+		{notes + "?expand=recipe", []string{"Pública"}},
+		{notes + "/" + private.Id, nil},
+	}
+	for _, c := range cases {
+		e.must(e.do("author", "GET", c.url, nil), 200) // she sees her drafts…
+		for _, want := range []string{"miss", "hit"} { // …the cache never hands them on
+			got := e.do("", "GET", c.url, nil)
+			if c.titles == nil {
+				e.must(got, 404)
+				continue
+			}
+			e.must(got, 200)
+			xcache(t, got, want)
+			if titles := got.titles(); !equal(titles, c.titles) {
+				t.Fatalf("anonymous %s (%s) = %v, want %v", c.url, want, titles, c.titles)
+			}
+		}
+	}
+	e.must(e.do("", "GET", recipes+"/"+pub.Id, nil), 200)
+	e.must(e.do("", "GET", notes+"/"+shown.Id, nil), 200)
+
+	pub.Set("status", "archived")
+	if err := e.app.Save(pub); err != nil {
+		t.Fatal(err)
+	}
+	e.must(e.do("", "GET", recipes+"/"+pub.Id, nil), 404)
+	if got := e.must(e.do("", "GET", recipes, nil), 200); len(got.items()) != 0 {
+		t.Fatalf("archived recipe still listed: %s", got.Raw)
+	}
+	shown.Set("status", "archived")
+	if err := e.app.Save(shown); err != nil {
+		t.Fatal(err)
+	}
+	e.must(e.do("", "GET", notes+"/"+shown.Id, nil), 404)
+}

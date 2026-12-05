@@ -2,6 +2,7 @@ import type PocketBase from "pocketbase";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { Ingredient, Recipe, SearchPage } from "@sobremesa/shared";
 import type { RecipeCardData } from "@/components/RecipeCard";
+import { cacheMode } from "@/lib/cache";
 import { label } from "@/lib/i18n";
 import { pb, serverPb } from "@/lib/pb";
 import type { SearchState } from "./params";
@@ -41,6 +42,7 @@ export async function searchRecipes(
   try {
     return toSearchResult(await client.send("/api/sobremesa/search", { query: searchApiQuery(s) }));
   } catch (err) {
+    if (cacheMode(process.env).edge) throw err; // a 5xx the edge won't keep (lib/cache.ts publicRead)
     console.error("search: could not search recipes", err);
     return null;
   }
@@ -58,6 +60,7 @@ export async function getIngredientOptions(client: PocketBase = serverPb()): Pro
       .map((ing) => ({ key: ing.key, name: label(ing.name) }))
       .sort((a, b) => a.name.localeCompare(b.name, "es"));
   } catch (err) {
+    if (cacheMode(process.env).edge) throw err; // a 5xx the edge won't keep (lib/cache.ts publicRead)
     console.error("search: could not load the ingredients", err);
     return [];
   }

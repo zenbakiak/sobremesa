@@ -18,7 +18,7 @@ export function SlidesView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Button asChild variant="secondary" size="lg" className="self-start text-base">
+      <Button asChild variant="secondary" className="self-start">
         <Link href="/plataforma/portada/new">
           <PlusIcon aria-hidden />
           {t("heroSlides.new")}

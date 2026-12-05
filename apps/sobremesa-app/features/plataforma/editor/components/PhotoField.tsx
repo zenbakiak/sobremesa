@@ -118,7 +118,7 @@ export function PhotoField({
           <Button
             asChild
             variant="secondary"
-            className="cursor-pointer text-base peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:pointer-events-none peer-disabled:opacity-50"
+            className="peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:pointer-events-none peer-disabled:opacity-50"
           >
             <label htmlFor={id}>{t("recipeForm.photoPick")}</label>
           </Button>

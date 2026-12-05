@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volvemos en un momento · Sobremesa</title>
+<meta name="description" content="Sobremesa se está actualizando. Volvemos en unos minutos.">
+<meta name="robots" content="noindex">
+<!-- Se recarga sola cada 2 minutos: cuando el sitio vuelve, la persona entra sin hacer nada. -->
+<meta http-equiv="refresh" content="120;url=/">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair:ital,opsz,wght@0,12,400;0,12,600;1,12,400&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · v2.0.0 · page: mantenimiento (estática, Cloudflare R2) · genre: editorial · theme: the project's own (apps/sobremesa-app/app/globals.css) · shape: Letter, one screen · signature: la mesa larga que se pierde a lo lejos (faq-mesa.webp)
+ * critique: one screen, one idea (we are setting the table), the project's tokens copied verbatim, no invented ETA or status
+ * Mismos tokens que apps/sobremesa-app/app/globals.css: si cambia la paleta allá, cópiala aquí. */
+:root {
+  --crema: #fcf9e9;
+  --tinta: #2c2a29;
+  --cafe: #5f4e3a;
+  --calendula: #e6511b;
+  --cobalto: #1e4282;
+  --primary: color-mix(in oklab, var(--calendula) 72%, var(--tinta));
+  --borde: color-mix(in oklab, var(--cafe) 25%, transparent);
+  --font-titulo: "Playfair", Georgia, "Times New Roman", serif;
+  --contenido: 72rem;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--crema);
+  color: var(--tinta);
+  font-family: var(--font-titulo);
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+header { width: 100%; max-width: var(--contenido); margin-inline: auto; padding: 1.5rem 1.25rem; }
+header img { display: block; width: 9rem; height: auto; }
+.cenefa {
+  height: 1.5rem;
+  background: url("/_mantenimiento/cenefa.webp") left center / auto 100% repeat-x;
+}
+main {
+  flex: 1;
+  display: grid;
+  align-items: center;
+  gap: 2.5rem;
+  width: 100%;
+  max-width: var(--contenido);
+  margin-inline: auto;
+  padding: 3rem 1.25rem 5rem;
+}
+.mesa { width: min(100%, 18rem); height: auto; justify-self: center; }
+h1 {
+  margin: 0 0 1rem;
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--cafe);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+p { margin: 0 0 2rem; max-width: 40ch; font-style: italic; color: var(--cafe); }
+.acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+.boton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 1.75rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--crema);
+  font: 500 1.125rem/1 var(--font-titulo);
+  text-decoration: none;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+.boton:hover { background: color-mix(in oklab, var(--primary) 85%, var(--tinta)); }
+.boton:active { transform: translateY(1px); }
+.correo { color: var(--tinta); text-underline-offset: 0.2em; }
+.correo:hover { color: var(--cobalto); }
+a:focus-visible { outline: 2px solid var(--cobalto); outline-offset: 3px; }
+footer {
+  border-top: 1px solid var(--borde);
+  padding: 1.5rem 1.25rem;
+  font-size: 1rem;
+  color: var(--cafe);
+  text-align: center;
+}
+@media (min-width: 48rem) {
+  header, footer { padding-inline: 3.75rem; }
+  /* header shares main's cap so the logo sits on the text column's edge */
+  main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4rem; padding-inline: 3.75rem; }
+  .mesa { order: 2; width: min(100%, 26rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boton { transition: none; }
+  .boton:active { transform: none; }
+}
+</style>
+</head>
+<body>
+<header><img src="/_mantenimiento/sobremesa-logo.png" alt="Sobremesa" width="386" height="83"></header>
+<div class="cenefa" role="presentation"></div>
+<main>
+  <img class="mesa" src="/_mantenimiento/faq-mesa.webp" alt="Dibujo de una mesa larga puesta que se pierde a lo lejos" width="609" height="736">
+  <div>
+    <h1>Estamos poniendo la mesa</h1>
+    <p>Sobremesa vuelve en unos minutos. Esta página se recarga sola cuando estemos listos.</p>
+    <div class="acciones">
+      <a class="boton" href="/">Intentar de nuevo</a>
+      <a class="correo" href="mailto:hola@sobremesa.eat">hola@sobremesa.eat</a>
+    </div>
+  </div>
+</main>
+<footer>Un recetario de  comidas y memorias familiares, parte del <a href="https://www.labnuevoleon.mx/" target="_blank" rel="noopener">LABNL</a>.</footer>
+</body>
+</html>

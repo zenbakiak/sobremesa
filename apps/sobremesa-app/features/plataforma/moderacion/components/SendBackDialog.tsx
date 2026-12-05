@@ -43,7 +43,7 @@ export function SendBackDialog({
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button type="button" variant="outline" size="lg" disabled={disabled} className="text-base">
+        <Button type="button" variant="outline" disabled={disabled}>
           {t("moderation.sendBack")}
         </Button>
       </AlertDialogTrigger>

@@ -1,8 +1,9 @@
+import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
-import type PocketBase from "pocketbase";
 import { ClientResponseError } from "pocketbase";
 import type { Media, Recipe, Term } from "@sobremesa/shared";
 import type { RecipeCardData } from "@/components/RecipeCard";
+import { authorTags, publicLife, publicRead, tags } from "@/lib/cache";
 import { serverPb } from "@/lib/pb";
 
 export const LATEST_RECIPES_LIMIT = 7;
@@ -18,16 +19,14 @@ export function latestRecipesQuery() {
 }
 
 /** Newest published recipes for server components. A PocketBase error yields an empty list (the section shows its
- *  empty state) instead of breaking the page. */
-export async function getLatestRecipes(pb: PocketBase = serverPb()): Promise<RecipeCardData[]> {
+ *  empty state) instead of breaking the page. With the edge on it is thrown instead (lib/cache.ts publicRead). */
+export async function getLatestRecipes(): Promise<RecipeCardData[]> {
   const { page, perPage, options } = latestRecipesQuery();
-  try {
-    const res = await pb.collection("recipes").getList<RecipeCardData>(page, perPage, options);
-    return res.items;
-  } catch (err) {
-    console.error("home: could not list the latest recipes", err);
-    return [];
-  }
+  return publicRead(
+    async () => (await cachedRecipes(page, perPage, options)).items,
+    [],
+    "home: could not list the latest recipes",
+  );
 }
 
 export const RECIPES_PER_PAGE = 24;
@@ -49,19 +48,18 @@ export function recipeListQuery({ page, termIds }: { page: number; termIds: stri
 
 export type RecipePage = { items: RecipeCardData[]; page: number; totalPages: number; totalItems: number };
 
-/** One page of published recipes. A PocketBase error yields an empty page (the list shows its empty state). */
-export async function getRecipeList(
-  params: { page: number; termIds: string[] },
-  pb: PocketBase = serverPb(),
-): Promise<RecipePage> {
+/** One page of published recipes. A PocketBase error yields an empty page (the list shows its empty state).
+ * With the edge on it is thrown instead (lib/cache.ts publicRead). */
+export async function getRecipeList(params: { page: number; termIds: string[] }): Promise<RecipePage> {
   const { page, perPage, options } = recipeListQuery(params);
-  try {
-    const res = await pb.collection("recipes").getList<RecipeCardData>(page, perPage, options);
-    return { items: res.items, page: res.page, totalPages: res.totalPages, totalItems: res.totalItems };
-  } catch (err) {
-    console.error("recipes: could not list recipes", err);
-    return { items: [], page, totalPages: 0, totalItems: 0 };
-  }
+  return publicRead(
+    async () => {
+      const res = await cachedRecipes(page, perPage, options);
+      return { items: res.items, page: res.page, totalPages: res.totalPages, totalItems: res.totalItems };
+    },
+    { items: [], page, totalPages: 0, totalItems: 0 },
+    "recipes: could not list recipes",
+  );
 }
 
 /** A recipe as its page shows it: the card's data (its `color` included), with each term's taxonomy expanded too (for
@@ -70,53 +68,32 @@ export async function getRecipeList(
 export type RecipeDetail = RecipeCardData;
 
 /** A published recipe by slug, or null. Memoized per request: metadata and page share one fetch. A PocketBase error
- *  other than "not found" is logged and also yields null (the visitor sees a 404 instead of a broken page). */
-export const getRecipe = cache(async (slug: string): Promise<RecipeDetail | null> => {
-  const pb = serverPb();
-  try {
-    return await pb
-      .collection("recipes")
-      .getFirstListItem<RecipeDetail>(pb.filter('slug = {:slug} && status = "published"', { slug }), {
-        expand: "author,terms,terms.taxonomy",
-      });
-  } catch (err) {
-    if (!(err instanceof ClientResponseError && err.status === 404))
-      console.error("recipes: could not load", slug, err);
-    return null;
-  }
-});
+ *  other than "not found" is logged and also yields null (the visitor sees a 404 instead of a broken page); with the
+ *  edge on it is thrown instead, so the edge never keeps that 404 (lib/cache.ts publicRead). */
+export const getRecipe = cache((slug: string) =>
+  publicRead(() => cachedRecipe(slug), null, "recipes: could not load", slug),
+);
 
-/** Published versions of the same recipe: the one it is a variant of and the ones that are variants of it. */
-export async function getVariants(
-  r: Pick<Recipe, "id" | "variant_of">,
-  pb: PocketBase = serverPb(),
-): Promise<RecipeCardData[]> {
-  try {
-    return await pb.collection("recipes").getFullList<RecipeCardData>({
-      filter: pb.filter('status = "published" && (variant_of = {:id} || id = {:parent})', {
-        id: r.id,
-        parent: r.variant_of,
-      }),
-      sort: "-published_at",
-      expand: "author,terms",
-    });
-  } catch (err) {
-    console.error("recipes: could not list the variants of", r.id, err);
-    return [];
-  }
+/** Published versions of the same recipe: the one it is a variant of and the ones that are variants of it.
+ *  None if PocketBase fails. With the edge on it is thrown instead (lib/cache.ts publicRead). */
+export async function getVariants(r: Pick<Recipe, "id" | "variant_of">): Promise<RecipeCardData[]> {
+  return publicRead(
+    () => cachedVariants(r.id, r.variant_of),
+    [],
+    "recipes: could not list the variants of",
+    r.id,
+  );
 }
 
-/** The extra photos of a recipe's story (PRD-18), in their order. None if PocketBase fails: the story shows the rest. */
-export async function getStoryMedia(recipeId: string, pb: PocketBase = serverPb()): Promise<Media[]> {
-  try {
-    return await pb.collection("media").getFullList<Media>({
-      filter: pb.filter("recipe = {:id}", { id: recipeId }),
-      sort: "sort,created",
-    });
-  } catch (err) {
-    console.error("recipes: could not list the story photos of", recipeId, err);
-    return [];
-  }
+/** The extra photos of a recipe's story (PRD-18), in their order. None if PocketBase fails: the story shows the rest.
+ * With the edge on it is thrown instead (lib/cache.ts publicRead). */
+export async function getStoryMedia(recipeId: string): Promise<Media[]> {
+  return publicRead(
+    () => cachedStoryMedia(recipeId),
+    [],
+    "recipes: could not list the story photos of",
+    recipeId,
+  );
 }
 
 /** A card of "Recetas relacionadas", as `GET /api/sobremesa/recipes/{id}/related` sends it (docs/api.md). `label` is
@@ -147,17 +124,85 @@ function toRelated(v: unknown): RelatedRecipe | null {
 }
 
 /** Recipes like this one (content, region and occasion), at most RELATED_LIMIT. A server error or an unexpected
- *  response yields none: the band is left out and the page still renders. */
-export async function getRelated(recipeId: string, pb: PocketBase = serverPb()): Promise<RelatedRecipe[]> {
+ *  response yields none: the band is left out and the page still renders. With the edge on it is thrown instead (lib/cache.ts publicRead). */
+export async function getRelated(recipeId: string): Promise<RelatedRecipe[]> {
+  return publicRead(
+    async () => {
+      const body = await cachedRelated(recipeId);
+      const items = (body as { items?: unknown } | null)?.items;
+      if (!Array.isArray(items)) throw new Error("unexpected response (no items)");
+      return items.flatMap((item) => toRelated(item) ?? []).slice(0, RELATED_LIMIT);
+    },
+    [],
+    "recipes: could not list the recipes related to",
+    recipeId,
+  );
+}
+
+// The reads above, kept in the cache (PRD-22) with the tags whose saves change them. They throw on a PocketBase
+// error, which Next never keeps; the functions above degrade or rethrow it (publicRead).
+
+async function cachedRecipes(
+  page: number,
+  perPage: number,
+  options: { filter: string; sort: string; expand: string },
+) {
+  "use cache";
+  cacheLife(publicLife);
+  const res = await serverPb().collection("recipes").getList<RecipeCardData>(page, perPage, options);
+  cacheTag(tags.recipes, tags.taxonomy, ...authorTags(res.items));
+  return res;
+}
+
+/** null (not published, or no such slug) is kept too: `recipes` is invalidated when it gets published. */
+async function cachedRecipe(slug: string): Promise<RecipeDetail | null> {
+  "use cache";
+  cacheLife(publicLife);
+  cacheTag(tags.recipes, tags.taxonomy);
+  const pb = serverPb();
   try {
-    const body: unknown = await pb.send(`/api/sobremesa/recipes/${encodeURIComponent(recipeId)}/related`, {
-      query: { limit: RELATED_LIMIT },
-    });
-    const items = (body as { items?: unknown } | null)?.items;
-    if (!Array.isArray(items)) throw new Error("unexpected response (no items)");
-    return items.flatMap((item) => toRelated(item) ?? []).slice(0, RELATED_LIMIT);
+    const recipe = await pb
+      .collection("recipes")
+      .getFirstListItem<RecipeDetail>(pb.filter('slug = {:slug} && status = "published"', { slug }), {
+        expand: "author,terms,terms.taxonomy",
+      });
+    cacheTag(tags.recipe(recipe.id), ...authorTags([recipe]));
+    return recipe;
   } catch (err) {
-    console.error("recipes: could not list the recipes related to", recipeId, err);
-    return [];
+    if (err instanceof ClientResponseError && err.status === 404) return null;
+    throw err;
   }
+}
+
+async function cachedVariants(id: string, parent: string) {
+  "use cache";
+  cacheLife(publicLife);
+  const pb = serverPb();
+  const items = await pb.collection("recipes").getFullList<RecipeCardData>({
+    filter: pb.filter('status = "published" && (variant_of = {:id} || id = {:parent})', { id, parent }),
+    sort: "-published_at",
+    expand: "author,terms",
+  });
+  cacheTag(tags.recipes, tags.taxonomy, ...authorTags(items));
+  return items;
+}
+
+async function cachedStoryMedia(recipeId: string) {
+  "use cache";
+  cacheLife(publicLife);
+  cacheTag(tags.media, tags.recipe(recipeId));
+  const pb = serverPb();
+  return pb.collection("media").getFullList<Media>({
+    filter: pb.filter("recipe = {:id}", { id: recipeId }),
+    sort: "sort,created",
+  });
+}
+
+async function cachedRelated(recipeId: string): Promise<unknown> {
+  "use cache";
+  cacheLife(publicLife);
+  cacheTag(tags.recipes, tags.taxonomy);
+  return serverPb().send(`/api/sobremesa/recipes/${encodeURIComponent(recipeId)}/related`, {
+    query: { limit: RELATED_LIMIT },
+  });
 }

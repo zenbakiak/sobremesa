@@ -7,6 +7,9 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://127.0.0.1:3
  *  (next.config.ts), but a client-side navigation through a redirect drops the `#contacto`. */
 export const CONTACT_HREF = "/preguntas-frecuentes#contacto";
 
+/** The Laboratorio Social LabNL, credited at the foot of every page. */
+export const LABNL_HREF = "https://www.labnuevoleon.mx/";
+
 /** A person's public profile (PRD-17): where every author's name leads. */
 export const profileHref = (id: string) => `/perfil/${encodeURIComponent(id)}`;
 
@@ -23,8 +26,8 @@ export const menuLinks: NavLink[] = [
 ];
 
 /** Pages of the account menu (Figma 357:3947, PRD-07 and PRD-11); "Mis eventos" and "Calendario" are out of scope
- *  (PRD-00). `moderation` is only for editors and admins, `heroSlides` (the home's hero, PRD-14), `faqs` (PRD-16)
- *  and `mail` (PRD-20) for admins (lib/roles.ts). */
+ *  (PRD-00). `moderation` is only for editors and admins, `heroSlides` (the home's hero, PRD-14), `faqs` (PRD-16),
+ *  `legal` (the legal pages, issue #91) and `mail` (PRD-20) for admins (lib/roles.ts). */
 export const accountLinks = {
   recipes: { href: "/plataforma/recetas", label: "account.recipes" },
   memories: { href: "/plataforma/memorias", label: "account.memories" },
@@ -32,6 +35,7 @@ export const accountLinks = {
   moderation: { href: "/plataforma/moderacion", label: "account.moderation" },
   heroSlides: { href: "/plataforma/portada", label: "account.heroSlides" },
   faqs: { href: "/plataforma/preguntas", label: "account.faqs" },
+  legal: { href: "/plataforma/legales", label: "account.legal" },
   mail: { href: "/plataforma/correos", label: "account.mail" },
   profile: { href: "/cuenta/perfil", label: "account.profile" },
   settings: { href: "/cuenta/configuracion", label: "account.settings" },
@@ -53,4 +57,10 @@ export const footerColumns: { title: string; links: NavLink[] }[] = [
       { href: CONTACT_HREF, label: "nav.contact" },
     ],
   },
+];
+
+/** The legal pages (issue #91), in the footer's bottom strip: each lives at /<slug> (server/migrations/9k_legal_pages.go). */
+export const legalLinks: NavLink[] = [
+  { href: "/aviso-de-privacidad", label: "footer.privacy" },
+  { href: "/terminos-y-condiciones", label: "footer.terms" },
 ];

@@ -11,8 +11,8 @@ export function TableQuote() {
   return (
     <section className="relative overflow-hidden bg-papel">
       <Image src={tiles} alt="" fill sizes="100vw" className="object-cover opacity-10" />
-      <div className="relative mx-auto flex w-full max-w-contenido flex-col items-center gap-10 px-5 py-14 md:gap-14 md:px-40 md:py-20">
-        <figure className="flex w-full flex-col gap-6 text-cafe">
+      <div className="relative contenedor flex flex-col items-center gap-10 py-14 md:gap-14 md:py-20">
+        <figure className="flex w-full flex-col gap-6 text-cafe md:px-25">
           <blockquote className="font-titulo text-xl leading-snug font-semibold tracking-cita md:text-3xl">
             {t("home.quote")}
           </blockquote>

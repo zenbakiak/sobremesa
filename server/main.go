@@ -102,25 +102,30 @@ func register(app core.App) {
 	registerProfileHooks(app)
 	registerMailHooks(app)
 	registerDigests(app)
+	registerCacheHooks(app)
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
-		se.Router.GET("/api/sobremesa/search", searchHandler)
-		se.Router.GET("/api/sobremesa/graph", graphHandler)
-		se.Router.GET("/api/sobremesa/recipes/{id}/related", relatedHandler)
-		se.Router.POST("/api/sobremesa/track", trackHandler)
-		se.Router.POST("/api/sobremesa/like", likeHandler)
-		se.Router.GET("/api/sobremesa/stats", statsHandler)
-		se.Router.GET("/api/sobremesa/stats/daily", dailyStatsHandler)
-		se.Router.GET("/api/sobremesa/memories", memoriesHandler)
-		se.Router.GET("/api/sobremesa/likes/mine", myLikesHandler)
-		se.Router.GET("/api/sobremesa/profiles/{id}", profileHandler)
-		se.Router.GET("/api/sobremesa/profiles/{id}/favorites", profileFavoritesHandler)
-		se.Router.GET("/api/sobremesa/mail/preview/{template}/{mail}", mailPreviewHandler).Bind(apis.RequireAuth())
-		se.Router.POST("/api/sobremesa/mail/test", mailTestHandler).Bind(apis.RequireAuth())
-		se.Router.GET("/api/sobremesa/mail/unsubscribe", unsubscribeHandler)
-		se.Router.POST("/api/sobremesa/mail/unsubscribe", unsubscribeHandler)
-		se.Router.POST("/api/sobremesa/account/delete-request", deleteRequestHandler).Bind(apis.RequireAuth("users"))
-		se.Router.POST("/api/sobremesa/account/delete", deleteAccountHandler)
+		startCache(se.App)
+		se.Router.BindFunc(collectionCache)
+		// Public routes are cached for anonymous visitors (caching.go); memories and favorites carry the caller's hearts,
+		// bookmarks or own list, so they stay off the edge. The rest are never stored.
+		se.Router.GET("/api/sobremesa/search", searchHandler).BindFunc(routeCache("search", false, searchTags))
+		se.Router.GET("/api/sobremesa/graph", graphHandler).BindFunc(routeCache("graph", false, graphTags))
+		se.Router.GET("/api/sobremesa/recipes/{id}/related", relatedHandler).BindFunc(routeCache("related", false, relatedTags))
+		se.Router.POST("/api/sobremesa/track", trackHandler).BindFunc(noStore)
+		se.Router.POST("/api/sobremesa/like", likeHandler).BindFunc(noStore)
+		se.Router.GET("/api/sobremesa/stats", statsHandler).BindFunc(noStore)
+		se.Router.GET("/api/sobremesa/stats/daily", dailyStatsHandler).BindFunc(noStore)
+		se.Router.GET("/api/sobremesa/memories", memoriesHandler).BindFunc(routeCache("memories", false, nil))
+		se.Router.GET("/api/sobremesa/likes/mine", myLikesHandler).BindFunc(noStore)
+		se.Router.GET("/api/sobremesa/profiles/{id}", profileHandler).BindFunc(routeCache("profiles", true, profileTags))
+		se.Router.GET("/api/sobremesa/profiles/{id}/favorites", profileFavoritesHandler).BindFunc(routeCache("profiles", true, nil))
+		se.Router.GET("/api/sobremesa/mail/preview/{template}/{mail}", mailPreviewHandler).BindFunc(noStore).Bind(apis.RequireAuth())
+		se.Router.POST("/api/sobremesa/mail/test", mailTestHandler).BindFunc(noStore).Bind(apis.RequireAuth())
+		se.Router.GET("/api/sobremesa/mail/unsubscribe", unsubscribeHandler).BindFunc(noStore)
+		se.Router.POST("/api/sobremesa/mail/unsubscribe", unsubscribeHandler).BindFunc(noStore)
+		se.Router.POST("/api/sobremesa/account/delete-request", deleteRequestHandler).BindFunc(noStore).Bind(apis.RequireAuth("users"))
+		se.Router.POST("/api/sobremesa/account/delete", deleteAccountHandler).BindFunc(noStore)
 		se.Router.GET("/api/sobremesa/health", func(e *core.RequestEvent) error {
 			return e.JSON(200, map[string]string{"status": "ok"})
 		})
@@ -149,22 +154,38 @@ func upsertAdmin(app core.App, email, password string) error {
 // applyStorageEnv points file storage (and backups) at any S3-compatible bucket:
 // AWS S3, Cloudflare R2, Google Cloud Storage (HMAC interop), MinIO, Backblaze B2…
 // Without STORAGE_S3_BUCKET files stay on local disk (pb_data/storage).
+// BACKUPS_S3_BUCKET sends backups to their own bucket and key; without it they follow STORAGE_S3_*.
 func applyStorageEnv(app core.App) error {
-	bucket := os.Getenv("STORAGE_S3_BUCKET")
-	if bucket == "" {
+	files, filesOK := s3FromEnv("STORAGE_S3_")
+	backups, backupsOK := s3FromEnv("BACKUPS_S3_")
+	if !filesOK && !backupsOK {
 		return nil
 	}
-	s3 := core.S3Config{
+	settings := app.Settings()
+	if filesOK {
+		settings.S3 = files
+		settings.Backups.S3 = files
+	}
+	if backupsOK {
+		settings.Backups.S3 = backups
+	}
+	return app.Save(settings)
+}
+
+// s3FromEnv reads PREFIX_BUCKET, _REGION, _ENDPOINT, _ACCESS_KEY, _SECRET and _FORCE_PATH_STYLE;
+// false when PREFIX_BUCKET is empty.
+func s3FromEnv(prefix string) (core.S3Config, bool) {
+	bucket := os.Getenv(prefix + "BUCKET")
+	if bucket == "" {
+		return core.S3Config{}, false
+	}
+	return core.S3Config{
 		Enabled:        true,
 		Bucket:         bucket,
-		Region:         envStr("STORAGE_S3_REGION", "auto"),
-		Endpoint:       os.Getenv("STORAGE_S3_ENDPOINT"),
-		AccessKey:      os.Getenv("STORAGE_S3_ACCESS_KEY"),
-		Secret:         os.Getenv("STORAGE_S3_SECRET"),
-		ForcePathStyle: os.Getenv("STORAGE_S3_FORCE_PATH_STYLE") == "true",
-	}
-	settings := app.Settings()
-	settings.S3 = s3
-	settings.Backups.S3 = s3
-	return app.Save(settings)
+		Region:         envStr(prefix+"REGION", "auto"),
+		Endpoint:       os.Getenv(prefix + "ENDPOINT"),
+		AccessKey:      os.Getenv(prefix + "ACCESS_KEY"),
+		Secret:         os.Getenv(prefix + "SECRET"),
+		ForcePathStyle: os.Getenv(prefix+"FORCE_PATH_STYLE") == "true",
+	}, true
 }

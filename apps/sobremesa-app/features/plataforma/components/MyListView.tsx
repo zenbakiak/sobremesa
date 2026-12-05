@@ -52,7 +52,7 @@ export function MyListView({ kind, state }: { kind: ContentKind; state: ListStat
           <div className="flex flex-col items-start gap-4">
             <p className="text-xl text-cafe italic">{t(`${kind.messages}.empty`)}</p>
             {/* A memory starts in a recipe's album: the empty list points to the recipes. */}
-            <Button asChild size="lg" className="text-lg">
+            <Button asChild size="lg">
               <Link href={kind.newHref ?? RECIPES.site}>
                 {t(kind.newHref ? `${kind.messages}.add` : "myMemories.browse")}
               </Link>

@@ -71,6 +71,17 @@ Enlace a un nodo: `https://www.figma.com/design/CA2dcYBkrDW7WEd1mvuwbQ/Sobremesa
 - No hay diseño móvil de cabecera/pie; la versión de 402 px es interpretación (pie apilado, "Escribir receta" oculto).
 - El naranja caléndula (`primary`) da 3.57:1 sobre crema: solo texto grande. Falta un tono oscuro para botones con texto chico.
 
+## Artefactos de Claude (sin costo de lecturas)
+
+Hechos a partir del sitio local. Son privados; para verlos hay que pedir acceso.
+
+- [Sistema de diseño](https://claude.ai/artifact/6ceu8V9s5eNh6hWVVn932N): tokens, tipografía, botones y estados.
+- [Pantallas y flujos](https://claude.ai/artifact/6UkKTGUmojCVJobAFd55HA): capturas de 12 flujos, en escritorio y teléfono.
+- [Lienzo de componentes y pantallas](https://claude.ai/artifact/JSs63PBs5jrRcthAKQpVWK): la librería de componentes y las
+  30 pantallas en escritorio, editables y enlazadas como prototipo. Es el lugar para proponer cambios de diseño con IA
+  antes de pasarlos al código. La cabecera y el pie son componentes compartidos; los botones, campos y tarjetas están
+  copiados en cada pantalla.
+
 ## Assets
 
 `assets/` guarda los archivos descargados de Figma (las URLs del MCP caducan a los 7 días). Son fuente, no se sirven tal cual:

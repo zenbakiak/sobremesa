@@ -42,13 +42,7 @@ export function AudioRecorder({
             <span role="timer">{formatClock(seconds)}</span> {t("pegarRecuerdo.recordingOf")}
           </p>
         </div>
-        <Button
-          ref={stopRef}
-          type="button"
-          variant="secondary"
-          className="ml-auto h-11 px-5 text-base"
-          onClick={onStop}
-        >
+        <Button ref={stopRef} type="button" variant="secondary" className="ml-auto" onClick={onStop}>
           <SquareIcon aria-hidden className="fill-current" />
           {t("pegarRecuerdo.stop")}
         </Button>

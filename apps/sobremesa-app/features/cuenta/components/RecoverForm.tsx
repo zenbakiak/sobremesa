@@ -41,7 +41,7 @@ export function RecoverForm() {
           {...form.register("email")}
         />
         <FormMessage error={errors.root?.message} success={sent ? t("recover.sent") : undefined} />
-        <Button type="submit" variant="secondary" size="lg" disabled={isSubmitting} className="text-base">
+        <Button type="submit" variant="secondary" disabled={isSubmitting}>
           {t("recover.submit")}
         </Button>
       </form>

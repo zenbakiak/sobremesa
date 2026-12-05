@@ -12,5 +12,11 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   use: { baseURL, trace: "on-first-retry" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: { command: "pnpm dev", url: baseURL, reuseExistingServer: !process.env.CI, timeout: 120_000 },
+  // E2E_START=true runs the last `pnpm build` instead: the router only prefetches in production (navegacion.spec.ts).
+  webServer: {
+    command: process.env.E2E_START === "true" ? "pnpm start" : "pnpm dev",
+    url: baseURL,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  },
 });

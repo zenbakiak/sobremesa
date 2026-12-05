@@ -72,7 +72,7 @@ export function SearchFilters({
         <TermFilters filters={filters} refs={state.refs} />
       </div>
       <div className="flex flex-wrap items-center gap-4">
-        <Button type="submit" variant="secondary" size="lg" className="text-lg">
+        <Button type="submit" variant="secondary" size="lg">
           {t("recipes.apply")}
         </Button>
         {filtered && (

@@ -232,6 +232,18 @@
   }
 }
 
+/* The page column: header, titles, content and footer share its edges (they each had their own padding and didn't
+   line up). Bands that bleed edge to edge put it inside them. */
+@utility contenedor {
+  margin-inline: auto;
+  width: 100%;
+  max-width: var(--container-contenido);
+  padding-inline: 1.25rem;
+  @media (width >= 48rem) {
+    padding-inline: 3.75rem;
+  }
+}
+
 /* Recipe coverflow (Figma 247:115816): the active card in front, two smaller ones on each side, overlapping by
    140.75 px. `data-pos` is the distance to the active card ("far" beyond two); positions are measured from the 1440 px frame.
    On phones only the active card shows. */
@@ -363,8 +375,8 @@
   .recuerdo-fondo {
     background: var(--color-receta-velo) url("/recuerdo-mosaicos.webp") center / 77rem auto repeat;
   }
-  /* Related recipes: a row that starts aligned with the content (x 30 of the 1440 px frame, centered beyond it) and
-     runs to the right edge of the window, scrolling sideways. */
+  /* Related recipes: a row that starts aligned with the page column (`contenedor`, centered beyond 1440 px) and runs
+     to the right edge of the window, scrolling sideways. */
   .relacionadas-fila {
     --relacionadas-inicio: max(1.25rem, calc((100vw - var(--container-contenido)) / 2 + 1.25rem));
     padding-inline: var(--relacionadas-inicio) 1.25rem;
@@ -372,7 +384,7 @@
   }
   @media (width >= 48rem) {
     .relacionadas-fila {
-      --relacionadas-inicio: max(1.875rem, calc((100vw - var(--container-contenido)) / 2 + 1.875rem));
+      --relacionadas-inicio: max(3.75rem, calc((100vw - var(--container-contenido)) / 2 + 3.75rem));
     }
   }
 }

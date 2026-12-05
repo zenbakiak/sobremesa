@@ -62,7 +62,6 @@ export function PhotoCarousel({
           <Button
             variant="outline"
             size="icon-lg"
-            className="rounded-full"
             aria-label={t("about.previous")}
             disabled={!room.prev}
             onClick={() => move(-1)}
@@ -72,7 +71,6 @@ export function PhotoCarousel({
           <Button
             variant="outline"
             size="icon-lg"
-            className="rounded-full"
             aria-label={t("about.next")}
             disabled={!room.next}
             onClick={() => move(1)}

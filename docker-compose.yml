@@ -1,17 +1,24 @@
 # Full stack: docker compose up -d --build
 # Minimal self-hosting is just the `server` service (search falls back to full-text without the worker).
+# Cache (PRD-22, ADR-0014): ENABLE_CACHE=true + COMPOSE_PROFILES=cache + CACHE_PASSWORD in .env starts `cache`.
+# Images built by CI (docs/despliegue.md): IMAGE_PREFIX=ghcr.io/<owner>/sobremesa and IMAGE_TAG in .env, then
+# `docker compose pull && docker compose up -d --no-build`. Unset, `build` makes sobremesa-<service>:latest locally.
 services:
   server:
     build: ./server
+    image: ${IMAGE_PREFIX:-sobremesa}-server:${IMAGE_TAG:-latest}
     env_file: .env
     environment:
       WORKER_URL: http://worker:8091
+      ENABLE_CACHE: "${ENABLE_CACHE:-false}"
+      CACHE_URL: "redis://:${CACHE_PASSWORD:-}@cache:6379"
     volumes: ["${PB_DATA:-pb_data}:/pb_data"] # PB_DATA=./server/pb_data reuses the `make dev-server` database
     ports: ["${SERVER_PORT:-8090}:8090"]
     restart: unless-stopped
 
   worker:
     build: { context: ., dockerfile: worker/Dockerfile }
+    image: ${IMAGE_PREFIX:-sobremesa}-worker:${IMAGE_TAG:-latest}
     env_file: .env
     environment:
       PB_URL: http://server:8090
@@ -20,32 +27,74 @@ services:
     depends_on: [server]
     restart: unless-stopped
 
-  web:
-    build:
-      context: .
-      dockerfile: apps/web/Dockerfile
-      args:
-        NEXT_PUBLIC_PB_URL: "${PUBLIC_PB_URL:-http://localhost:8090}"
-        NEXT_PUBLIC_SITE_URL: "${PUBLIC_SITE_URL:-http://localhost:3000}"
-    environment:
-      PB_INTERNAL_URL: http://server:8090
-    ports: ["${WEB_PORT:-3000}:3000"]
-    depends_on: [server]
-    restart: unless-stopped
+  # Old web (apps/web): frozen (ADR-0008) and not deployed, so `docker compose up --build` skips it.
+  # Uncomment to build and run it again.
+  # web:
+  #   build:
+  #     context: .
+  #     dockerfile: apps/web/Dockerfile
+  #     args:
+  #       NEXT_PUBLIC_PB_URL: "${PUBLIC_PB_URL:-http://localhost:8090}"
+  #       NEXT_PUBLIC_SITE_URL: "${PUBLIC_SITE_URL:-http://localhost:3000}"
+  #   environment:
+  #     PB_INTERNAL_URL: http://server:8090
+  #   ports: ["${WEB_PORT:-3000}:3000"]
+  #   depends_on: [server]
+  #   restart: unless-stopped
 
-  # New web (apps/sobremesa-app, ADR-0008). Runs next to `web` so both can be compared; reuses the same API.
+  # New web (apps/sobremesa-app, ADR-0008). Reuses the same API.
   app:
+    image: ${IMAGE_PREFIX:-sobremesa}-app:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: apps/sobremesa-app/Dockerfile
       args:
         NEXT_PUBLIC_PB_URL: "${PUBLIC_PB_URL:-http://localhost:8090}"
         NEXT_PUBLIC_SITE_URL: "${PUBLIC_APP_URL:-http://localhost:3002}"
+        NEXT_PUBLIC_CONTACT_EMAIL: "${MAIL_CONTACT:-hola@sobremesa.eat}" # the contact on /preguntas-frecuentes
+        # Analytics (docs/analitica.md): empty = that tool is not loaded.
+        NEXT_PUBLIC_GA_MEASUREMENT_ID: "${GA_MEASUREMENT_ID:-}"
+        NEXT_PUBLIC_POSTHOG_KEY: "${POSTHOG_KEY:-}"
+        NEXT_PUBLIC_POSTHOG_HOST: "${POSTHOG_HOST:-}"
+        GIT_SHA: "${GIT_SHA:-}" # the release of the source maps: GIT_SHA=$(git rev-parse HEAD) docker compose …
+      # Source maps to PostHog (docs/analitica.md#source-maps): build secrets, not args. Unset = nothing uploaded.
+      secrets: [posthog_cli_token, posthog_cli_env_id]
     environment:
       PB_INTERNAL_URL: http://server:8090
+      ENABLE_CACHE: "${ENABLE_CACHE:-false}"
+      CACHE_URL: "redis://:${CACHE_PASSWORD:-}@cache:6379"
+      CLOUDFLARE_ZONE_ID: "${CLOUDFLARE_ZONE_ID:-}" # with a zone, public pages send s-maxage (the server purges)
+      # Server errors to PostHog (docs/analitica.md), read at run time: the NEXT_PUBLIC_* args above are fixed at build.
+      POSTHOG_KEY: "${POSTHOG_KEY:-}"
+      POSTHOG_HOST: "${POSTHOG_HOST:-}"
     ports: ["${APP_PORT:-3002}:3000"]
     depends_on: [server]
     restart: unless-stopped
+
+  # Shared cache for `server` and `app` (Valkey 8.1, RESP). Memory only: losing it loses nothing.
+  # In the `cache` profile so `docker compose up` without it stays as before; no ports: Docker network only.
+  cache:
+    image: valkey/valkey:8.1-alpine
+    profiles: [cache]
+    environment:
+      CACHE_PASSWORD: "${CACHE_PASSWORD:-}"
+    # Through sh so an empty password stops the container instead of starting Valkey without one.
+    command:
+      - sh
+      - -c
+      - >-
+        test -n "$$CACHE_PASSWORD" || { echo "cache: set CACHE_PASSWORD in .env" >&2; exit 1; };
+        exec valkey-server --maxmemory 128mb --maxmemory-policy allkeys-lru --io-threads 1
+        --save "" --appendonly no --requirepass "$$CACHE_PASSWORD"
+    mem_limit: 160m
+    restart: unless-stopped
+
+# Build secrets of `app`, read from the host's environment or .env (empty = no source maps uploaded).
+secrets:
+  posthog_cli_token:
+    environment: POSTHOG_CLI_TOKEN
+  posthog_cli_env_id:
+    environment: POSTHOG_CLI_ENV_ID
 
 volumes:
   pb_data:

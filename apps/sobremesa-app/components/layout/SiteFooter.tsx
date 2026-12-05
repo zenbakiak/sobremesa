@@ -1,14 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
-import { t } from "@/lib/i18n";
-import { footerColumns } from "@/lib/site-config";
+import { t, tAround } from "@/lib/i18n";
+import { footerColumns, LABNL_HREF, legalLinks } from "@/lib/site-config";
 
 // Figma 337:5843. The table illustration (scripts/talavera-mesa.ts) fills the bottom; its empty top-left corner
 // sits under the text on wide screens, so it lets clicks through to the links it overlaps.
 export function SiteFooter() {
+  const [creditBefore, creditAfter] = tAround("footer.credit", "link");
   return (
     <footer className="flex flex-col text-muted-foreground">
-      <div className="mx-auto flex w-full max-w-contenido flex-col items-center gap-12 px-5 pt-16 lg:flex-row lg:items-start lg:gap-46.75 lg:pt-28 lg:pl-32">
+      <div className="contenedor flex flex-col items-center gap-12 pt-16 lg:flex-row lg:items-start lg:gap-24 lg:pt-28">
         <div className="flex w-60.5 flex-col items-center gap-8 text-center">
           <Link href="/" className="font-logo text-logo-lg">
             {t("site.name")}
@@ -34,6 +35,33 @@ export function SiteFooter() {
             </section>
           ))}
         </div>
+      </div>
+      {/* The bottom strip: the credit line (issue #92) and the legal pages (issue #91), one under the other on
+          phones and side by side on wide screens. */}
+      <div className="contenedor flex flex-col items-center gap-x-8 gap-y-4 pt-12 text-center text-sm text-cafe lg:flex-row lg:flex-wrap lg:pt-16 lg:text-left">
+        <p>
+          {creditBefore}
+          <a
+            href={LABNL_HREF}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-4"
+          >
+            {t("footer.labnl")} <span className="sr-only">{t("ui.opensInNewTab")}</span>
+          </a>
+          {creditAfter}
+        </p>
+        <nav aria-label={t("footer.legal")}>
+          <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+            {legalLinks.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className="underline-offset-4 hover:underline">
+                  {t(l.label)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
       <Image
         src="/talavera-mesa.png"

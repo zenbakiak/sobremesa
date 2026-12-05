@@ -28,4 +28,10 @@ describe("faqErrors", () => {
     expect(faqErrors(failed(404), names).form).toBe(es["faqAdmin.notFound"]);
     expect(faqErrors(new Error("boom"), names).form).toBe(es["form.unexpected"]);
   });
+
+  it("words no permission and a missing record with the texts it is given (the legal pages)", () => {
+    const texts = { notAuthorized: "No puedes.", notFound: "No está." };
+    expect(faqErrors(failed(403), names, texts).form).toBe("No puedes.");
+    expect(faqErrors(failed(404), names, texts).form).toBe("No está.");
+  });
 });

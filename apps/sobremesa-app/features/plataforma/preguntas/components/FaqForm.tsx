@@ -12,6 +12,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
+import { track } from "@/lib/analytics";
 import { t } from "@/lib/i18n";
 import { useLive } from "@/lib/live";
 import { cn } from "@/lib/utils";
@@ -69,6 +70,7 @@ export function FaqForm({
       return;
     }
     await queryClient.invalidateQueries({ queryKey: FAQS_KEY });
+    track("faq_saved", { action: id ? "updated" : "created", active: values.active });
     toast.success(t("faqAdmin.saved"));
     router.push("/plataforma/preguntas");
   });
@@ -137,13 +139,7 @@ export function FaqForm({
             {errors.root.message}
           </p>
         )}
-        <Button
-          type="submit"
-          variant="secondary"
-          size="lg"
-          disabled={isSubmitting}
-          className="self-start text-base"
-        >
+        <Button type="submit" variant="secondary" disabled={isSubmitting} className="self-start">
           {isSubmitting ? t("form.saving") : t(id ? "form.save" : "faqAdmin.create")}
         </Button>
       </form>

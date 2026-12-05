@@ -33,13 +33,7 @@ export function DeleteAccountRequest({ email }: { email: string }) {
       <p className="max-w-2xl text-base">{t("deleteAccount.body")}</p>
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button
-            type="button"
-            variant="destructive"
-            size="lg"
-            disabled={request.isPending}
-            className="text-base"
-          >
+          <Button type="button" variant="destructive" disabled={request.isPending}>
             {t("deleteAccount.open")}
           </Button>
         </AlertDialogTrigger>

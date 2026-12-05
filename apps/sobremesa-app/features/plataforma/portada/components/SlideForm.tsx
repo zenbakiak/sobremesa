@@ -12,6 +12,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { track } from "@/lib/analytics";
 import { t } from "@/lib/i18n";
 import { useLive } from "@/lib/live";
 import { fileUrl } from "@/lib/pb";
@@ -56,6 +57,7 @@ export function SlideForm({ slide: initial, nextOrder }: { slide?: HeroSlide; ne
       return;
     }
     await queryClient.invalidateQueries({ queryKey: SLIDES_KEY });
+    track("hero_slide_saved", { action: id ? "updated" : "created", active: values.active });
     toast.success(t("heroSlides.saved"));
     router.push("/plataforma/portada");
   });
@@ -150,13 +152,7 @@ export function SlideForm({ slide: initial, nextOrder }: { slide?: HeroSlide; ne
           {errors.root.message}
         </p>
       )}
-      <Button
-        type="submit"
-        variant="secondary"
-        size="lg"
-        disabled={isSubmitting}
-        className="self-start text-base"
-      >
+      <Button type="submit" variant="secondary" disabled={isSubmitting} className="self-start">
         {isSubmitting ? t("form.saving") : t(id ? "form.save" : "heroSlides.create")}
       </Button>
     </form>

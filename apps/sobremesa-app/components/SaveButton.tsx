@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { BookmarkIcon } from "lucide-react";
+import { track } from "@/lib/analytics";
 import { t } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,10 @@ export function SaveButton({ target, className }: { target: string; className?: 
 
   const click = () => {
     if (session === undefined) return; // the session is still being read
-    if (session) return toggle(!saved);
+    if (session) {
+      track("bookmark_toggled", { saved: !saved });
+      return toggle(!saved);
+    }
     router.push(`/entrar?next=${encodeURIComponent(window.location.pathname)}`);
   };
 

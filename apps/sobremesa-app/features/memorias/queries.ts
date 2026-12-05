@@ -1,5 +1,6 @@
-import type PocketBase from "pocketbase";
+import { cacheLife, cacheTag } from "next/cache";
 import type { MemoryCardData } from "@/components/MemoryCard";
+import { authorTags, publicLife, publicRead, tags } from "@/lib/cache";
 import { serverPb } from "@/lib/pb";
 
 export type { MemoryCardData };
@@ -16,30 +17,38 @@ export function latestMemoriesQuery() {
   };
 }
 
-/** Newest published notes for server components; an empty list if PocketBase fails. */
-export async function getLatestMemories(pb: PocketBase = serverPb()): Promise<MemoryCardData[]> {
-  const { page, perPage, options } = latestMemoriesQuery();
-  try {
-    const res = await pb.collection("notes").getList<MemoryCardData>(page, perPage, options);
-    return res.items;
-  } catch (err) {
-    console.error("home: could not list the latest memories", err);
-    return [];
-  }
-}
+/** Newest published notes for server components; an empty list if PocketBase fails. With the edge on it is thrown instead (lib/cache.ts publicRead). */
+export const getLatestMemories = (): Promise<MemoryCardData[]> =>
+  publicRead(cachedLatestMemories, [], "home: could not list the latest memories");
 
 /** Whether a recipe has a published memory, for the link to its album on the recipe page (PRD-18). False if
- *  PocketBase fails: the link is left out. */
-export async function hasRecipeMemories(recipeId: string, pb: PocketBase = serverPb()): Promise<boolean> {
-  try {
-    const res = await pb.collection("notes").getList(1, 1, {
-      filter: pb.filter('status = "published" && recipe = {:id}', { id: recipeId }),
-      fields: "id",
-      skipTotal: true,
-    });
-    return res.items.length > 0;
-  } catch (err) {
-    console.error("recipe page: could not look for the memories of", recipeId, err);
-    return false;
-  }
+ *  PocketBase fails: the link is left out. With the edge on it is thrown instead (lib/cache.ts publicRead). */
+export const hasRecipeMemories = (recipeId: string): Promise<boolean> =>
+  publicRead(
+    () => cachedHasMemories(recipeId),
+    false,
+    "recipe page: could not look for the memories of",
+    recipeId,
+  );
+
+async function cachedLatestMemories() {
+  "use cache";
+  cacheLife(publicLife);
+  const { page, perPage, options } = latestMemoriesQuery();
+  const { items } = await serverPb().collection("notes").getList<MemoryCardData>(page, perPage, options);
+  cacheTag(tags.notes, tags.taxonomy, ...authorTags(items));
+  return items;
+}
+
+async function cachedHasMemories(recipeId: string) {
+  "use cache";
+  cacheLife(publicLife);
+  cacheTag(tags.notes);
+  const pb = serverPb();
+  const res = await pb.collection("notes").getList(1, 1, {
+    filter: pb.filter('status = "published" && recipe = {:id}', { id: recipeId }),
+    fields: "id",
+    skipTotal: true,
+  });
+  return res.items.length > 0;
 }
