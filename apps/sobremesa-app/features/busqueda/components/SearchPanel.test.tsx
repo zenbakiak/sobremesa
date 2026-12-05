@@ -9,6 +9,8 @@ import { SearchPanel } from "./SearchPanel";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+const { track } = vi.hoisted(() => ({ track: vi.fn() }));
+vi.mock("@/lib/analytics", () => ({ track }));
 
 const recipes = [
   { id: "r1", slug: "pozole-rojo", title: "Pozole rojo" },
@@ -46,6 +48,7 @@ describe("SearchPanel", () => {
   beforeEach(() => {
     localStorage.clear();
     push.mockClear();
+    track.mockClear();
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -86,6 +89,7 @@ describe("SearchPanel", () => {
     expect(input).toHaveAttribute("aria-activedescendant", screen.getByRole("option", { name: /Pozole/ }).id);
     await userEvent.keyboard("{ArrowUp}{Enter}");
     expect(push).toHaveBeenCalledWith("/recetas/pan-de-pulque");
+    expect(track).not.toHaveBeenCalled(); // opening a recipe is not a search
     expect(localStorage.getItem("sobremesa.recentSearches")).toBeNull();
   });
 
@@ -94,6 +98,8 @@ describe("SearchPanel", () => {
     const { input } = await openPanel();
     await userEvent.type(input, "mole & arroz{Enter}");
     expect(push).toHaveBeenCalledWith("/buscar?q=mole+%26+arroz");
+    // Without the text: it is what the person wrote.
+    expect(track.mock.calls).toEqual([["search_submitted"]]);
     expect(JSON.parse(localStorage.getItem("sobremesa.recentSearches") ?? "")).toEqual(["mole & arroz"]);
   });
 

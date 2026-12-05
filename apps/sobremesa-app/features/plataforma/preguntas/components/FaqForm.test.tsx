@@ -24,6 +24,8 @@ vi.stubGlobal(
 );
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+const { track } = vi.hoisted(() => ({ track: vi.fn() }));
+vi.mock("@/lib/analytics", () => ({ track }));
 
 const categories = [
   { id: "c1", name: "Sobre el proyecto" },
@@ -64,6 +66,7 @@ function renderForm(props: Partial<Parameters<typeof FaqForm>[0]>) {
 afterEach(() => {
   pb().beforeSend = undefined;
   push.mockReset();
+  track.mockClear();
 });
 
 describe("FaqForm", () => {
@@ -95,6 +98,16 @@ describe("FaqForm", () => {
         active: true,
       },
     });
+    expect(track.mock.calls).toEqual([["faq_saved", { action: "created", active: true }]]);
+  });
+
+  it("saves an edited question, now hidden, and goes back to the list", async () => {
+    respond(200, { ...faq, active: false });
+    renderForm({ faq });
+    await userEvent.click(screen.getByLabelText(es["faqAdmin.active"]));
+    await userEvent.click(screen.getByRole("button", { name: es["form.save"] }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/plataforma/preguntas"));
+    expect(track.mock.calls).toEqual([["faq_saved", { action: "updated", active: false }]]);
   });
 
   it("previews the answer's Markdown", async () => {
@@ -109,6 +122,7 @@ describe("FaqForm", () => {
     await userEvent.click(screen.getByLabelText(es["faqAdmin.active"]));
     await userEvent.click(screen.getByRole("button", { name: es["form.save"] }));
     expect(await screen.findByText("Muy larga.")).toBeInTheDocument();
+    expect(track).not.toHaveBeenCalled();
     expect(sent).toEqual({
       method: "PATCH",
       body: { category: "c1", question: faq.question, answer: faq.answer, order: 2, active: false },

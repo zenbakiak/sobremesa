@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ClientResponseError } from "pocketbase";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/analytics";
 import { t } from "@/lib/i18n";
 import { pb } from "@/lib/pb";
 import { deleteAccount } from "../queries";
@@ -22,6 +23,7 @@ export function DeleteAccountConfirm({ token }: { token: string }) {
   const remove = useMutation({
     mutationFn: () => deleteAccount(token),
     onSuccess: () => {
+      track("account_deleted");
       pb().authStore.clear();
       queryClient.clear();
     },

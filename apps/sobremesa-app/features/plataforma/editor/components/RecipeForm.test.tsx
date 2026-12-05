@@ -16,6 +16,8 @@ import { RecipeForm } from "./RecipeForm";
 // jsdom has no EventSource for PocketBase realtime, nor the ResizeObserver of Radix's checkbox; nor the canvas that
 // prepareImage needs: it is a spy each photo has to go through.
 vi.mock("@/lib/live", () => ({ useLive: () => {} }));
+const { track } = vi.hoisted(() => ({ track: vi.fn() }));
+vi.mock("@/lib/analytics", () => ({ track }));
 const prepare = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/images", async (actual) => ({
   ...(await actual<typeof import("@/lib/images")>()),
@@ -95,7 +97,10 @@ function renderForm(r: Recipe | null) {
 const current = () => screen.getByRole("listitem", { current: "step" });
 const button = (name: string) => screen.getByRole("button", { name });
 
-beforeEach(() => signInAs({ id: "u1", name: "Ana", role: "author" }));
+beforeEach(() => {
+  signInAs({ id: "u1", name: "Ana", role: "author" });
+  track.mockClear();
+});
 afterEach(() => act(() => pb().authStore.clear()));
 
 describe("RecipeForm", () => {
@@ -288,6 +293,7 @@ describe("RecipeForm", () => {
     await waitFor(() => expect(current()).toHaveTextContent(es["recipeForm.step2.title"]));
     expect(screen.getByText("Este dato es obligatorio para enviar a revisión.")).toBeInTheDocument();
     expect(await screen.findByText("Faltan datos para enviar a revisión.")).toBeInTheDocument();
+    expect(track).not.toHaveBeenCalled();
   });
 
   it("after sending, the recipe is read-only with the notice «En revisión» and the way back", async () => {
@@ -303,6 +309,7 @@ describe("RecipeForm", () => {
     const notice = await screen.findByRole("status");
     expect(notice).toHaveTextContent(es["recipeForm.readOnly.in_review"]);
     expect(body).toEqual({ status: "in_review" });
+    expect(track.mock.calls).toEqual([["recipe_submitted_for_review", { is_new_recipe: false }]]);
     expect(within(notice).getByRole("button", { name: es["myRecipes.withdraw"] })).toBeEnabled();
     expect(screen.queryByRole("button", { name: es["recipeForm.send"] })).not.toBeInTheDocument();
     expect(screen.getByLabelText(es["recipeForm.memory"])).toBeDisabled();
