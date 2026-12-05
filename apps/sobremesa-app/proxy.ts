@@ -13,5 +13,6 @@ export function proxy(request: NextRequest) {
   return res;
 }
 
-// Pages only: not Next's assets, nor files of public/ (anything with an extension: robots.txt, sitemap.xml, vendor/).
-export const config = { matcher: ["/((?!_next/|api/|.*\\.\\w+$).*)"] };
+// Pages only: not Next's assets, nor PostHog's proxy (/ingest, ADR-0015), nor files of public/ (anything with an
+// extension: robots.txt, sitemap.xml, vendor/).
+export const config = { matcher: ["/((?!_next/|api/|ingest/|.*\\.\\w+$).*)"] };

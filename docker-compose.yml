@@ -47,6 +47,10 @@ services:
         NEXT_PUBLIC_PB_URL: "${PUBLIC_PB_URL:-http://localhost:8090}"
         NEXT_PUBLIC_SITE_URL: "${PUBLIC_APP_URL:-http://localhost:3002}"
         NEXT_PUBLIC_CONTACT_EMAIL: "${MAIL_CONTACT:-hola@sobremesa.eat}" # the contact on /preguntas-frecuentes
+        # Analytics (docs/analitica.md): empty = that tool is not loaded.
+        NEXT_PUBLIC_GA_MEASUREMENT_ID: "${GA_MEASUREMENT_ID:-}"
+        NEXT_PUBLIC_POSTHOG_KEY: "${POSTHOG_KEY:-}"
+        NEXT_PUBLIC_POSTHOG_HOST: "${POSTHOG_HOST:-}"
     environment:
       PB_INTERNAL_URL: http://server:8090
       ENABLE_CACHE: "${ENABLE_CACHE:-false}"

@@ -1,7 +1,12 @@
 import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
+import { gaMeasurementId, posthogRewrites, posthogSettings } from "./features/analitica/config.ts";
 
 const pb = new URL(process.env.NEXT_PUBLIC_PB_URL ?? "http://127.0.0.1:8090");
+
+// Analytics (ADR-0015): a bad GA id or PostHog host fails the build here. PostHog goes through our own /ingest.
+gaMeasurementId(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
+const posthog = posthogSettings(process.env.NEXT_PUBLIC_POSTHOG_KEY, process.env.NEXT_PUBLIC_POSTHOG_HOST);
 
 const config: NextConfig = {
   output: "standalone",
@@ -27,6 +32,9 @@ const config: NextConfig = {
     { source: "/contacto", destination: "/preguntas-frecuentes#contacto", permanent: true },
     { source: "/nuestra-historia", destination: "/nosotrxs", permanent: true },
   ],
+  // PostHog's API paths end in a slash (/ingest/e/); Next would redirect them away. Only with PostHog on.
+  ...(posthog && { skipTrailingSlashRedirect: true }),
+  rewrites: async () => posthogRewrites(posthog),
   images: {
     // Covers come from PocketBase's file API (lib/pb.ts fileUrl). An object, not a URL: a URL pins the query
     // string to empty and would reject thumbnails (?thumb=600x400).
