@@ -23,3 +23,9 @@ export const siteImage = {
   height: 630,
   alt: `${t("site.name")} · ${t("site.tagline")}`,
 };
+
+/** fb:app_id, from NEXT_PUBLIC_FACEBOOK_APP_ID (the Meta app of the Facebook sign-in); without it, no tag. */
+export function siteFacebook(): Metadata["facebook"] {
+  const appId = process.env.NEXT_PUBLIC_FACEBOOK_APP_ID?.trim();
+  return appId ? { appId } : undefined;
+}

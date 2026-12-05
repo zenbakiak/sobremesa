@@ -58,6 +58,10 @@
      label's own color, so papel on them reaches 4.5:1 for small text (the veil is translucent: the server's ≥ 3:1 is
      measured on the color alone, and the light pattern under it lowered it to 2.88). */
   --color-receta-sombra: color-mix(in oklab, var(--color-tinta) 55%, transparent);
+  /* "Continuar con Facebook" (Meta's brand blue, #0866FF since 2023): white text on it is 4.8:1; the older #1877F2
+     gives 4.2:1, under AA for the button's 16 px text. Hover darkens it, so contrast only goes up. */
+  --color-facebook: #0866ff;
+  --color-facebook-hover: color-mix(in oklab, var(--color-facebook) 85%, black);
 
   /* Album cards ("Entrada", docs/diseno/contexto/album-y-recuerdos.md): the gray of an unpressed ♥ or bookmark and
      the paper shadow, in three layers. */

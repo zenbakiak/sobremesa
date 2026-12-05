@@ -111,6 +111,20 @@ describe("OAuthButtons", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(es["auth.oauthBlocked"]);
   });
 
+  it("shows Google and Facebook in the order they come, Facebook in Meta's blue with its white logo", async () => {
+    withProviders([google, { ...google, name: "facebook", displayName: "Facebook" }]);
+    renderWithQuery(<OAuthButtons />);
+    const facebook = await screen.findByRole("button", {
+      name: es["auth.oauth"].replace("{provider}", "Facebook"),
+    });
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual([continueWithGoogle, facebook.textContent]);
+    expect(facebook).toHaveClass("bg-facebook", "text-white");
+    expect(facebook).not.toHaveClass("bg-background");
+    expect(facebook.querySelector("svg[aria-hidden='true'] path")).toHaveAttribute("fill", "currentColor");
+    expect(buttons[0]).not.toHaveClass("bg-facebook");
+  });
+
   it("keeps a plain button for other providers", async () => {
     withProviders([{ ...google, name: "github", displayName: "GitHub" }]);
     renderWithQuery(<OAuthButtons />);

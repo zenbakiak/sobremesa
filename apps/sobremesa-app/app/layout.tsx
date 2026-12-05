@@ -3,7 +3,7 @@ import localFont from "next/font/local";
 import { Analytics } from "@/features/analitica/components/Analytics";
 import { t } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/site-config";
-import { siteOpenGraph, siteTwitter } from "@/lib/site-meta";
+import { siteFacebook, siteOpenGraph, siteTwitter } from "@/lib/site-meta";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -58,6 +58,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   openGraph: siteOpenGraph,
   twitter: siteTwitter,
+  facebook: siteFacebook(),
 };
 
 // Pages may block on their data (cacheComponents, PRD-22): every page renders per request, reading cached data,

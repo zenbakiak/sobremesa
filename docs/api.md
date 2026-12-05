@@ -14,8 +14,19 @@ const pb = new PocketBase("https://api.sobremesa.mx");
 await pb.collection("users").create({ email, password, passwordConfirm: password, name: "Ana" });
 await pb.collection("users").authWithPassword(email, password);
 await pb.collection("users").authWithOAuth2({ provider: "google" }); // si está configurado en el dashboard
+// Facebook igual ({ provider: "facebook" }); ver la nota de abajo para configurarlo.
 pb.authStore.token; // JWT, va en el header Authorization en cada petición
 ```
+
+**Login con Facebook.** La app muestra «Continuar con Facebook» en cuanto el proveedor está activo; lo demás es
+configuración:
+- En PocketBase (`/_/` → `users` → *OAuth2*): proveedor `facebook` con el *App ID* y el *App Secret* de la app de Meta.
+- En la app de Meta (*Facebook Login* → *Settings*): *Valid OAuth Redirect URI* = `<URL pública de PocketBase>/api/oauth2-redirect`;
+  permisos `email` y `public_profile`.
+- En *App settings → Basic*: política de privacidad `<URL pública de la web>/aviso-de-privacidad` y, como URL de
+  instrucciones para eliminar datos, `<URL pública de la web>/preguntas-frecuentes` (no hay aún una página pública que
+  explique cómo borrar la cuenta; se cancela desde `/cuenta/configuracion`).
+- El mismo *App ID* va en `FACEBOOK_APP_ID` (`.env` / variable del environment de GitHub) para la etiqueta `fb:app_id`.
 
 ```bash
 curl -X POST $API/collections/users/auth-with-password \
