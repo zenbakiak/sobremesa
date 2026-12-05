@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
 import { gaMeasurementId, posthogRewrites, posthogSettings } from "./features/analitica/config.ts";
+import { sourcemapUpload } from "./features/analitica/sourcemaps.ts";
 
 const pb = new URL(process.env.NEXT_PUBLIC_PB_URL ?? "http://127.0.0.1:8090");
 
@@ -20,6 +21,9 @@ const config: NextConfig = {
   // slug: clicking a card opened another recipe (e2e/navegacion.spec.ts).
   experimental: { instantInsights: { validationLevel: "manual-warning" }, varyParams: false },
   transpilePackages: ["@sobremesa/shared"],
+  // Browser source maps only when the image build will upload them to PostHog; scripts/sourcemaps.ts deletes them
+  // right after, so Next never serves one (docs/analitica.md#source-maps).
+  productionBrowserSourceMaps: sourcemapUpload(process.env) !== null,
   // Put metadata in <head> for every client, not only Next's built-in bot list: link previews
   // (WhatsApp, Telegram, Signal, Mastodon, Pinterest…) must always see the og: tags.
   htmlLimitedBots: /.*/,

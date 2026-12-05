@@ -45,6 +45,10 @@ reconstruye: `docker compose up -d --build app`. Cómo crear la propiedad de GA4
 cada entorno: [`docs/analitica.md`](analitica.md).
 `POSTHOG_KEY` y `POSTHOG_HOST` también van en el `environment` de `app`: con ellas el servidor de Next manda sus
 errores a PostHog, y las lee al arrancar (para eso basta `docker compose up -d app`).
+Para leer los errores del navegador con su archivo y línea, el build puede subir los *source maps* a PostHog:
+pon `POSTHOG_CLI_TOKEN` y `POSTHOG_CLI_ENV_ID` en `.env` (llegan al build como *build secrets*) y construye con
+el commit: `GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build app`. Sin ellas no se sube nada; una subida
+fallida solo avisa en el log. Detalles en [`docs/analitica.md`](analitica.md#source-maps).
 
 ## Caché (opcional: Valkey + borde de Cloudflare)
 
