@@ -33,6 +33,7 @@
     "next": "^16.3.8",
     "pocketbase": "^0.28.1",
     "posthog-js": "^1.457.10",
+    "posthog-node": "^6.6.0",
     "radix-ui": "^1.8.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

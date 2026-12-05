@@ -43,6 +43,8 @@ nueva.sobremesa.mx {
 no se carga nada (ADR-0015). Compose las pasa como `NEXT_PUBLIC_*` al build de `app`, así que después de cambiarlas
 reconstruye: `docker compose up -d --build app`. Cómo crear la propiedad de GA4 y el proyecto de PostHog, y qué va en
 cada entorno: [`docs/analitica.md`](analitica.md).
+`POSTHOG_KEY` y `POSTHOG_HOST` también van en el `environment` de `app`: con ellas el servidor de Next manda sus
+errores a PostHog, y las lee al arrancar (para eso basta `docker compose up -d app`).
 
 ## Caché (opcional: Valkey + borde de Cloudflare)
 
