@@ -127,6 +127,27 @@ rechaza, no se manda otro evento. Los demás se mandan solo cuando el servidor a
 **Errores del navegador.** Con `capture_exceptions`, PostHog recoge los errores que nadie atrapó (*Error tracking*).
 Los que atrapa `app/global-error.tsx` (cuando falla el layout raíz) los reporta él mismo con `reportError()`.
 
+**Errores del servidor.** Cuando Next falla al construir una página, en una ruta o en una acción,
+`onRequestError` (`instrumentation.ts` → `features/analitica/server-errors.ts`) manda un `$exception` con
+`posthog-node`, directo a `POSTHOG_HOST` (no por `/ingest`) y sin esperar lote: lo sube antes de responder.
+
+- **Qué manda**: el error (tipo, mensaje y pila; en producción React oculta el mensaje de los componentes de
+  servidor y queda el `digest`), `routerKind`, `routePath`, `routeType`, `renderSource`, `revalidateReason`, la ruta
+  pedida (`path`, con su query) y el `method`. Una página que falla suele llegar dos veces (Next la reporta al generar
+  el HTML y el payload de React), con el mismo `digest`.
+- **Qué no manda**: cabeceras, cookies ni cuerpo de la petición.
+- **Quién**: la sesión de PocketBase vive en el navegador (`localStorage`), así que el servidor no la ve. Usa el
+  `distinct_id` de la cookie de `posthog-js` (`ph_<clave>_posthog`): con sesión es el id de PocketBase, así el error
+  queda junto a los eventos de esa persona; sin la cookie, PostHog le pone un id sin perfil de persona.
+- **Variables**: `POSTHOG_KEY` y `POSTHOG_HOST` **en tiempo de ejecución** (`environment` de `app` en
+  `docker-compose.yml`; `make dev-app` también las pasa). No usa las `NEXT_PUBLIC_*`: Next las incrusta en el
+  código del servidor al construir. Sin `POSTHOG_KEY` no se manda nada. Si PostHog no responde o rechaza el envío,
+  la web responde igual y el log muestra `[PostHog] N event(s) were not delivered…` (lo escribe posthog-node). Un
+  `POSTHOG_HOST` mal escrito sale como `PostHog: could not report a server error` (el mensaje nombra
+  `NEXT_PUBLIC_POSTHOG_HOST`, pero en el servidor la variable es `POSTHOG_HOST`).
+- **Verificar**: con PocketBase apagado, abre `/perfil/<cualquier-id>` (responde 500). En **Error tracking** o
+  **Activity** aparece un `$exception` con `$lib = posthog-node` y `routePath = /perfil/[id]`.
+
 **Cómo agregar un evento.** Todo pasa por `lib/analytics.ts`; ningún archivo importa `posthog-js` salvo
 `features/analitica/posthog.ts`.
 

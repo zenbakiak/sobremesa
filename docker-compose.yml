@@ -56,6 +56,9 @@ services:
       ENABLE_CACHE: "${ENABLE_CACHE:-false}"
       CACHE_URL: "redis://:${CACHE_PASSWORD:-}@cache:6379"
       CLOUDFLARE_ZONE_ID: "${CLOUDFLARE_ZONE_ID:-}" # with a zone, public pages send s-maxage (the server purges)
+      # Server errors to PostHog (docs/analitica.md), read at run time: the NEXT_PUBLIC_* args above are fixed at build.
+      POSTHOG_KEY: "${POSTHOG_KEY:-}"
+      POSTHOG_HOST: "${POSTHOG_HOST:-}"
     ports: ["${APP_PORT:-3002}:3000"]
     depends_on: [server]
     restart: unless-stopped
