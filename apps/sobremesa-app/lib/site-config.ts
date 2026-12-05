@@ -42,7 +42,7 @@ export const footerColumns: { title: string; links: NavLink[] }[] = [
     title: "footer.aboutUs",
     links: [
       { href: "/nosotrxs", label: "nav.about" },
-      { href: "/nuestras-recetas", label: "nav.ourRecipes" },
+      { href: "/recetas", label: "nav.ourRecipes" },
       { href: "/blog", label: "nav.blog" },
     ],
   },
