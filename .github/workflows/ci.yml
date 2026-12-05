@@ -34,7 +34,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: make check
   # Images for the Orange Pis (docs/despliegue.md#imágenes-desde-ci-staging-y-producción): built here on native
-  # arm64 and pushed to GHCR as :<sha>, so the Pis only pull. develop → staging, main → production (needs approval).
+  # arm64 and pushed to GHCR as :<sha>, so the Pis only pull. develop → staging, main → production (released by merging develop into main).
   # Every commit gets its images (no run cancels another); `promote` moves the :staging/:production tag.
   images:
     needs: check
@@ -133,6 +133,8 @@ jobs:
     concurrency:
       group: promote-${{ github.ref }}
       cancel-in-progress: false
+    outputs:
+      moved: ${{ steps.tags.outputs.moved }}
     env:
       DEPLOY_ENV: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
     steps:
@@ -141,7 +143,8 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - env:
+      - id: tags
+        env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)
@@ -153,3 +156,42 @@ jobs:
             image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sobremesa-$svc"
             docker buildx imagetools create -t "$image:$DEPLOY_ENV" "$image:$GITHUB_SHA"
           done
+          echo "moved=true" >> "$GITHUB_OUTPUT"
+  # Deploys the promoted commit on the environment's Pi (docs/despliegue.md#despliegue-automático): joins the tailnet
+  # as tag:ci, which may only reach port 22 of the Pis, and connects with the deploy key, whose forced command is
+  # deploy/deploy.sh (pull, up, health check, rollback). The only thing sent is the commit SHA.
+  deploy:
+    needs: promote
+    if: needs.promote.outputs.moved == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    # One deploy per Pi at a time; a newer one waiting replaces an older one still waiting.
+    concurrency:
+      group: deploy-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          # Same check as promote: while this deploy waited, a newer commit may have been promoted (and deployed).
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::warning::$GITHUB_SHA is no longer the head of $GITHUB_REF_NAME ($head); not deployed."
+            exit 0
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 \
+            "$SSH_USER@$SSH_HOST" "$GITHUB_SHA"

@@ -231,8 +231,9 @@ GitHub Actions (runner `ubuntu-24.04-arm`, `linux/arm64`) y sube a GHCR después
   cabeza de su rama, nunca a uno anterior, aunque las corridas terminen en otro orden o se repita una vieja.
 - `server` y `worker` no dependen del entorno, pero llevan los mismos tags para que cada Pi pida el mismo `:<sha>`
   de los tres. Para fijar una versión usa `IMAGE_TAG=<sha>`, no el tag del entorno.
-- Los paquetes son privados: revisa en *GitHub → Packages → cada paquete → Package settings* que la visibilidad sea
-  *Private* después del primer push.
+- Los paquetes son públicos (heredan la visibilidad del repo). Solo llevan código del repo y los `NEXT_PUBLIC_*` de
+  `app`; nada del `.env` de las Pis, que se lee al arrancar. `server/.dockerignore` y `.dockerignore` dejan fuera
+  `pb_data` y los `.env`.
 
 **Environments de GitHub** (*Settings → Environments*: `staging` y `production`, sin revisores: solo la rama
 `main` en *Deployment branches* de `production` y solo `develop` en la de `staging`). En cada uno:
@@ -257,18 +258,58 @@ IMAGE_PREFIX=ghcr.io/<owner>/sobremesa
 IMAGE_TAG=staging
 ```
 
-**Desplegar** (sin compilar en la Pi; `--no-build` evita que compose construya si falta una imagen):
+**Desplegar** es automático (ver abajo). A mano, sin compilar en la Pi (`--no-build` evita que compose construya
+si falta una imagen):
 
 ```bash
-git pull                     # solo para traer docker-compose.yml; el código va en las imágenes
-docker compose pull && docker compose up -d --no-build
+deploy/deploy.sh <sha completo>   # o: git pull && docker compose pull && docker compose up -d --no-build
 ```
 
 Con la caché de borde encendida, purga Cloudflare después (ver "Caché").
 
-**Regresar a una versión anterior**: `IMAGE_TAG=<sha anterior>` en `.env` (los SHA están en el historial de la rama
-o en *Packages*) y el mismo `docker compose pull && docker compose up -d --no-build`. Las migraciones ya aplicadas
+**Regresar a una versión anterior**: `deploy/deploy.sh <sha anterior>` (los SHA están en el historial de la rama o
+en *Packages*). No regreses a un commit anterior a `deploy/deploy.sh`: el checkout borraría el script
+y la llave de CI no podría desplegar hasta que la Pi vuelva a un commit que lo tenga. Las migraciones ya aplicadas
 no se revierten solas: si el commit nuevo agregó una, revisa que la versión anterior funcione con ese esquema.
+
+### Despliegue automático
+
+Después de `promote`, el job `deploy` despliega el mismo commit en la Pi de su entorno (`develop` → staging,
+`main` → producción):
+
+1. Entra a la tailnet como `tag:ci`, que en la política de Tailscale solo puede abrir el puerto 22 de las Pis.
+2. Se conecta por SSH con la llave de deploy. En `~/.ssh/authorized_keys` de la Pi esa llave solo puede correr
+   `deploy/deploy.sh` (`restrict,command="…/deploy/deploy.sh"`), y lo único que manda es el SHA del commit.
+3. `deploy/deploy.sh` hace `git checkout` de ese commit (solo para `docker-compose.yml` y el propio script),
+   `docker compose pull` y `up -d --no-build` con `IMAGE_TAG=<sha>`, y espera hasta 3 minutos a que respondan
+   `server` (`/api/health`), `app` (`/`) y `worker` (`/health`).
+4. Si responden, guarda el SHA en `deploy/.last-good` y borra imágenes sin uso de más de una semana. Si no, vuelve
+   al último SHA bueno y el job falla en rojo. No imprime logs de los contenedores: la salida de CI de un repo
+   público es pública.
+
+Si mientras esperaba ya se promovió un commit más nuevo, `deploy` sale en verde sin hacer nada.
+
+**Secretos y variables de GitHub:**
+
+| Dónde | Nombre | Qué es |
+|---|---|---|
+| Repo | `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` | cliente OAuth de Tailscale con permiso de crear nodos `tag:ci` |
+| Environment | `SSH_HOST` | IP de Tailscale de la Pi |
+| Environment | `SSH_USER` | usuario de la Pi |
+| Environment | `SSH_KEY` | llave privada de deploy |
+| Environment | `SSH_KNOWN_HOSTS` | salida de `ssh-keyscan <SSH_HOST>` |
+
+**En cada Pi, una vez**:
+
+- `IMAGE_PREFIX` en `.env`. Sin él, el script no despliega.
+- El repo clonado en `~/sobremesa`: el script deja la copia en el commit desplegado (detached).
+- `docker login ghcr.io` (opcional mientras los paquetes sean públicos; si se vuelven privados, ya funciona).
+- La llave de deploy en `authorized_keys` con el `command=` de arriba.
+
+El primer despliegue no tiene a dónde volver si falla: el rollback empieza a funcionar desde el segundo.
+
+Las migraciones no se revierten en un rollback. Si el commit nuevo agregó una, revisa que la versión anterior
+funcione con ese esquema.
 
 Quien se autohospeda no necesita nada de esto: sin `IMAGE_PREFIX` ni `IMAGE_TAG`, `docker compose up -d --build`
 construye local como siempre (`sobremesa-server:latest`, etc.).
