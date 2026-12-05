@@ -103,7 +103,7 @@ test("con el enlace del correo se cambia la contraseña y se entra con la nueva"
   await expect(page.getByRole("button", { name: es["account.menu"] })).toBeVisible();
 });
 
-test("una persona sin rol de admin no ve «Correos» en su menú y /plataforma/correos la rechaza", async ({
+test("una persona sin rol de admin no ve «Configuración» en su menú y /plataforma/correos la rechaza", async ({
   page,
 }) => {
   await admin
@@ -113,19 +113,23 @@ test("una persona sin rol de admin no ve «Correos» en su menú y /plataforma/c
   await page.getByRole("button", { name: es["account.menu"] }).click();
   const menu = page.getByRole("dialog", { name: es["account.menu"] });
   await expect(menu.getByRole("link", { name: es["account.saved"] })).toBeVisible();
-  await expect(menu.getByRole("link", { name: es["account.mail"] })).toHaveCount(0);
+  await expect(menu.getByRole("link", { name: es["account.configuration"] })).toHaveCount(0);
 
   await page.goto("/plataforma/correos");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(es["heroSlides.notAuthorized"]);
   await expect(page.getByLabel(es["mailAdmin.template"])).toHaveCount(0);
 });
 
-test("una admin cambia la plantilla de los correos desde su menú y la vista previa cambia", async ({
+test("una admin cambia la plantilla de los correos desde Configuración y la vista previa cambia", async ({
   page,
 }) => {
   await signIn(page, "/plataforma/memorias", "admin@sobremesa.local", "sobremesa123");
   await page.getByRole("button", { name: es["account.menu"] }).click();
-  await page.getByRole("link", { name: es["account.mail"] }).click();
+  await page.getByRole("link", { name: es["account.configuration"] }).click();
+  await page
+    .getByRole("navigation", { name: es["config.sections"] })
+    .getByRole("link", { name: new RegExp(es["mailAdmin.title"]) })
+    .click();
   await expect(page).toHaveURL("/plataforma/correos");
 
   const select = page.getByLabel(es["mailAdmin.template"]);

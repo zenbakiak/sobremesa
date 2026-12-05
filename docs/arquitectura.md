@@ -381,7 +381,8 @@ Decisiones clave (detalle en [modelo-de-datos.md](modelo-de-datos.md)):
 | Enviar a revisión o regresar a borrador | — | sus notas | las propias | ✅ | ✅ |
 | Publicar | — | — | — | ✅ | ✅ |
 | Editar el catálogo de ingredientes | — | — | — | ✅ | ✅ |
-| Editar la taxonomía y cambiar roles | — | — | — | — | ✅ |
+| Editar la portada (`hero_slides`) y las preguntas frecuentes (`faq_categories`, `faqs`) | — | — | — | ✅ | ✅ |
+| Editar la taxonomía, las páginas legales y los correos; cambiar roles | — | — | — | — | ✅ |
 
 ```mermaid
 stateDiagram-v2

@@ -41,12 +41,12 @@ func TestFaqSeed(t *testing.T) {
 	}
 }
 
-// PRD-16: only admins write categories; the server fills the author and a unique slug.
+// PRD-16: only admins (and editors, PRD-24) write categories; the server fills the author and a unique slug.
 func TestFaqCategories(t *testing.T) {
 	e := newEnv(t)
 	admin := e.users["admin"].Id
 
-	for _, as := range []string{"", "reader", "author", "editor"} {
+	for _, as := range []string{"", "reader", "author"} {
 		if r := e.do(as, "POST", faqCatURL, map[string]any{"name": "Otra"}); r.Status != 400 && r.Status != 403 {
 			t.Fatalf("%q created a category: %d %s", as, r.Status, r.Raw)
 		}
@@ -80,8 +80,8 @@ func TestFaqCategories(t *testing.T) {
 	// Anyone reads categories.
 	e.must(e.do("", "GET", faqCatURL+"/"+c.str("id"), nil), 200)
 
-	// Edits: only admins; the author never changes; an emptied slug is generated again.
-	for _, as := range []string{"", "reader", "author", "editor"} {
+	// Edits: only staff; the author never changes; an emptied slug is generated again.
+	for _, as := range []string{"", "reader", "author"} {
 		if r := e.do(as, "PATCH", faqCatURL+"/"+c.str("id"), map[string]any{"name": "x"}); r.Status != 403 && r.Status != 404 {
 			t.Fatalf("%q edited a category: %d %s", as, r.Status, r.Raw)
 		}
@@ -109,7 +109,7 @@ func TestFaqCategories(t *testing.T) {
 	e.must(e.do("admin", "DELETE", faqCatURL+"/"+c.str("id"), nil), 204)
 }
 
-// PRD-16: only admins write questions; anonymous and non-admins see only the active ones; the server fills active
+// PRD-16: only admins (and editors, PRD-24) write questions; anonymous and non-staff see only the active ones; the server fills active
 // and author.
 func TestFaqs(t *testing.T) {
 	e := newEnv(t)
@@ -126,7 +126,7 @@ func TestFaqs(t *testing.T) {
 		return b
 	}
 
-	for _, as := range []string{"", "reader", "author", "editor"} {
+	for _, as := range []string{"", "reader", "author"} {
 		if r := e.do(as, "POST", faqURL, body(nil)); r.Status != 400 && r.Status != 403 {
 			t.Fatalf("%q created a question: %d %s", as, r.Status, r.Raw)
 		}
@@ -157,20 +157,22 @@ func TestFaqs(t *testing.T) {
 	bad(map[string]any{"answer": strings.Repeat("a", 5001)}, "answer")
 	bad(map[string]any{"category": ""}, "category")
 
-	// Anonymous and non-admins see only active questions (2 seeded + 1); admins see all.
-	for _, as := range []string{"", "reader", "editor"} {
+	// Anonymous and non-staff see only active questions (2 seeded + 1); editors and admins see all.
+	for _, as := range []string{"", "reader", "author"} {
 		list := e.must(e.do(as, "GET", faqURL, nil), 200).items()
 		if len(list) != 3 || slices.ContainsFunc(list, func(f map[string]any) bool { return f["id"] == hidden.str("id") }) {
 			t.Fatalf("%q should list only active questions: %v", as, list)
 		}
 		e.must(e.do(as, "GET", faqURL+"/"+hidden.str("id"), nil), 404)
 	}
-	if n := len(e.must(e.do("admin", "GET", faqURL, nil), 200).items()); n != 4 {
-		t.Fatalf("admin lists %d questions, want 4", n)
+	for _, as := range []string{"editor", "admin"} {
+		if n := len(e.must(e.do(as, "GET", faqURL, nil), 200).items()); n != 4 {
+			t.Fatalf("%s lists %d questions, want 4", as, n)
+		}
 	}
 
-	// Edits: only admins; the author never changes.
-	for _, as := range []string{"", "reader", "author", "editor"} {
+	// Edits: only staff; the author never changes.
+	for _, as := range []string{"", "reader", "author"} {
 		if r := e.do(as, "PATCH", faqURL+"/"+id, map[string]any{"question": "x"}); r.Status != 403 && r.Status != 404 {
 			t.Fatalf("%q edited a question: %d %s", as, r.Status, r.Raw)
 		}

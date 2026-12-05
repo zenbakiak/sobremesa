@@ -73,12 +73,16 @@ test("a 390 px una URL larga pegada como texto se parte y no ensancha la página
   await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 390);
 });
 
-test("una admin edita los términos desde su menú y la página muestra el cambio con formato", async ({
+test("una admin edita los términos desde Configuración y la página muestra el cambio con formato", async ({
   page,
 }) => {
   await signIn(page, "/plataforma/memorias");
   await page.getByRole("button", { name: es["account.menu"] }).click();
-  await page.getByRole("link", { name: es["account.legal"] }).click();
+  await page.getByRole("link", { name: es["account.configuration"] }).click();
+  await page
+    .getByRole("navigation", { name: es["config.sections"] })
+    .getByRole("link", { name: new RegExp(es["legalAdmin.title"]) })
+    .click();
   await expect(page).toHaveURL("/plataforma/legales");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(es["legalAdmin.title"]);
 

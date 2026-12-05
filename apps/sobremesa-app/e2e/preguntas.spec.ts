@@ -133,14 +133,14 @@ test("/contacto termina en el contacto de las preguntas frecuentes, también des
   await expect(page).toHaveURL("/preguntas-frecuentes#contacto");
 });
 
-test("una persona sin rol de admin no ve «Preguntas frecuentes» en su menú y /plataforma/preguntas la rechaza", async ({
+test("una persona sin rol de moderador no ve «Configuración» en su menú y /plataforma/preguntas la rechaza", async ({
   page,
 }) => {
   await signIn(page, "/plataforma/memorias", reader.email, reader.password);
   await page.getByRole("button", { name: es["account.menu"] }).click();
   const menu = page.getByRole("dialog", { name: es["account.menu"] });
   await expect(menu.getByRole("link", { name: es["account.saved"] })).toBeVisible();
-  await expect(menu.getByRole("link", { name: es["account.faqs"] })).toHaveCount(0);
+  await expect(menu.getByRole("link", { name: es["account.configuration"] })).toHaveCount(0);
 
   await page.goto("/plataforma/preguntas");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(es["heroSlides.notAuthorized"]);
@@ -148,16 +148,22 @@ test("una persona sin rol de admin no ve «Preguntas frecuentes» en su menú y 
   await expect(page.getByRole("link", { name: es["faqAdmin.new"] })).toHaveCount(0);
 });
 
-test("una admin crea una pregunta desde su menú y aparece en la página", async ({ page }) => {
+test("una admin crea una pregunta desde Configuración y aparece en la página", async ({ page }) => {
   await signIn(page, "/plataforma/memorias", "admin@sobremesa.local", "sobremesa123");
   await page.getByRole("button", { name: es["account.menu"] }).click();
-  await page.getByRole("link", { name: es["account.faqs"] }).click();
+  await page.getByRole("link", { name: es["account.configuration"] }).click();
+  await page
+    .getByRole("navigation", { name: es["config.sections"] })
+    .getByRole("link", { name: new RegExp(es["faqAdmin.title"]) })
+    .click();
   await expect(page).toHaveURL("/plataforma/preguntas");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(es["faqAdmin.title"]);
 
   await page.getByRole("link", { name: es["faqAdmin.new"] }).click();
   await expect(page).toHaveURL("/plataforma/preguntas/new");
-  await page.getByLabel(es["faqAdmin.category"]).selectOption({ label: "Recetas y memorias" });
+  await page
+    .getByLabel(es["faqAdmin.category"], { exact: true })
+    .selectOption({ label: "Recetas y memorias" });
   await page.getByLabel(es["faqAdmin.question"]).fill(NEW_QUESTION);
   await page.getByLabel(es["faqAdmin.answer"]).fill("Claro: con su **traducción** si puedes.");
   await page.getByRole("button", { name: es["faqAdmin.create"] }).click();
