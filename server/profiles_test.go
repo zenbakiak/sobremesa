@@ -275,6 +275,10 @@ func TestProfileFavorites(t *testing.T) {
 	if terms, _ := exp["terms"].([]any); len(terms) != 1 {
 		t.Fatalf("expand terms: %v", exp)
 	}
+	// each term carries its taxonomy, so the web can drop values of hidden taxonomies
+	if hidden := termsHidden(t, r.items()[1]); !slices.Equal(hidden, []any{false}) {
+		t.Fatalf("expand terms.taxonomy.hidden: %v", hidden)
+	}
 
 	// 24 per page
 	for i := range 25 {

@@ -142,7 +142,7 @@ func profileFavoritesHandler(e *core.RequestEvent) error {
 			items = append(items, r)
 		}
 	}
-	if err := apis.EnrichRecords(e, items, "terms", "author"); err != nil {
+	if err := apis.EnrichRecords(e, items, "terms.taxonomy", "author"); err != nil {
 		return e.InternalServerError("", err)
 	}
 	return e.JSON(http.StatusOK, map[string]any{"items": items, "page": page,
