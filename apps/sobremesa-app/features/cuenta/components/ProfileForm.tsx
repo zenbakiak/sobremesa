@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/analytics";
 import { t } from "@/lib/i18n";
 import { type Account, accountQuery, updateProfile } from "../queries";
 import { profileSchema, type ProfileValues } from "../schemas";
@@ -40,6 +41,7 @@ export function ProfileForm({ account: initial }: { account: Account }) {
       const record = await updateProfile(account.id, values);
       queryClient.setQueryData(accountQuery(account.id).queryKey, record);
       take(record);
+      track("profile_updated", { avatar_updated: values.avatar !== undefined });
       setSaved(true);
     } catch (err) {
       showServerErrors(form, err);

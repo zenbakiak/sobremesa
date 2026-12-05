@@ -3,6 +3,7 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pb } from "@/lib/pb";
+import { reportError, track } from "@/lib/analytics";
 import { signInAs } from "@/lib/test/session";
 import { posthogSettings } from "../config";
 import { PostHogAnalytics } from "./PostHogAnalytics";
@@ -13,6 +14,8 @@ const posthog = vi.hoisted(() => ({
   identify: vi.fn(),
   reset: vi.fn(),
   get_property: vi.fn(),
+  capture: vi.fn(),
+  captureException: vi.fn(),
 }));
 vi.mock("posthog-js", () => ({ default: posthog }));
 
@@ -43,6 +46,7 @@ describe("PostHogAnalytics", () => {
         ui_host: "https://us.posthog.com",
         capture_pageview: "history_change",
         capture_pageleave: true,
+        capture_exceptions: true,
         session_recording: { maskAllInputs: true },
       }),
     );
@@ -50,6 +54,16 @@ describe("PostHogAnalytics", () => {
     renderFresh();
     await waitFor(() => expect(posthog.get_property).toHaveBeenCalledTimes(2));
     expect(posthog.init).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends track() and reportError() to PostHog once it has loaded", async () => {
+    renderFresh();
+    await waitFor(() => expect(posthog.init).toHaveBeenCalled());
+    track("bookmark_toggled", { saved: true });
+    const error = new Error("boom");
+    reportError(error);
+    expect(posthog.capture).toHaveBeenCalledWith("bookmark_toggled", { saved: true });
+    expect(posthog.captureException).toHaveBeenCalledWith(error);
   });
 
   it("identifies a signed-in person by id only", async () => {

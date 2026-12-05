@@ -102,6 +102,47 @@ directo.
 Con sesión iniciada, la web identifica a la persona **solo por su id de PocketBase** (`posthog.identify(id)`), sin
 correo ni nombre; al cerrar sesión llama a `posthog.reset()` y PostHog la trata otra vez como anónima.
 
+### Eventos de producto
+
+Además de lo automático (`$pageview`, `$pageleave`, `$autocapture`), la web manda estos eventos. Sus propiedades
+llevan solo el estado de la acción, **nunca el texto que escribe la persona** (ni la búsqueda, ni la nota al autor,
+ni el contenido de un recuerdo). Rutas relativas a `apps/sobremesa-app/`.
+
+| Evento | Qué mide | Propiedades | Archivo |
+|---|---|---|---|
+| `search_submitted` | Una búsqueda desde el panel del encabezado (texto escrito o búsqueda reciente) | — | `features/busqueda/components/SearchPanel.tsx` |
+| `bookmark_toggled` | Alguien con sesión guarda o quita una receta de su perfil | `saved` | `components/SaveButton.tsx` |
+| `content_like_toggled` | Un ♥ dado o quitado a una receta, memoria o foto | `liked` | `components/Heart.tsx` |
+| `memory_submitted` | Un recuerdo enviado a revisión | `memory_kind` | `features/plataforma/pegar/components/PasteForm.tsx` |
+| `recipe_submitted_for_review` | Una receta enviada a revisión | `is_new_recipe` | `features/plataforma/editor/components/RecipeForm.tsx` |
+| `moderation_decision_completed` | Una receta o memoria aprobada o devuelta | `content_kind`, `decision` (`approved`/`sent_back`) | `features/plataforma/moderacion/components/ReviewActions.tsx` |
+| `profile_updated` | Un perfil guardado | `avatar_updated` | `features/cuenta/components/ProfileForm.tsx` |
+| `account_deleted` | Una cuenta cancelada | — | `features/cuenta/components/DeleteAccountConfirm.tsx` |
+| `hero_slide_saved` | Una diapositiva de la portada creada o editada | `action` (`created`/`updated`), `active` | `features/plataforma/portada/components/SlideForm.tsx` |
+| `faq_saved` | Una pregunta frecuente creada o editada | `action` (`created`/`updated`), `active` | `features/plataforma/preguntas/components/FaqForm.tsx` |
+
+Los eventos de un ♥ o de guardar se cuentan al pedir el cambio (la web lo muestra al instante); si el servidor lo
+rechaza, no se manda otro evento. Los demás se mandan solo cuando el servidor aceptó la acción.
+
+**Errores del navegador.** Con `capture_exceptions`, PostHog recoge los errores que nadie atrapó (*Error tracking*).
+Los que atrapa `app/global-error.tsx` (cuando falla el layout raíz) los reporta él mismo con `reportError()`.
+
+**Cómo agregar un evento.** Todo pasa por `lib/analytics.ts`; ningún archivo importa `posthog-js` salvo
+`features/analitica/posthog.ts`.
+
+1. Agrega el evento y sus propiedades al tipo `AnalyticsEvents` de `lib/analytics.ts` (nombre en `snake_case`,
+   en pasado: `algo_hecho`). Solo propiedades de estado (booleanos, tipos, decisiones); nada que haya escrito la
+   persona.
+2. Llama a `track("algo_hecho", { … })` donde la acción ya ocurrió (después de que el servidor la aceptó).
+3. En la prueba del componente, simula el módulo
+   (`vi.mock("@/lib/analytics", () => ({ track }))`) y comprueba el nombre y las propiedades; la prueba debe fallar
+   si quitas la llamada.
+4. Agrega la fila a esta tabla.
+
+`track()` no hace nada sin `POSTHOG_KEY` ni mientras `posthog-js` no ha cargado (lo carga `PostHogAnalytics` bajo
+demanda al montar la página): lo que llegue antes se descarta. Por eso `lib/analytics.ts` no importa `posthog-js` y
+la librería sigue fuera del JavaScript principal.
+
 ### Verificar
 
 1. Abre `https://<dominio-de-la-web>` sin bloqueador.
@@ -109,7 +150,8 @@ correo ni nombre; al cerrar sesión llama a `posthog.reset()` y PostHog la trata
    menú; al cerrar la pestaña, `$pageleave`; al dar clic en enlaces y botones, `$autocapture`.
 3. Inicia sesión: llega un `$identify` y, en **Persons**, una persona cuyo *distinct ID* es el id de PocketBase.
 4. En **Session replay** aparece la grabación unos minutos después, con los campos tapados.
-5. Si no llega nada: en la pestaña *Red* del navegador deben verse peticiones a `/ingest/…` con respuesta 200. Un 404
+5. Haz una búsqueda o da un ♥: llega `search_submitted` o `content_like_toggled` (tabla de arriba).
+6. Si no llega nada: en la pestaña *Red* del navegador deben verse peticiones a `/ingest/…` con respuesta 200. Un 404
    en `/ingest/static/…` significa que la imagen se construyó sin `POSTHOG_KEY` (sin clave no hay reenvío).
 
 ## Qué va en cada entorno
@@ -135,7 +177,8 @@ Qué se envía, y a quién:
   idioma, ubicación aproximada (Google no guarda la IP completa en GA4), clics de salida, desplazamiento y descargas
   (medición mejorada). Usa cookies propias (`_ga`, `_ga_<id>`).
 - **PostHog** (PostHog Inc., en la región elegida): páginas visitadas y salidas, clics y envíos de formulario
-  (*autocapture*, sin el valor de los campos), grabación de la sesión con **todos los campos enmascarados**,
+  (*autocapture*, sin el valor de los campos), los eventos de producto de la tabla de arriba (sin ningún texto
+  escrito por la persona), errores del navegador, grabación de la sesión con **todos los campos enmascarados**,
   dispositivo, navegador, ubicación aproximada y, con sesión, el **id de PocketBase** de la persona. Ni el correo ni
   el nombre. Guarda su estado en una cookie y en `localStorage` (`ph_<clave>_posthog`).
 

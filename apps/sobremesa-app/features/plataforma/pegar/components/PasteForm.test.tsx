@@ -9,6 +9,8 @@ import { PasteForm } from "./PasteForm";
 
 // jsdom has no EventSource for PocketBase realtime, no canvas to compress photos and no object URLs.
 vi.mock("@/lib/live", () => ({ useLive: () => {} }));
+const { track } = vi.hoisted(() => ({ track: vi.fn() }));
+vi.mock("@/lib/analytics", () => ({ track }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/images", async (actual) => ({
   ...(await actual<typeof import("@/lib/images")>()),
@@ -34,6 +36,7 @@ const submit = () => userEvent.click(screen.getByRole("button", { name: es["pega
 beforeEach(() => {
   URL.createObjectURL = vi.fn(() => "blob:vista");
   URL.revokeObjectURL = vi.fn();
+  track.mockClear();
 });
 afterEach(() => fake?.restore());
 
@@ -96,6 +99,8 @@ describe("PasteForm", () => {
     expect(title.closest("[role=status]")).toBeInTheDocument();
     expect(title).toHaveFocus();
     expect(fake.calls).toEqual(["POST notes draft", "PATCH notes n1 in_review"]);
+    // The kind only: never what was written.
+    expect(track.mock.calls).toEqual([["memory_submitted", { memory_kind: "quote" }]]);
     expect(fake.notes[0]).toMatchObject({
       kind: "quote",
       title: "",
@@ -136,6 +141,7 @@ describe("PasteForm", () => {
       "POST media a.webp sort=0 alt=Una olla verde",
       "POST media b.png failed",
     ]);
+    expect(track).not.toHaveBeenCalled();
 
     fake.restore();
     fake = fakePb();
@@ -146,6 +152,7 @@ describe("PasteForm", () => {
       "POST media b.png sort=1 alt=La mesa puesta",
       "PATCH notes n1 in_review",
     ]);
+    expect(track.mock.calls).toEqual([["memory_submitted", { memory_kind: "photo_set" }]]);
   });
 
   it("refuses more than five images, and an image without its description", async () => {

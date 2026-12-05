@@ -2,10 +2,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import es from "@/messages/es.json";
 import { server } from "@/lib/test/msw";
 import { Heart } from "./Heart";
+
+const { track } = vi.hoisted(() => ({ track: vi.fn() }));
+vi.mock("@/lib/analytics", () => ({ track }));
+beforeEach(() => track.mockClear());
 
 const target = "recipes/r1";
 const hearts = (n: number) =>
@@ -98,6 +102,10 @@ describe("Heart", () => {
     expect(sent).toEqual([
       { target, liked: true },
       { target, liked: false },
+    ]);
+    expect(track.mock.calls).toEqual([
+      ["content_like_toggled", { liked: true }],
+      ["content_like_toggled", { liked: false }],
     ]);
   });
 

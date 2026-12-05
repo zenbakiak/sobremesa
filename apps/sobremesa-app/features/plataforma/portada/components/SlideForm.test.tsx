@@ -16,6 +16,8 @@ vi.mock("@/lib/live", () => ({
 }));
 const compress = vi.hoisted(() => vi.fn());
 vi.mock("browser-image-compression", () => ({ default: compress }));
+const { track } = vi.hoisted(() => ({ track: vi.fn() }));
+vi.mock("@/lib/analytics", () => ({ track }));
 // Nor ResizeObserver, which Radix's Switch measures itself with.
 vi.stubGlobal(
   "ResizeObserver",
@@ -66,7 +68,10 @@ function renderForm(props: { slide?: HeroSlide; nextOrder?: number }) {
   );
 }
 
-beforeEach(() => compress.mockReset());
+beforeEach(() => {
+  compress.mockReset();
+  track.mockClear();
+});
 afterEach(() => {
   pb().beforeSend = undefined;
   push.mockReset();
@@ -103,6 +108,15 @@ describe("SlideForm", () => {
     });
     expect(body.background_image).toMatchObject({ name: "mesa.webp", size: 900_000 });
     expect(body).not.toHaveProperty("author");
+    expect(track.mock.calls).toEqual([["hero_slide_saved", { action: "created", active: true }]]);
+  });
+
+  it("saves an edited slide and goes back to the list", async () => {
+    respond(200, slide);
+    renderForm({ slide });
+    await userEvent.click(screen.getByRole("button", { name: es["form.save"] }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/plataforma/portada"));
+    expect(track.mock.calls).toEqual([["hero_slide_saved", { action: "updated", active: true }]]);
   });
 
   it("refuses a photo that still weighs 2.5 MB after making it smaller", async () => {
@@ -117,6 +131,7 @@ describe("SlideForm", () => {
     renderForm({ slide });
     await userEvent.click(screen.getByRole("button", { name: es["form.save"] }));
     expect(await screen.findByText("Muy corta.")).toBeInTheDocument();
+    expect(track).not.toHaveBeenCalled();
     expect(sent.method).toBe("PATCH");
     expect(Object.fromEntries(sent.body!)).toEqual({
       content: "> Cita",

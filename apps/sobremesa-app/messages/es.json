@@ -913,5 +913,9 @@
   "notFound.code": "Error 404",
   "notFound.home": "Volver al inicio",
   "notFound.recipes": "Ver las recetas",
-  "notFound.tableAlt": "Dibujo de una mesa larga que serpentea y se pierde a lo lejos"
+  "notFound.tableAlt": "Dibujo de una mesa larga que serpentea y se pierde a lo lejos",
+  "globalError.metaTitle": "Algo salió mal",
+  "globalError.title": "Algo se quemó en la cocina",
+  "globalError.text": "La página no pudo cargar. Inténtalo de nuevo; si sigue fallando, vuelve en unos minutos.",
+  "globalError.retry": "Intentar de nuevo"
 }

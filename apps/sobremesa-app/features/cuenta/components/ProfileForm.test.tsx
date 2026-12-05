@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { HttpResponse } from "msw";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pb } from "@/lib/pb";
+import { server } from "@/lib/test/msw";
 import es from "@/messages/es.json";
 import type { Account } from "../queries";
 import { ProfileForm } from "./ProfileForm";
@@ -12,6 +13,8 @@ import { ProfileForm } from "./ProfileForm";
 vi.mock("./useAccountLive", () => ({ useAccountLive: () => false }));
 const compress = vi.hoisted(() => vi.fn());
 vi.mock("browser-image-compression", () => ({ default: compress }));
+const { track } = vi.hoisted(() => ({ track: vi.fn() }));
+vi.mock("@/lib/analytics", () => ({ track }));
 
 const MB = 1024 * 1024;
 const account = {
@@ -39,9 +42,28 @@ function renderForm() {
 
 beforeEach(() => {
   compress.mockReset();
+  track.mockClear();
 });
 afterEach(() => {
   pb().beforeSend = undefined;
+});
+
+describe("ProfileForm", () => {
+  it("counts a saved profile without its text, and whether the photo changed", async () => {
+    let body: unknown;
+    server.use(
+      http.patch("*/api/collections/users/records/u1", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ ...account, name: "Ana Luz" });
+      }),
+    );
+    renderForm();
+    await userEvent.type(screen.getByLabelText(es["auth.name"]), " Luz");
+    await save();
+    expect(await screen.findByRole("status")).toHaveTextContent(es["form.saved"]);
+    expect(body).toEqual({ name: "Ana Luz", bio: "" });
+    expect(track.mock.calls).toEqual([["profile_updated", { avatar_updated: false }]]);
+  });
 });
 
 describe("ProfileForm avatar", () => {
@@ -66,6 +88,7 @@ describe("ProfileForm avatar", () => {
     await save();
     expect(await screen.findByRole("status")).toHaveTextContent(es["form.saved"]);
     expect(avatar).toMatchObject({ name: "yo.webp", size: 900_000 });
+    expect(track.mock.calls).toEqual([["profile_updated", { avatar_updated: true }]]);
   });
 
   it("refuses a photo that still weighs 2.5 MB and a GIF", async () => {
