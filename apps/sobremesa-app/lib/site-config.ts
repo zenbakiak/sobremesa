@@ -25,22 +25,16 @@ export const menuLinks: NavLink[] = [
   { href: CONTACT_HREF, label: "nav.contact" },
 ];
 
-/** Pages of the account menu (Figma 357:3947, PRD-07 and PRD-11); "Mis eventos" and "Calendario" are out of scope
- *  (PRD-00). `moderation` is only for editors and admins, `heroSlides` (the home's hero, PRD-14), `faqs` (PRD-16),
- *  `legal` (the legal pages, issue #91), `taxonomy` (what the filters and chips show) and `mail` (PRD-20) for
- *  admins (lib/roles.ts). */
+/** Pages of the account menu (PRD-24, after Figma 357:3947, PRD-07 and PRD-11); "Mis eventos" and "Calendario" are
+ *  out of scope (PRD-00). `moderation` and `configuration` (the index of the site's admin pages) are only for editors
+ *  and admins (lib/roles.ts). The account settings (/cuenta/configuracion) are reached from Mi perfil. */
 export const accountLinks = {
+  profile: { href: "/cuenta/perfil", label: "account.profile" },
   recipes: { href: "/plataforma/recetas", label: "account.recipes" },
   memories: { href: "/plataforma/memorias", label: "account.memories" },
   saved: { href: "/plataforma/guardados", label: "account.saved" },
   moderation: { href: "/plataforma/moderacion", label: "account.moderation" },
-  heroSlides: { href: "/plataforma/portada", label: "account.heroSlides" },
-  faqs: { href: "/plataforma/preguntas", label: "account.faqs" },
-  legal: { href: "/plataforma/legales", label: "account.legal" },
-  taxonomy: { href: "/plataforma/taxonomia", label: "account.taxonomy" },
-  mail: { href: "/plataforma/correos", label: "account.mail" },
-  profile: { href: "/cuenta/perfil", label: "account.profile" },
-  settings: { href: "/cuenta/configuracion", label: "account.settings" },
+  configuration: { href: "/plataforma/configuracion", label: "account.configuration" },
 } satisfies Record<string, NavLink>;
 
 export const footerColumns: { title: string; links: NavLink[] }[] = [

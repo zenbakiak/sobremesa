@@ -5,7 +5,7 @@ import es from "../messages/es.json" with { type: "json" };
 import { adminPb, seed } from "./seed";
 
 // The home's hero slides (PRD-14): the seeded slide (global-setup.ts) shows over its photo; only admins see and use
-// /plataforma/portada; an admin creates a slide (inactive, so the home of the other flows doesn't change).
+// /plataforma/portada (moderators too, PRD-24); an admin creates a slide (inactive, so the home of the other flows doesn't change).
 const reader = {
   email: "e2e-lector-portada@sobremesa.local",
   password: "sobremesa123",
@@ -77,26 +77,30 @@ for (const viewport of [
   });
 }
 
-test("una persona sin rol de admin no ve «Portada» en su menú y /plataforma/portada la rechaza", async ({
+test("una persona sin rol de moderador no ve «Configuración» en su menú y /plataforma/portada la rechaza", async ({
   page,
 }) => {
   await signIn(page, "/plataforma/memorias", reader.email, reader.password);
   await page.getByRole("button", { name: es["account.menu"] }).click();
   const menu = page.getByRole("dialog", { name: es["account.menu"] });
   await expect(menu.getByRole("link", { name: es["account.saved"] })).toBeVisible();
-  await expect(menu.getByRole("link", { name: es["account.heroSlides"] })).toHaveCount(0);
+  await expect(menu.getByRole("link", { name: es["account.configuration"] })).toHaveCount(0);
 
   await page.goto("/plataforma/portada");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(es["heroSlides.notAuthorized"]);
   await expect(page.getByRole("link", { name: es["heroSlides.new"] })).toHaveCount(0);
 });
 
-test("una admin crea una diapositiva desde su menú, con la foto reducida y la transición elegida", async ({
+test("una admin crea una diapositiva desde Configuración, con la foto reducida y la transición elegida", async ({
   page,
 }) => {
   await signIn(page, "/plataforma/memorias", "admin@sobremesa.local", "sobremesa123");
   await page.getByRole("button", { name: es["account.menu"] }).click();
-  await page.getByRole("link", { name: es["account.heroSlides"] }).click();
+  await page.getByRole("link", { name: es["account.configuration"] }).click();
+  await page
+    .getByRole("navigation", { name: es["config.sections"] })
+    .getByRole("link", { name: new RegExp(es["heroSlides.title"]) })
+    .click();
   await expect(page).toHaveURL("/plataforma/portada");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(es["heroSlides.title"]);
 
