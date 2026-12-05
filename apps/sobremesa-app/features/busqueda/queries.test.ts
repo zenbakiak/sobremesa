@@ -2,34 +2,18 @@ import { QueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/lib/test/msw";
-import {
-  getIngredientOptions,
-  searchApiQuery,
-  searchRecipes,
-  suggestionsQuery,
-  toSearchResult,
-} from "./queries";
+import { searchApiQuery, searchRecipes, suggestionsQuery, toSearchResult } from "./queries";
 import type { SearchState } from "./params";
 
-const empty: SearchState = { q: "", refs: [], ingredients: [], difficulty: "", page: 1 };
+const empty: SearchState = { q: "", term: "", page: 1 };
 const recipe = { id: "r1", slug: "glorias", title: "Glorias de Linares", expand: { terms: [] } };
 
 describe("searchApiQuery", () => {
-  it("sends only what was asked, with terms and ingredients as one comma-separated value", () => {
+  it("sends only what was asked", () => {
     expect(searchApiQuery(empty)).toEqual({ page: 1, perPage: 24 });
-    expect(
-      searchApiQuery({
-        q: "pan",
-        refs: ["dish_type:soup", "dish_type:stew"],
-        ingredients: ["huevo", "papa"],
-        difficulty: "easy",
-        page: 2,
-      }),
-    ).toEqual({
+    expect(searchApiQuery({ q: "pan", term: "dish_type:soup", page: 2 })).toEqual({
       q: "pan",
-      terms: "dish_type:soup,dish_type:stew",
-      ingredients: "huevo,papa",
-      difficulty: "easy",
+      terms: "dish_type:soup",
       page: 2,
       perPage: 24,
     });
@@ -65,11 +49,11 @@ describe("searchRecipes", () => {
     const res = await searchRecipes({
       ...empty,
       q: "glorias",
-      refs: ["region:sur_nl", "season:cuaresma_mx"],
+      term: "region:sur_nl",
     });
     expect(res).toEqual({ items: [recipe], page: 1, hasMore: false });
     expect(params?.get("q")).toBe("glorias");
-    expect(params?.getAll("terms")).toEqual(["region:sur_nl,season:cuaresma_mx"]);
+    expect(params?.getAll("terms")).toEqual(["region:sur_nl"]);
     expect(params?.get("perPage")).toBe("24");
   });
 
@@ -78,42 +62,6 @@ describe("searchRecipes", () => {
     server.use(http.get("*/api/sobremesa/search", () => HttpResponse.json({}, { status: 500 })));
     expect(await searchRecipes(empty)).toBeNull();
     expect(log).toHaveBeenCalledWith("search: could not search recipes", expect.anything());
-  });
-});
-
-describe("getIngredientOptions", () => {
-  afterEach(() => vi.restoreAllMocks());
-
-  it("lists the catalog by Spanish name", async () => {
-    let fields: string | null = null;
-    server.use(
-      http.get("*/api/collections/ingredients/records", ({ request }) => {
-        fields = new URL(request.url).searchParams.get("fields");
-        return HttpResponse.json({
-          page: 1,
-          perPage: 1000,
-          totalItems: 2,
-          totalPages: 1,
-          items: [
-            { key: "papa", name: { es: "Papa", en: "Potato" } },
-            { key: "ajo", name: { es: "Ajo" } },
-          ],
-        });
-      }),
-    );
-    expect(await getIngredientOptions()).toEqual([
-      { key: "ajo", name: "Ajo" },
-      { key: "papa", name: "Papa" },
-    ]);
-    expect(fields).toBe("key,name");
-  });
-
-  it("returns no options when PocketBase fails", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    server.use(
-      http.get("*/api/collections/ingredients/records", () => HttpResponse.json({}, { status: 500 })),
-    );
-    expect(await getIngredientOptions()).toEqual([]);
   });
 });
 

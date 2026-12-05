@@ -12,28 +12,56 @@ test("/recetas lista las recetas publicadas y no los borradores ni las que está
 }) => {
   const res = await page.goto("/recetas");
   expect(res?.ok()).toBe(true);
-  await expect(page.getByRole("heading", { level: 1, name: es["recipes.title"] })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: es["recipes.heading"] })).toBeVisible();
   await expect(card(page, seed.recipe.title)).toBeVisible();
   await expect(page.getByText(seed.draft.title)).toHaveCount(0);
   await expect(page.getByText(seed.review.title)).toHaveCount(0);
 });
 
-test("filtrar por un término reduce la lista y queda en la URL", async ({ page }) => {
+test("un término de «Otros» filtra la lista, queda en la URL y se marca", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/recetas");
-  const filters = page.getByRole("form", { name: es["recipes.filters"] });
-  await filters.locator("summary", { hasText: /^Región$/ }).click();
-  await filters.getByRole("checkbox", { name: seed.full.termName, exact: true }).check();
-  await filters.getByRole("button", { name: es["recipes.apply"] }).click();
+  const nav = page.getByRole("navigation", { name: es["recipes.termsNav"] });
+  await expect(nav.getByRole("link", { name: es["recipes.all"] })).toHaveAttribute("aria-current", "page");
+  const other = nav.getByRole("button", { name: es["recipes.other"] });
+  await expect(async () => {
+    // Clicks before hydration are lost: retry until React has the button.
+    if ((await other.getAttribute("aria-expanded")) !== "true") await other.click();
+    await expect(other).toHaveAttribute("aria-expanded", "true", { timeout: 500 });
+  }).toPass();
+  await nav
+    .getByRole("group", { name: es["recipes.allTerms"] })
+    .getByRole("link", { name: seed.full.termName, exact: true })
+    .click();
 
   await expect(page).toHaveURL(/[?&]terms=region(:|%3A)nuevo_leon/);
   await expect(card(page, seed.full.title)).toBeVisible();
   await expect(card(page, seed.recipe.title)).toHaveCount(0);
-  await expect(page.getByRole("list", { name: es["recipes.active"] })).toContainText(seed.full.termName);
+  // Marked in the row, or "Otros: Nuevo León" when the term isn't among the most used.
+  await expect(
+    nav
+      .getByRole("link", { name: seed.full.termName, exact: true })
+      .and(page.locator('[aria-current="page"]'))
+      .or(nav.getByRole("button", { name: `${es["recipes.other"]}: ${seed.full.termName}` }))
+      .first(),
+  ).toBeVisible();
 
-  // Both seeded terms at once (AND) still find the recipe.
+  // An old link with two terms filters by the first one only.
   await page.goto(`/recetas?terms=${seed.full.terms.join(",")}`);
   await expect(card(page, seed.full.title)).toBeVisible();
+});
+
+test("la etiqueta de una receta filtra la lista por ese término", async ({ page }) => {
+  await page.goto(`/recetas?terms=${seed.full.terms[0]}`);
+  const row = page.getByRole("article").filter({ has: card(page, seed.full.title) });
+  await row
+    .getByRole("link", { name: /^Ver recetas de / })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/recetas\?terms=[\w-]+(:|%3A)[\w-]+$/);
+  await expect(card(page, seed.full.title)).toBeVisible();
+  const nav = page.getByRole("navigation", { name: es["recipes.termsNav"] });
+  await expect(nav.getByRole("link", { name: es["recipes.all"] })).not.toHaveAttribute("aria-current");
 });
 
 test("el detalle de una receta muestra ingredientes, preparación y el enlace a sus recuerdos", async ({

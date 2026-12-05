@@ -22,7 +22,7 @@ export function RecipeTerms({ terms }: { terms: Term[] | undefined }) {
             variant="outline"
             className="border-papel px-3 py-0.5 text-lg font-normal tracking-receta text-papel [a&]:hover:bg-papel [a&]:hover:text-vino"
           >
-            <Link href={recipesHref({ refs: [term.ref] })}>{term.name}</Link>
+            <Link href={recipesHref({ term: term.ref })}>{term.name}</Link>
           </Badge>
         </li>
       ))}
