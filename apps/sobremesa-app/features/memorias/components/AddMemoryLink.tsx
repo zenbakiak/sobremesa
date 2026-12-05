@@ -18,11 +18,11 @@ export function AddMemoryLink({ slug }: { slug: string }) {
       className={buttonVariants({
         variant: "acento",
         size: "lg",
-        className: "gap-4 text-xl hover:text-tinta md:text-2xl",
+        className: "gap-4 hover:text-tinta",
       })}
     >
       {t("addMemory.cta")}
-      <PlusIcon aria-hidden className="size-6" />
+      <PlusIcon aria-hidden />
     </Link>
   );
 }

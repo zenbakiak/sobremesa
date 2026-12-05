@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import type { RecipeValues } from "../schemas";
 import { EditorField, QUESTION_CONTROL } from "./EditorField";
 
-const SQUARE = "size-12 rounded-lg border-input bg-transparent";
+const SQUARE = "rounded-lg border-input bg-transparent";
 
 /** Servings: a whole number between square − / + buttons (never below 1 with the buttons). */
 export function ServingsField() {
@@ -31,7 +31,7 @@ export function ServingsField() {
                 <Button
                   type="button"
                   variant="outline"
-                  size="icon"
+                  size="icon-lg"
                   className={SQUARE}
                   aria-label={t("recipeForm.servingsLess")}
                   aria-controls="recipe-servings"
@@ -56,7 +56,7 @@ export function ServingsField() {
                 <Button
                   type="button"
                   variant="outline"
-                  size="icon"
+                  size="icon-lg"
                   className={SQUARE}
                   aria-label={t("recipeForm.servingsMore")}
                   aria-controls="recipe-servings"
