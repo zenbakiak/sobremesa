@@ -35,7 +35,7 @@ test.describe("cuenta", () => {
     // On desktop too the account menu is a side sheet (recipe-show-v2.md), not a dropdown.
     await header.getByRole("button", { name: es["account.menu"] }).click();
     const menu = page.getByRole("dialog", { name: es["account.menu"] });
-    await expect(menu.getByText(es["account.welcome"])).toBeVisible();
+    await expect(menu.getByText(/^¡Hola/)).toBeVisible();
     await menu.getByRole("link", { name: es["account.profile"] }).click();
     await expect(page).toHaveURL("/cuenta/perfil");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(es["profile.title"]);
@@ -68,8 +68,9 @@ test.describe("cuenta", () => {
     await expect(page).toHaveURL("/");
     await page.getByRole("banner").getByRole("button", { name: es["account.menu"] }).click();
     const sheet = page.getByRole("dialog", { name: es["account.menu"] });
-    await expect(sheet.getByRole("link", { name: es["account.settings"] })).toBeVisible();
-    await sheet.getByRole("link", { name: es["account.settings"] }).click();
+    await sheet.getByRole("link", { name: es["account.profile"] }).click();
+    await expect(page).toHaveURL("/cuenta/perfil");
+    await page.getByRole("link", { name: es["account.configureAccount"] }).click();
     await expect(page).toHaveURL("/cuenta/configuracion");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(es["settings.title"]);
     await expect(page.getByLabel(es["settings.emailVisibility"])).toBeVisible();

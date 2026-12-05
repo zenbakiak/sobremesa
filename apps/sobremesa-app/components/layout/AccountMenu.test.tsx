@@ -35,124 +35,74 @@ describe("AccountMenu", () => {
     expect(screen.queryByRole("button", { name: es["account.menu"] })).not.toBeInTheDocument();
   });
 
-  it("greets an author by name with their recipes, memories, saved, profile and settings, and no moderation", async () => {
-    signInAs({ id: "u1", name: "Dayla", role: "author" });
-    renderMenu();
-    expect(screen.queryByRole("link", { name: es["nav.signIn"] })).not.toBeInTheDocument();
-
+  async function openMenu() {
     await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
-    const menu = screen.getByRole("dialog", { name: es["account.menu"] });
-    expect(within(menu).getByText(es["account.welcome"])).toBeInTheDocument();
-    expect(within(menu).getByText("Dayla")).toBeInTheDocument();
-    const options = within(menu)
+    return screen.getByRole("dialog", { name: es["account.menu"] });
+  }
+
+  const links = (menu: HTMLElement) =>
+    within(menu)
       .getAllByRole("link")
       .map((a) => [a.textContent, a.getAttribute("href")]);
-    expect(options).toEqual([
-      [es["account.recipes"], "/plataforma/recetas"],
-      [es["account.memories"], "/plataforma/memorias"],
-      [es["account.saved"], "/plataforma/guardados"],
-      [es["account.profile"], "/cuenta/perfil"],
-      [es["account.settings"], "/cuenta/configuracion"],
-    ]);
-    expect(within(menu).getByRole("button", { name: es["account.signOut"] })).toBeInTheDocument();
-    expect(within(menu).queryByText(/Mis eventos|Calendario/)).not.toBeInTheDocument();
-  });
 
-  it.each(["editor", "admin"] as const)("offers moderation to an %s", async (role) => {
-    signInAs({ id: "u1", name: "Dayla", role });
+  const own = [
+    [es["account.profile"], "/cuenta/perfil"],
+    [es["account.recipes"], "/plataforma/recetas"],
+    [es["account.memories"], "/plataforma/memorias"],
+    [es["account.saved"], "/plataforma/guardados"],
+  ];
+
+  it.each(["reader", "author"] as const)(
+    "greets a contributor (%s) by first name with exactly their four pages and Cerrar sesión",
+    async (role) => {
+      signInAs({ id: "u1", name: "Marcela Garza", role });
+      renderMenu();
+      expect(screen.queryByRole("link", { name: es["nav.signIn"] })).not.toBeInTheDocument();
+
+      const menu = await openMenu();
+      expect(within(menu).getByText("¡Hola, Marcela!")).toBeInTheDocument();
+      expect(links(menu)).toEqual(own);
+      expect(
+        within(menu)
+          .getAllByRole("button")
+          .map((b) => b.textContent),
+      ).toEqual([es["account.signOut"], es["ui.close"]]);
+      expect(within(menu).queryByText(es["account.admin"])).not.toBeInTheDocument();
+    },
+  );
+
+  it("says just «¡Hola!» to someone without a name", async () => {
+    signInAs({ id: "u1", name: " ", role: "author" });
     renderMenu();
-    await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
-    const menu = screen.getByRole("dialog", { name: es["account.menu"] });
-    expect(within(menu).getByRole("link", { name: es["account.moderation"] })).toHaveAttribute(
-      "href",
-      "/plataforma/moderacion",
-    );
-    expect(within(menu).getByRole("link", { name: es["account.recipes"] })).toBeInTheDocument();
+    const menu = await openMenu();
+    expect(within(menu).getByText(es["account.greetingNoName"])).toBeInTheDocument();
   });
 
-  it("offers a reader their memories and saved things, and no moderation", async () => {
-    signInAs({ id: "u1", name: "Dayla", role: "reader" });
-    renderMenu();
-    await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
-    const menu = screen.getByRole("dialog", { name: es["account.menu"] });
-    expect(within(menu).getByRole("link", { name: es["account.memories"] })).toHaveAttribute(
-      "href",
-      "/plataforma/memorias",
-    );
-    expect(within(menu).getByRole("link", { name: es["account.saved"] })).toHaveAttribute(
-      "href",
-      "/plataforma/guardados",
-    );
-    expect(within(menu).queryByRole("link", { name: es["account.moderation"] })).not.toBeInTheDocument();
-  });
-
-  it("offers the home's hero (Portada) to an admin only", async () => {
-    signInAs({ id: "u1", name: "Dayla", role: "admin" });
-    renderMenu();
-    await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
-    const menu = screen.getByRole("dialog", { name: es["account.menu"] });
-    expect(within(menu).getByRole("link", { name: es["account.heroSlides"] })).toHaveAttribute(
-      "href",
-      "/plataforma/portada",
-    );
-  });
-
-  it("offers the frequently asked questions to an admin only", async () => {
-    signInAs({ id: "u1", name: "Dayla", role: "admin" });
-    renderMenu();
-    await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
-    const menu = screen.getByRole("dialog", { name: es["account.menu"] });
-    expect(within(menu).getByRole("link", { name: es["account.faqs"] })).toHaveAttribute(
-      "href",
-      "/plataforma/preguntas",
-    );
-  });
-
-  it("offers the legal pages to an admin only", async () => {
-    signInAs({ id: "u1", name: "Dayla", role: "admin" });
-    renderMenu();
-    await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
-    const menu = screen.getByRole("dialog", { name: es["account.menu"] });
-    expect(within(menu).getByRole("link", { name: es["account.legal"] })).toHaveAttribute(
-      "href",
-      "/plataforma/legales",
-    );
-  });
-
-  it("offers the taxonomy to an admin only", async () => {
-    signInAs({ id: "u1", name: "Dayla", role: "admin" });
-    renderMenu();
-    await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
-    const menu = screen.getByRole("dialog", { name: es["account.menu"] });
-    expect(within(menu).getByRole("link", { name: es["account.taxonomy"] })).toHaveAttribute(
-      "href",
-      "/plataforma/taxonomia",
-    );
-  });
-
-  it("offers the mails (Correos) to an admin only", async () => {
-    signInAs({ id: "u1", name: "Dayla", role: "admin" });
-    renderMenu();
-    await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
-    const menu = screen.getByRole("dialog", { name: es["account.menu"] });
-    expect(within(menu).getByRole("link", { name: es["account.mail"] })).toHaveAttribute(
-      "href",
-      "/plataforma/correos",
-    );
-  });
-
-  it.each(["reader", "author", "editor"] as const)(
-    "offers no Portada, Preguntas frecuentes nor Correos to an %s",
+  it.each(["editor", "admin"] as const)(
+    "adds the Administración group, Moderación and Configuración (the index), for an %s",
     async (role) => {
       signInAs({ id: "u1", name: "Dayla", role });
       renderMenu();
-      await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
-      const menu = screen.getByRole("dialog", { name: es["account.menu"] });
-      expect(within(menu).queryByRole("link", { name: es["account.heroSlides"] })).not.toBeInTheDocument();
-      expect(within(menu).queryByRole("link", { name: es["account.faqs"] })).not.toBeInTheDocument();
-      expect(within(menu).queryByRole("link", { name: es["account.legal"] })).not.toBeInTheDocument();
-      expect(within(menu).queryByRole("link", { name: es["account.taxonomy"] })).not.toBeInTheDocument();
-      expect(within(menu).queryByRole("link", { name: es["account.mail"] })).not.toBeInTheDocument();
+      const menu = await openMenu();
+      expect(links(menu)).toEqual([
+        ...own,
+        [es["account.moderation"], "/plataforma/moderacion"],
+        [es["account.configuration"], "/plataforma/configuracion"],
+      ]);
+      const group = within(menu).getByRole("list", { name: es["account.admin"] });
+      expect(within(group).getAllByRole("link")).toHaveLength(2);
+    },
+  );
+
+  it.each(["reader", "author", "editor", "admin"] as const)(
+    "shows an %s no admin page in the menu (they live in Configuración) nor the account settings",
+    async (role) => {
+      signInAs({ id: "u1", name: "Dayla", role });
+      renderMenu();
+      const hrefs = links(await openMenu()).map(([, href]) => href);
+      for (const page of ["portada", "preguntas", "legales", "taxonomia", "correos"])
+        expect(hrefs).not.toContain(`/plataforma/${page}`);
+      expect(hrefs).not.toContain("/cuenta/configuracion");
     },
   );
 
