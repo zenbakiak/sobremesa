@@ -211,3 +211,64 @@ despliegue de la app*).
 
 Las migraciones corren solas al arrancar. Antes de subir de versión PocketBase en `server/go.mod`, lee su
 CHANGELOG (hay cambios incompatibles entre versiones menores) y corre `make check` y el checklist de QA.
+
+## Imágenes desde CI (staging y producción)
+
+Las Orange Pi de staging y producción no compilan: el job `images` de `.github/workflows/ci.yml` construye en
+GitHub Actions (runner `ubuntu-24.04-arm`, `linux/arm64`) y sube a GHCR después de que pasa `check`, en cada push a
+`develop` (entorno `staging`) o `main` (entorno `production`; la aprobación es el merge de `develop` a `main`), o a mano con *Run workflow* sobre una de esas ramas. Los PR no construyen imágenes.
+
+| Imagen | Tags |
+|---|---|
+| `ghcr.io/<owner>/sobremesa-server` | `:<sha>` (SHA completo del commit) y `:staging` o `:production` |
+| `ghcr.io/<owner>/sobremesa-worker` | igual |
+| `ghcr.io/<owner>/sobremesa-app` | igual; además lleva integradas las URLs del entorno |
+
+- `images` construye y sube solo `:<sha>`, y ninguna corrida cancela a otra: cada commit tiene sus tres imágenes.
+- Después, `promote` mueve `:staging` o `:production` al `:<sha>` de los tres servicios, sin reconstruir, solo si
+  los tres se construyeron y el commit sigue siendo la cabeza de la rama; si ya hay uno más nuevo, sale en verde con
+  un aviso y no mueve nada. Así `:<entorno>` siempre apunta a un commit con los tres servicios construidos y que fue
+  cabeza de su rama, nunca a uno anterior, aunque las corridas terminen en otro orden o se repita una vieja.
+- `server` y `worker` no dependen del entorno, pero llevan los mismos tags para que cada Pi pida el mismo `:<sha>`
+  de los tres. Para fijar una versión usa `IMAGE_TAG=<sha>`, no el tag del entorno.
+- Los paquetes son privados: revisa en *GitHub → Packages → cada paquete → Package settings* que la visibilidad sea
+  *Private* después del primer push.
+
+**Environments de GitHub** (*Settings → Environments*: `staging` y `production`, sin revisores: solo la rama
+`main` en *Deployment branches* de `production` y solo `develop` en la de `staging`). En cada uno:
+
+| Tipo | Nombre | Va al build de `app` como |
+|---|---|---|
+| Variable (obligatoria) | `PUBLIC_PB_URL` | `NEXT_PUBLIC_PB_URL` |
+| Variable (obligatoria) | `PUBLIC_APP_URL` | `NEXT_PUBLIC_SITE_URL` |
+| Variable | `MAIL_CONTACT` | `NEXT_PUBLIC_CONTACT_EMAIL` |
+| Variable | `GA_MEASUREMENT_ID`, `POSTHOG_KEY`, `POSTHOG_HOST` | `NEXT_PUBLIC_*` del mismo nombre |
+| Secreto | `POSTHOG_CLI_TOKEN`, `POSTHOG_CLI_ENV_ID` | *build secrets* de los source maps (vacíos = no se suben) |
+
+Sin `PUBLIC_PB_URL` o `PUBLIC_APP_URL` el job de `app` falla en vez de construir una imagen que apunte a
+`localhost`. `GIT_SHA` lo pone CI (el commit). Cambiar una variable exige volver a correr el workflow.
+
+**En cada Pi**, una vez: `docker login ghcr.io -u <usuario>` con un *personal access token (classic)* que solo
+tenga `read:packages` como contraseña. En su `.env` (`IMAGE_TAG`: `staging`, `production` o el SHA de un commit
+para fijar una versión):
+
+```bash
+IMAGE_PREFIX=ghcr.io/<owner>/sobremesa
+IMAGE_TAG=staging
+```
+
+**Desplegar** (sin compilar en la Pi; `--no-build` evita que compose construya si falta una imagen):
+
+```bash
+git pull                     # solo para traer docker-compose.yml; el código va en las imágenes
+docker compose pull && docker compose up -d --no-build
+```
+
+Con la caché de borde encendida, purga Cloudflare después (ver "Caché").
+
+**Regresar a una versión anterior**: `IMAGE_TAG=<sha anterior>` en `.env` (los SHA están en el historial de la rama
+o en *Packages*) y el mismo `docker compose pull && docker compose up -d --no-build`. Las migraciones ya aplicadas
+no se revierten solas: si el commit nuevo agregó una, revisa que la versión anterior funcione con ese esquema.
+
+Quien se autohospeda no necesita nada de esto: sin `IMAGE_PREFIX` ni `IMAGE_TAG`, `docker compose up -d --build`
+construye local como siempre (`sobremesa-server:latest`, etc.).

@@ -33,3 +33,123 @@ jobs:
             ${{ runner.os }}-nextjs-${{ hashFiles('pnpm-lock.yaml') }}-
       - run: pnpm install --frozen-lockfile
       - run: make check
+  # Images for the Orange Pis (docs/despliegue.md#imágenes-desde-ci-staging-y-producción): built here on native
+  # arm64 and pushed to GHCR as :<sha>, so the Pis only pull. develop → staging, main → production (needs approval).
+  # Every commit gets its images (no run cancels another); `promote` moves the :staging/:production tag.
+  images:
+    needs: check
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { service: server, context: server, file: server/Dockerfile }
+          - { service: worker, context: ., file: worker/Dockerfile }
+          - { service: app, context: ., file: apps/sobremesa-app/Dockerfile }
+    env:
+      DEPLOY_ENV: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sobremesa-${{ matrix.service }}" >> "$GITHUB_OUTPUT"
+      # Same build args as docker-compose.yml, from the environment's variables. NEXT_PUBLIC_* are baked into the
+      # build, so without the public URLs the image would point at localhost: fail instead.
+      - id: app
+        if: matrix.service == 'app'
+        env:
+          PUBLIC_PB_URL: ${{ vars.PUBLIC_PB_URL }}
+          PUBLIC_APP_URL: ${{ vars.PUBLIC_APP_URL }}
+          MAIL_CONTACT: ${{ vars.MAIL_CONTACT }}
+          GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
+          POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
+          POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
+        run: |
+          for v in PUBLIC_PB_URL PUBLIC_APP_URL; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Set the variable $v in the GitHub environment '$DEPLOY_ENV' (docs/despliegue.md)."
+              exit 1
+            fi
+          done
+          {
+            echo "build-args<<EOF"
+            echo "NEXT_PUBLIC_PB_URL=$PUBLIC_PB_URL"
+            echo "NEXT_PUBLIC_SITE_URL=$PUBLIC_APP_URL"
+            echo "NEXT_PUBLIC_CONTACT_EMAIL=${MAIL_CONTACT:-hola@sobremesa.eat}"
+            echo "NEXT_PUBLIC_GA_MEASUREMENT_ID=$GA_MEASUREMENT_ID"
+            echo "NEXT_PUBLIC_POSTHOG_KEY=$POSTHOG_KEY"
+            echo "NEXT_PUBLIC_POSTHOG_HOST=$POSTHOG_HOST"
+            echo "GIT_SHA=$GITHUB_SHA"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        env:
+          # Source maps to PostHog (docs/analitica.md#source-maps), only for app. Empty = nothing uploaded.
+          POSTHOG_CLI_TOKEN: ${{ matrix.service == 'app' && secrets.POSTHOG_CLI_TOKEN || '' }}
+          POSTHOG_CLI_ENV_ID: ${{ matrix.service == 'app' && secrets.POSTHOG_CLI_ENV_ID || '' }}
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          platforms: linux/arm64
+          push: true
+          # A plain image (no attestation manifests): what the Pis pull is exactly what was built.
+          provenance: false
+          sbom: false
+          tags: ${{ steps.image.outputs.name }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          build-args: ${{ steps.app.outputs.build-args }}
+          secret-envs: |
+            posthog_cli_token=POSTHOG_CLI_TOKEN
+            posthog_cli_env_id=POSTHOG_CLI_ENV_ID
+          # app bakes in each environment's URLs, so its cache is per environment.
+          cache-from: type=gha,scope=${{ matrix.service == 'app' && format('app-{0}', env.DEPLOY_ENV) || matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service == 'app' && format('app-{0}', env.DEPLOY_ENV) || matrix.service }}
+  # Points :staging/:production at this commit's three images (no rebuild), only if all three were built and the
+  # commit is still the head of the branch.
+  promote:
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    permissions:
+      contents: read
+      packages: write
+    # Runs one at a time per branch so the head check and the tag move are not interleaved with another run's.
+    # Order comes from the head check, not from the queue: runs finish (or are re-run) in any order, but only the
+    # commit that is the branch's head when it promotes moves the tag, so it never goes back to an older commit.
+    concurrency:
+      group: promote-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      DEPLOY_ENV: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::warning::$GITHUB_SHA is no longer the head of $GITHUB_REF_NAME ($head); :$DEPLOY_ENV not moved."
+            exit 0
+          fi
+          for svc in server worker app; do
+            image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sobremesa-$svc"
+            docker buildx imagetools create -t "$image:$DEPLOY_ENV" "$image:$GITHUB_SHA"
+          done
