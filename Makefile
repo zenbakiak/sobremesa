@@ -50,7 +50,8 @@ dev-web:          ## Next.js on :3000
 	pnpm dev:web
 
 dev-app:          ## new web (apps/sobremesa-app) on :3001; shows MAIL_CONTACT from .env as the contact address
-	NEXT_PUBLIC_CONTACT_EMAIL="$(MAIL_CONTACT)" pnpm dev:app
+	NEXT_PUBLIC_CONTACT_EMAIL="$(MAIL_CONTACT)" NEXT_PUBLIC_GA_MEASUREMENT_ID="$(GA_MEASUREMENT_ID)" \
+	NEXT_PUBLIC_POSTHOG_KEY="$(POSTHOG_KEY)" NEXT_PUBLIC_POSTHOG_HOST="$(POSTHOG_HOST)" pnpm dev:app
 
 test:             ## all tests: Go (unit + API against a real in-memory server) and node:test
 	cd server && go vet ./... && go test -cover ./...

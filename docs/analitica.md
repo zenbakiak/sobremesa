@@ -1,0 +1,145 @@
+# Analítica
+
+La nueva web (`apps/sobremesa-app`) puede medir visitas con **Google Analytics 4** y **PostHog** (ADR-0015). Cada
+herramienta se enciende solo si su variable tiene valor; sin ella no se carga ningún script ni se hace ninguna
+petición. La web anterior (`apps/web`) no tiene analítica (está congelada, ADR-0008).
+
+| Variable en `.env` | Llega al build como | Valor |
+|---|---|---|
+| `GA_MEASUREMENT_ID` | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | ID de medición de GA4 (`G-XXXXXXX`) |
+| `POSTHOG_KEY` | `NEXT_PUBLIC_POSTHOG_KEY` | *Project API key* de PostHog (`phc_…`) |
+| `POSTHOG_HOST` | `NEXT_PUBLIC_POSTHOG_HOST` | `https://us.i.posthog.com` (por omisión) o `https://eu.i.posthog.com` |
+
+Las tres se **integran en el build**: después de cambiarlas hay que reconstruir la imagen
+(`docker compose up -d --build app`). Reiniciar el contenedor no basta. Un ID de GA que no tenga la forma `G-…` o un
+host de PostHog que no sea una URL hacen fallar el build, a propósito.
+
+## Google Analytics 4
+
+### Crear la propiedad
+
+1. Entra a <https://analytics.google.com> con la cuenta de Google del laboratorio (no con una personal).
+2. **Administrar** (engrane, abajo a la izquierda) → **Crear** → **Cuenta**. Nombre: `LabNL Sobremesa`. Deja las
+   opciones de compartir datos como prefieras (ninguna es necesaria).
+3. **Crear propiedad**: nombre `Sobremesa`, **zona horaria** `(GMT-06:00) Hora de México — Monterrey`
+   (`America/Monterrey`) y **moneda** `Peso mexicano (MXN)`. La zona horaria define dónde corta cada día en los
+   informes; cámbiala después y los datos viejos no se recalculan.
+4. Detalles del negocio y objetivos: elige los que apliquen (por ejemplo, *Entender el tráfico web*). No cambian
+   lo que se mide.
+5. **Flujo de datos** → **Web**: URL `https://<dominio-de-la-web>` y nombre `Sobremesa web`. Deja **Medición
+   mejorada** (*enhanced measurement*) **activada**.
+6. Copia el **ID de medición** (`G-XXXXXXX`) que aparece en los detalles del flujo: es `GA_MEASUREMENT_ID`.
+
+### Ajustes de la propiedad
+
+- **Medición mejorada** (flujo web → engrane de *Medición mejorada*): deja activadas *Vistas de página* y, dentro
+  de sus opciones avanzadas, **"Cambios de página según los eventos del historial de navegación"**. La web cambia de
+  página sin recargar; con esa casilla GA4 cuenta cada navegación. La web no manda `page_view` por su cuenta, así que
+  apagarla deja de contar todo salvo la primera página.
+- **Retención de datos** (Administrar → Recopilación y modificación de datos → Retención de datos): **14 meses**
+  (el máximo de la versión gratuita; por omisión son 2). Solo afecta a las exploraciones; los informes estándar no
+  caducan.
+- **Tráfico interno**: Administrar → Flujos de datos → el flujo web → *Configurar etiqueta* → *Mostrar más* →
+  **Definir tráfico interno**: una regla `internal` con las IP de la oficina. Luego, en Administrar →
+  Recopilación y modificación de datos → **Filtros de datos**, el filtro *Internal Traffic* viene en estado
+  *Prueba*; cámbialo a **Activo** cuando veas que funciona (un filtro activo descarta los datos para siempre).
+- **Indicadores de Google** (Google Signals; Administrar → Recopilación y modificación de datos → Recopilación de datos) y compartir datos (Administrar → Detalles de la cuenta): déjalos apagados; no se usan. En una propiedad nueva vienen apagados: si ves un botón «Empezar», no lo presiones.
+
+### Verificar
+
+1. Con la web construida con el ID, abre `https://<dominio-de-la-web>` en una ventana normal (sin bloqueador).
+2. En GA4, **Informes → Tiempo real**: en menos de un minuto aparece 1 usuario y el evento `page_view`. Navega a
+   otra página desde el menú y debe sumarse otro `page_view`.
+3. Para ver cada evento con detalle, **Administrar → DebugView** con la extensión *Google Analytics Debugger* del
+   navegador encendida.
+4. Si no llega nada: en las herramientas del navegador (pestaña *Red*) debe haber una petición a
+   `www.googletagmanager.com/gtag/js?id=G-…` y otras a `google-analytics.com/g/collect`. Si no está la primera, la
+   imagen se construyó sin la variable.
+
+## PostHog
+
+### Crear el proyecto
+
+1. Regístrate en <https://posthog.com> y elige la **región** de la nube: **US** o **EU**. No se puede cambiar
+   después; define `POSTHOG_HOST`:
+   - US → `https://us.i.posthog.com` (es el valor por omisión, puedes dejar `POSTHOG_HOST` vacía).
+   - EU → `https://eu.i.posthog.com`.
+2. Crea la organización (`LabNL`) y el proyecto (`Sobremesa web`). En el asistente de instalación no hace falta
+   seguir ningún paso: la web ya trae el código.
+3. **Project settings → General → Project API key**: copia la clave `phc_…`; es `POSTHOG_KEY`. Es pública (viaja en
+   el JavaScript de la página); no la confundas con una *Personal API key*, que es secreta y no se usa aquí.
+
+### Ajustes del proyecto
+
+- **Authorized URLs** (Project settings → *Toolbar* / *Web analytics*): agrega `https://<dominio-de-la-web>` de
+  staging y de producción. Es lo que permite abrir la barra de herramientas y los mapas de calor sobre el sitio.
+- **Session replay** (Project settings → *Session replay*): actívalo. La web ya pide enmascarar todos los campos de
+  formulario (`maskAllInputs`); en *Privacy and masking* deja **Mask all inputs** encendido para que coincida.
+  Si alguna parte de una página muestra datos personales, agrégale la clase `ph-no-capture`.
+- **Tráfico interno** (Project settings → *Product analytics* → **Filter out internal and test users**): actívalo y
+  agrega filtros como *Host* `does not contain` `localhost` y `127.0.0.1`, y la propiedad *IP* para las oficinas.
+  Este filtro se aplica a los informes; los eventos se siguen guardando.
+- **IP de los visitantes**: si no la necesitas, en Project settings → *General* activa **Discard client IP data**.
+
+### Cómo llega PostHog a la web
+
+El navegador no habla directo con PostHog: manda todo a `/ingest` en el mismo dominio de la web, y Next lo reenvía
+(`next.config.ts`): `/ingest/static/*` a los archivos de PostHog (`us-assets.i.posthog.com` o
+`eu-assets.i.posthog.com`) y el resto a `POSTHOG_HOST`. Así los bloqueadores no cortan las peticiones. `/ingest` no
+pasa por `proxy.ts` (no recibe cabeceras de caché de la web); con el borde de Cloudflare encendido, la regla 1 de
+`docs/despliegue.md` lo deja en manos de las cabeceras que manda PostHog, y nada más.
+
+**IP y geolocalización.** Para PostHog, la petición sale del contenedor de la app, no del navegador. El reenvío de
+Next **no agrega** `X-Forwarded-For` por su cuenta, pero **sí pasa tal cual** las cabeceras que recibe
+(`X-Forwarded-For`, `CF-Connecting-IP`, `X-Real-IP`; comprobado con un servidor que imprime las cabeceras). PostHog
+toma la IP del visitante de `X-Forwarded-For`, así que la ubicación es correcta solo si delante de la app hay un
+proxy que la ponga: `cloudflared`/Cloudflare y Caddy lo hacen por omisión. Si la app se expone directo, sin proxy al
+frente, todos los eventos llevan la IP (y la ciudad) del servidor. Las salidas, si eso importa: poner un proxy que
+agregue `X-Forwarded-For` (Caddy, nginx), o quitar `api_host: '/ingest'` y mandar directo a `POSTHOG_HOST`
+(geolocalización exacta, pero los bloqueadores cortan esos eventos). GA4 no pasa por aquí: el navegador le habla
+directo.
+
+Con sesión iniciada, la web identifica a la persona **solo por su id de PocketBase** (`posthog.identify(id)`), sin
+correo ni nombre; al cerrar sesión llama a `posthog.reset()` y PostHog la trata otra vez como anónima.
+
+### Verificar
+
+1. Abre `https://<dominio-de-la-web>` sin bloqueador.
+2. En PostHog, **Activity** (o **Live events**): aparece `$pageview` al cargar y otro en cada navegación desde el
+   menú; al cerrar la pestaña, `$pageleave`; al dar clic en enlaces y botones, `$autocapture`.
+3. Inicia sesión: llega un `$identify` y, en **Persons**, una persona cuyo *distinct ID* es el id de PocketBase.
+4. En **Session replay** aparece la grabación unos minutos después, con los campos tapados.
+5. Si no llega nada: en la pestaña *Red* del navegador deben verse peticiones a `/ingest/…` con respuesta 200. Un 404
+   en `/ingest/static/…` significa que la imagen se construyó sin `POSTHOG_KEY` (sin clave no hay reenvío).
+
+## Qué va en cada entorno
+
+| Entorno | `GA_MEASUREMENT_ID` | `POSTHOG_KEY` / `POSTHOG_HOST` |
+|---|---|---|
+| Local (`make dev-app`) y pruebas | vacía | vacías |
+| Staging (`https://<dominio-de-staging>`) | vacía, o una propiedad de GA4 aparte | un proyecto de PostHog aparte |
+| Producción (`https://<dominio-de-la-web>`) | la propiedad de producción | el proyecto de producción |
+
+- En local, dejarlas vacías mantiene limpios los datos. Para probar la integración, ponlas en `.env` y corre
+  `make dev-app` (las pasa como `NEXT_PUBLIC_*`); bórralas al terminar.
+- Staging no debe mezclar sus visitas con las de producción: usa otra propiedad u otro proyecto, o déjalo apagado.
+- Después de editar `.env` en el servidor: `docker compose up -d --build app`. Con la caché de borde encendida,
+  purga Cloudflare (el HTML guardado no trae los scripts nuevos).
+- Ningún ID ni clave real va en el repositorio: solo en el `.env` de cada servidor.
+
+## Privacidad
+
+Qué se envía, y a quién:
+
+- **Google Analytics 4** (Google): páginas visitadas, de dónde llega la visita, tipo de dispositivo y navegador,
+  idioma, ubicación aproximada (Google no guarda la IP completa en GA4), clics de salida, desplazamiento y descargas
+  (medición mejorada). Usa cookies propias (`_ga`, `_ga_<id>`).
+- **PostHog** (PostHog Inc., en la región elegida): páginas visitadas y salidas, clics y envíos de formulario
+  (*autocapture*, sin el valor de los campos), grabación de la sesión con **todos los campos enmascarados**,
+  dispositivo, navegador, ubicación aproximada y, con sesión, el **id de PocketBase** de la persona. Ni el correo ni
+  el nombre. Guarda su estado en una cookie y en `localStorage` (`ph_<clave>_posthog`).
+
+El **aviso de privacidad** del sitio debe decir que se usan estas dos herramientas, para qué (entender cómo se usa
+el recetario y mejorarlo), qué datos reciben, que ninguna recibe correo ni nombre, y cómo pedir que se borren los
+datos de una persona (en PostHog se borra a la persona desde *Persons*; en GA4, con la herramienta *Data deletion
+requests*). Hasta que el aviso lo diga, deja las variables vacías en producción.

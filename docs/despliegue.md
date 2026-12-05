@@ -37,6 +37,13 @@ nueva.sobremesa.mx {
 - `MAIL_CONTACT` (correo de contacto de los correos) también se integra en el build de `app`, que lo muestra en
   `/preguntas-frecuentes#contacto`: si lo cambias, reconstruye `app` además de reiniciar `server`.
 
+## Analítica (opcional: Google Analytics 4 y PostHog)
+
+`GA_MEASUREMENT_ID`, `POSTHOG_KEY` y `POSTHOG_HOST` en `.env` encienden cada herramienta en la nueva web; vacías,
+no se carga nada (ADR-0015). Compose las pasa como `NEXT_PUBLIC_*` al build de `app`, así que después de cambiarlas
+reconstruye: `docker compose up -d --build app`. Cómo crear la propiedad de GA4 y el proyecto de PostHog, y qué va en
+cada entorno: [`docs/analitica.md`](analitica.md).
+
 ## Caché (opcional: Valkey + borde de Cloudflare)
 
 PRD-22 y ADR-0014. Con `ENABLE_CACHE=false` (por omisión) no hay caché: nadie se conecta a Valkey, no sale

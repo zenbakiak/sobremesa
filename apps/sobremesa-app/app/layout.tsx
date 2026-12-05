@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Playfair, Playfair_Display, Poppins, Reenie_Beanie, Source_Serif_4 } from "next/font/google";
+import { Analytics } from "@/features/analitica/components/Analytics";
 import { t } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/site-config";
 import { siteOpenGraph, siteTwitter } from "@/lib/site-meta";
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body>
         <Providers>{children}</Providers>
+        <Analytics />
       </body>
     </html>
   );
