@@ -14,13 +14,13 @@ func heroForm(fields map[string]string) form {
 	return multipartForm(fields, "background_image", "fondo.jpg", "image/jpeg", fileOf("jpg", 1024))
 }
 
-// PRD-14: only admins write hero slides; the server fills preset, duration, active and author.
+// PRD-14: only admins (and editors, PRD-24) write hero slides; the server fills preset, duration, active and author.
 func TestHeroSlides(t *testing.T) {
 	e := newEnv(t)
 	admin := e.users["admin"].Id
 
-	// Nobody but an admin creates, edits or deletes.
-	for _, as := range []string{"", "reader", "author", "editor"} {
+	// Nobody but staff creates, edits or deletes.
+	for _, as := range []string{"", "reader", "author"} {
 		if r := e.do(as, "POST", heroURL, heroForm(map[string]string{"content": "Hola"})); r.Status != 400 && r.Status != 403 {
 			t.Fatalf("%q created a slide: %d %s", as, r.Status, r.Raw)
 		}
@@ -59,20 +59,22 @@ func TestHeroSlides(t *testing.T) {
 		t.Fatalf("the 400 should name background_image: %s", r.Raw)
 	}
 
-	// Anonymous and non-admins see only active slides; admins see all.
-	for _, as := range []string{"", "reader", "editor"} {
+	// Anonymous and non-staff see only active slides; editors and admins see all.
+	for _, as := range []string{"", "reader", "author"} {
 		list := e.must(e.do(as, "GET", heroURL, nil), 200).items()
 		if len(list) != 1 || list[0]["id"] != id {
 			t.Fatalf("%q should list only the active slide: %v", as, list)
 		}
 		e.must(e.do(as, "GET", heroURL+"/"+hidden.str("id"), nil), 404)
 	}
-	if n := len(e.must(e.do("admin", "GET", heroURL, nil), 200).items()); n != 2 {
-		t.Fatalf("admin lists %d slides, want 2", n)
+	for _, as := range []string{"editor", "admin"} {
+		if n := len(e.must(e.do(as, "GET", heroURL, nil), 200).items()); n != 2 {
+			t.Fatalf("%s lists %d slides, want 2", as, n)
+		}
 	}
 
-	// Edits: only admins; the author never changes; emptied preset and duration fall back to the defaults.
-	for _, as := range []string{"", "reader", "author", "editor"} {
+	// Edits: only staff; the author never changes; emptied preset and duration fall back to the defaults.
+	for _, as := range []string{"", "reader", "author"} {
 		if r := e.do(as, "PATCH", heroURL+"/"+id, map[string]any{"content": "x"}); r.Status != 403 && r.Status != 404 {
 			t.Fatalf("%q edited a slide: %d %s", as, r.Status, r.Raw)
 		}

@@ -298,3 +298,76 @@ func TestCachedReadsKeepVisibility(t *testing.T) {
 	}
 	e.must(e.do("", "GET", notes+"/"+shown.Id, nil), 404)
 }
+
+// PRD-24 (migrations/9o): moderators (editor) create, edit and delete hero slides, FAQ categories and questions like
+// admins; collaborators (author) and anonymous can't. Legal pages, taxonomy and mail settings stay admin only.
+func TestModeratorsManageHomeAndFaqs(t *testing.T) {
+	e := newEnv(t)
+	editor := e.users["editor"].Id
+
+	// Hero slides: create (author forced to the editor), edit an inactive one, delete.
+	slide := e.must(e.do("editor", "POST", heroURL, heroForm(map[string]string{"content": "Hola", "active": "false"})), 200)
+	if slide.str("author") != editor {
+		t.Fatalf("slide author %q, want the editor", slide.str("author"))
+	}
+	one := heroURL + "/" + slide.str("id")
+	if r := e.must(e.do("editor", "PATCH", one, map[string]any{"content": "editado"}), 200); r.str("content") != "editado" {
+		t.Fatalf("editor edit: %s", r.Raw)
+	}
+	for _, as := range []string{"", "author"} {
+		if r := e.do(as, "POST", heroURL, heroForm(nil)); r.Status != 400 && r.Status != 403 {
+			t.Fatalf("%q created a slide: %d", as, r.Status)
+		}
+		if r := e.do(as, "PATCH", one, map[string]any{"content": "x"}); r.Status != 403 && r.Status != 404 {
+			t.Fatalf("%q edited a slide: %d", as, r.Status)
+		}
+		if r := e.do(as, "DELETE", one, nil); r.Status != 403 && r.Status != 404 {
+			t.Fatalf("%q deleted a slide: %d", as, r.Status)
+		}
+	}
+	e.must(e.do("editor", "DELETE", one, nil), 204)
+
+	// FAQ categories and questions.
+	cat := e.must(e.do("editor", "POST", faqCatURL, map[string]any{"name": "Del moderador"}), 200)
+	catOne := faqCatURL + "/" + cat.str("id")
+	if cat.str("author") != editor {
+		t.Fatalf("category author %q, want the editor", cat.str("author"))
+	}
+	e.must(e.do("editor", "PATCH", catOne, map[string]any{"name": "Del moderador 2"}), 200)
+	q := e.must(e.do("editor", "POST", faqURL, map[string]any{"question": "¿Y?", "answer": "Sí.", "category": cat.str("id"), "active": false}), 200)
+	qOne := faqURL + "/" + q.str("id")
+	e.must(e.do("editor", "PATCH", qOne, map[string]any{"answer": "No."}), 200)
+	for _, as := range []string{"", "author"} {
+		if r := e.do(as, "POST", faqCatURL, map[string]any{"name": "x"}); r.Status != 400 && r.Status != 403 {
+			t.Fatalf("%q created a category: %d", as, r.Status)
+		}
+		if r := e.do(as, "POST", faqURL, map[string]any{"question": "¿x?", "answer": "x", "category": cat.str("id")}); r.Status != 400 && r.Status != 403 {
+			t.Fatalf("%q created a question: %d", as, r.Status)
+		}
+		for _, u := range []string{catOne, qOne} {
+			if r := e.do(as, "PATCH", u, map[string]any{"name": "x", "question": "x"}); r.Status != 403 && r.Status != 404 {
+				t.Fatalf("%q edited %s: %d", as, u, r.Status)
+			}
+			if r := e.do(as, "DELETE", u, nil); r.Status != 403 && r.Status != 404 {
+				t.Fatalf("%q deleted %s: %d", as, u, r.Status)
+			}
+		}
+	}
+	e.must(e.do("editor", "DELETE", qOne, nil), 204)
+	e.must(e.do("editor", "DELETE", catOne, nil), 204)
+
+	// Still admin only: legal pages, taxonomy, mail settings.
+	page := e.must(e.do("", "GET", legalBySlug("aviso-de-privacidad"), nil), 200).items()[0]["id"].(string)
+	e.must(e.do("editor", "POST", legalURL, map[string]any{"slug": "cookies", "title": "Cookies"}), 400)
+	e.must(e.do("editor", "PATCH", legalURL+"/"+page, map[string]any{"body": "otro"}), 404)
+	e.must(e.do("editor", "DELETE", legalURL+"/"+page, nil), 404)
+	season, _ := e.app.FindFirstRecordByData("taxonomies", "key", "season")
+	e.must(e.do("editor", "POST", "/api/collections/taxonomies/records", map[string]any{"key": "x", "name": map[string]string{"es": "X"}}), 400)
+	e.must(e.do("editor", "PATCH", "/api/collections/taxonomies/records/"+season.Id, map[string]any{"hidden": true}), 404)
+	e.must(e.do("editor", "PATCH", "/api/collections/terms/records/"+e.termID("season", "navidad_mx"), map[string]any{"active": false}), 404)
+	mail, err := e.app.FindFirstRecordByFilter("mail_settings", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.must(e.do("editor", "PATCH", "/api/collections/mail_settings/records/"+mail.Id, map[string]any{"template": "carta"}), 404)
+}
