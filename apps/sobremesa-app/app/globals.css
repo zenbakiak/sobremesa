@@ -88,6 +88,23 @@
      of the name and the bio (8.9:1 on that cream). */
   --color-perfil-fondo: #f5f0e9;
   --color-perfil-nombre: #48413b;
+  /* Nuestras recetas 2 and Resultados de búsqueda 2 (docs/diseno/contexto/recetas-2/): the page's cream, the header's
+     salmon, the ink, the brown of the texts (the capture's #826c51 darkened to 4.5:1 on that cream, as in the FAQ),
+     the titles (the capture's #ab8e6c darkened with café to reach 3:1 on the salmon: 2.25 as drawn), the pill's
+     edge and its pressed fill, the panel of "Otros", the card's frame and the pill's hover ring. A pressed pill keeps
+     the ink on its peach (white on it is 1.6:1). */
+  --color-recetario-fondo: var(--color-faq-fondo);
+  --color-recetario-cabecera: var(--color-formulario-salmon);
+  --color-recetario-tinta: #3c3123;
+  --color-recetario-texto: var(--color-faq-enlace);
+  --color-recetario-titulo: color-mix(in oklab, #ab8e6c 60%, var(--color-cafe));
+  --color-recetario-pildora: #eccaac;
+  --color-recetario-durazno: var(--color-formulario-durazno);
+  --color-recetario-panel: #fbf7f2;
+  --color-recetario-marco: #533e29;
+  --shadow-recetario-realce: inset 0 0 0 2px #d9ab82;
+  /* The photo of a recipe row (430 × 272). */
+  --aspect-recetario: 430 / 272;
 
   /* Cenefa relief (not in Figma, asked by the user): a light edge along its bottom, a tight contact shadow and a soft
      one, so the strip reads as raised a little over the content. */

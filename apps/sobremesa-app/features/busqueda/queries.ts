@@ -1,9 +1,8 @@
 import type PocketBase from "pocketbase";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
-import type { Ingredient, Recipe, SearchPage } from "@sobremesa/shared";
+import type { Recipe, SearchPage } from "@sobremesa/shared";
 import type { RecipeCardData } from "@/components/RecipeCard";
 import { cacheMode } from "@/lib/cache";
-import { label } from "@/lib/i18n";
 import { pb, serverPb } from "@/lib/pb";
 import type { SearchState } from "./params";
 
@@ -11,13 +10,11 @@ export const SEARCH_PER_PAGE = 24;
 
 export type SearchResult = { items: RecipeCardData[]; page: number; hasMore: boolean };
 
-/** Query of GET /api/sobremesa/search. The server reads `terms` and `ingredients` as one comma-separated value. */
+/** Query of GET /api/sobremesa/search. */
 export function searchApiQuery(s: SearchState) {
   const query: Record<string, string | number> = { page: s.page, perPage: SEARCH_PER_PAGE };
   if (s.q) query.q = s.q;
-  if (s.refs.length) query.terms = s.refs.join(",");
-  if (s.ingredients.length) query.ingredients = s.ingredients.join(",");
-  if (s.difficulty) query.difficulty = s.difficulty;
+  if (s.term) query.terms = s.term;
   return query;
 }
 
@@ -45,24 +42,6 @@ export async function searchRecipes(
     if (cacheMode(process.env).edge) throw err; // a 5xx the edge won't keep (lib/cache.ts publicRead)
     console.error("search: could not search recipes", err);
     return null;
-  }
-}
-
-export type IngredientOption = { key: string; name: string };
-
-/** The ingredient catalog for the filter, by name. A PocketBase error yields no options (no ingredient filter). */
-export async function getIngredientOptions(client: PocketBase = serverPb()): Promise<IngredientOption[]> {
-  try {
-    const items = await client
-      .collection("ingredients")
-      .getFullList<Pick<Ingredient, "key" | "name">>({ fields: "key,name" });
-    return items
-      .map((ing) => ({ key: ing.key, name: label(ing.name) }))
-      .sort((a, b) => a.name.localeCompare(b.name, "es"));
-  } catch (err) {
-    if (cacheMode(process.env).edge) throw err; // a 5xx the edge won't keep (lib/cache.ts publicRead)
-    console.error("search: could not load the ingredients", err);
-    return [];
   }
 }
 

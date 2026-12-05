@@ -132,8 +132,12 @@ test("en /recetas, a la que se llega por el menú después de precargar un térm
   await openAfterPrefetch(page, `/recetas/${seed.full.slug}`, `/recetas?terms=${term}`);
   await page.getByRole("banner").getByRole("link", { name: es["nav.ourRecipes"], exact: true }).click();
   await expect(page).toHaveURL("/recetas");
-  await expect(page.getByRole("heading", { level: 1, name: es["recipes.title"] })).toBeVisible();
-  await expect(page.getByRole("list", { name: es["recipes.active"] })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: es["recipes.heading"] })).toBeVisible();
+  await expect(
+    page
+      .getByRole("navigation", { name: es["recipes.termsNav"] })
+      .getByRole("link", { name: es["recipes.all"] }),
+  ).toHaveAttribute("aria-current", "page");
 });
 
 test("en un álbum filtrado, el visor se queda abierto con la dirección del recuerdo", async ({ page }) => {

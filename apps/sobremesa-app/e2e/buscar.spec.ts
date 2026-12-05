@@ -32,7 +32,12 @@ test("Enter busca el texto en /buscar y la búsqueda queda entre las recientes",
   await input.press("Enter");
   await expect(page).toHaveURL(/\/buscar\?q=e2e\+Receta\+completa$/);
   await expect(card(page, seed.full.title)).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: /encontrada|Recetas \d/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      level: 2,
+      name: `Mostrando resultados relacionados con: “${seed.full.title}”`,
+    }),
+  ).toBeVisible();
 
   await openPanel(page);
   await expect(
@@ -40,7 +45,7 @@ test("Enter busca el texto en /buscar y la búsqueda queda entre las recientes",
   ).toBeVisible();
 });
 
-test("las clasificaciones se combinan con O dentro de una y con Y entre ellas, como la API", async ({
+test("un término filtra la búsqueda y conserva el texto; un enlace viejo con varios usa el primero", async ({
   page,
   request,
 }) => {
@@ -51,34 +56,39 @@ test("las clasificaciones se combinan con O dentro de una y con Y entre ellas, c
   const [nuevoLeon, coahuila] = [seed.full.terms[0], seed.otherRegion.terms[0]];
   const season = seed.full.terms[1];
 
-  // OR inside "region": checking both regions in the filter form brings both recipes.
+  // From the panel of "Otros": the text stays and the other region's recipe is gone.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/buscar?q=e2e");
-  const form = page.getByRole("form", { name: es["search.filters"] });
-  await form.locator("summary", { hasText: /^Región$/ }).click();
-  await form.locator(`input[value="${nuevoLeon}"]`).check();
-  await form.locator(`input[value="${coahuila}"]`).check();
-  await form.getByRole("button", { name: es["recipes.apply"] }).click();
-  await expect(page).toHaveURL(/q=e2e.*terms=region(:|%3A)nuevo_leon/);
-  expect(await titles([nuevoLeon, coahuila])).toEqual([seed.otherRegion.title, seed.full.title].sort());
-  await expect(card(page, seed.full.title)).toBeVisible();
   await expect(card(page, seed.otherRegion.title)).toBeVisible();
-
-  // One region only: the other recipe is gone.
-  await page.goto(`/buscar?q=e2e&terms=${nuevoLeon}`);
-  expect(await titles([nuevoLeon])).toEqual([seed.full.title]);
+  const nav = page.getByRole("navigation", { name: es["recipes.termsNav"] });
+  const other = nav.getByRole("button", { name: es["recipes.other"] });
+  await expect(async () => {
+    // Clicks before hydration are lost: retry until React has the button.
+    if ((await other.getAttribute("aria-expanded")) !== "true") await other.click();
+    await expect(other).toHaveAttribute("aria-expanded", "true", { timeout: 500 });
+  }).toPass();
+  await nav
+    .getByRole("group", { name: es["recipes.allTerms"] })
+    .getByRole("link", { name: seed.full.termName, exact: true })
+    .click();
+  await expect(page).toHaveURL(/q=e2e&terms=region(:|%3A)nuevo_leon$/);
+  expect(await titles([nuevoLeon])).toContain(seed.full.title);
   await expect(card(page, seed.full.title)).toBeVisible();
   await expect(card(page, seed.otherRegion.title)).toHaveCount(0);
 
-  // AND between "region" and "season": only the recipe with both.
+  // An old link with two terms filters by the first one only.
   await page.goto(`/buscar?q=e2e&terms=${coahuila},${season}`);
-  expect(await titles([coahuila, season])).toEqual([seed.otherRegion.title]);
   await expect(card(page, seed.otherRegion.title)).toBeVisible();
   await expect(card(page, seed.full.title)).toHaveCount(0);
 
-  await page.goto(`/buscar?q=e2e&terms=${nuevoLeon},season:ano_nuevo_mx`);
-  expect(await titles([nuevoLeon, "season:ano_nuevo_mx"])).toEqual([]);
-  await expect(page.getByText(es["search.emptyFiltered"])).toBeVisible();
+  // A term without recipes offers the search without it.
+  await page.goto("/buscar?q=e2e&terms=season:ano_nuevo_mx");
+  expect(await titles(["season:ano_nuevo_mx"])).toEqual([]);
+  await expect(page.getByText(es["recipes.emptyTerm"])).toBeVisible();
+  await expect(page.getByRole("link", { name: es["recipes.showAll"] })).toHaveAttribute(
+    "href",
+    "/buscar?q=e2e",
+  );
 });
 
 test("un borrador nunca aparece en las sugerencias ni en los resultados", async ({ page }) => {
@@ -91,9 +101,12 @@ test("un borrador nunca aparece en las sugerencias ni en los resultados", async 
 
   await page.goto(`/buscar?q=${encodeURIComponent(seed.draft.title)}`);
   await expect(
-    page.getByRole("heading", { level: 2, name: /encontrada|Sin resultados|Recetas \d/ }),
+    page
+      .getByRole("heading", { level: 2, name: /Mostrando resultados relacionados con/ })
+      .or(page.getByRole("heading", { level: 2, name: /No se encontraron resultados/ })),
   ).toBeVisible();
-  await expect(page.getByText(seed.draft.title)).toHaveCount(0);
+  // The text itself shows in the heading: the recipe would be a card.
+  await expect(card(page, seed.draft.title)).toHaveCount(0);
   await page.goto("/buscar?q=e2e");
   await expect(card(page, seed.full.title)).toBeVisible();
   await expect(page.getByText(seed.draft.title)).toHaveCount(0);
@@ -106,7 +119,7 @@ test("sin JavaScript la lupa es un enlace a /buscar", async ({ browser }) => {
   await page.goto("http://127.0.0.1:3001/");
   await page.getByRole("link", { name: es["nav.search"] }).click();
   await expect(page).toHaveURL(/\/buscar$/);
-  await expect(page.getByRole("heading", { level: 1, name: es["search.title"] })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: es["recipes.heading"] })).toBeVisible();
   await context.close();
 });
 
@@ -137,7 +150,7 @@ test("con localStorage bloqueado (cookies desactivadas) el sitio y el buscador s
   await page.keyboard.press("Escape");
 
   await page.goto("/recetas");
-  await expect(page.getByRole("heading", { level: 1, name: es["recipes.title"] })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: es["recipes.heading"] })).toBeVisible();
   await page.goto(`/recetas/${seed.full.slug}`);
   await expect(page.getByRole("heading", { level: 1, name: seed.full.title })).toBeVisible();
   expect(errors).toEqual([]);

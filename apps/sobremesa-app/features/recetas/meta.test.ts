@@ -74,13 +74,13 @@ describe("recipeLd", () => {
 
 describe("recipesMetadata", () => {
   it("has one canonical URL per filter and page", () => {
-    const meta = recipesMetadata({ page: 2, refs: ["region:linares"] });
+    const meta = recipesMetadata({ page: 2, term: "region:linares" });
     expect(meta.title).toBe("Recetas · página 2");
     expect(meta.alternates?.canonical).toBe("/recetas?terms=region:linares&page=2");
     expect(meta.openGraph).toMatchObject({
       siteName: siteOpenGraph.siteName,
       url: meta.alternates?.canonical,
     });
-    expect(recipesMetadata({ page: 1, refs: [] }).title).toBe("Recetas");
+    expect(recipesMetadata({ page: 1, term: "" }).title).toBe("Recetas");
   });
 });
