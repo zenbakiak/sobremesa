@@ -1,17 +1,19 @@
 import { describe, expect, it } from "vitest";
-import type { Taxonomy, Term } from "@sobremesa/shared";
-import { parseListParams, recipesHref, resolveFilters } from "./filters";
+import { parseListParams, recipesHref } from "./filters";
 
 describe("parseListParams", () => {
-  it("reads the page and the term refs", () => {
-    expect(parseListParams({ page: "3", terms: "region:monterrey,season:cuaresma" })).toEqual({
+  it("reads the page and the term ref", () => {
+    expect(parseListParams({ page: "3", terms: "region:monterrey" })).toEqual({
       page: 3,
-      refs: ["region:monterrey", "season:cuaresma"],
+      term: "region:monterrey",
     });
-    expect(parseListParams({ terms: ["region:monterrey", "diet:vegana"] }).refs).toEqual([
-      "region:monterrey",
-      "diet:vegana",
-    ]);
+    expect(parseListParams({})).toEqual({ page: 1, term: "" });
+  });
+
+  it("keeps only the first term of an old link with several, repeated or comma-separated", () => {
+    expect(parseListParams({ terms: "region:monterrey,season:cuaresma" }).term).toBe("region:monterrey");
+    expect(parseListParams({ terms: ["diet:vegana", "region:monterrey"] }).term).toBe("diet:vegana");
+    expect(parseListParams({ terms: "malo,region:linares" }).term).toBe("region:linares");
   });
 
   it("falls back to page 1 for anything but a positive integer", () => {
@@ -24,36 +26,14 @@ describe("parseListParams", () => {
 describe("recipesHref", () => {
   it("keeps the filter readable and omits defaults", () => {
     expect(recipesHref({})).toBe("/recetas");
-    expect(recipesHref({ page: 1, refs: [] })).toBe("/recetas");
-    expect(recipesHref({ refs: ["region:monterrey"] })).toBe("/recetas?terms=region:monterrey");
-    expect(recipesHref({ page: 2, refs: ["region:monterrey", "season:cuaresma"] })).toBe(
-      "/recetas?terms=region:monterrey,season:cuaresma&page=2",
-    );
+    expect(recipesHref({ page: 1, term: "" })).toBe("/recetas");
+    expect(recipesHref({ term: "region:monterrey" })).toBe("/recetas?terms=region:monterrey");
+    expect(recipesHref({ page: 2, term: "region:monterrey" })).toBe("/recetas?terms=region:monterrey&page=2");
   });
 
   it("round-trips through parseListParams", () => {
-    const state = { page: 4, refs: ["dish_type:main_dish", "region:linares"] };
+    const state = { page: 4, term: "dish_type:main_dish" };
     const qs = new URLSearchParams(recipesHref(state).split("?")[1]);
     expect(parseListParams(Object.fromEntries(qs))).toEqual(state);
-  });
-});
-
-describe("resolveFilters", () => {
-  const taxonomy = {
-    taxonomies: [{ id: "tx1", key: "region", name: { es: "Región" }, sort: 0 } as Taxonomy],
-    terms: [
-      { id: "t1", taxonomy: "tx1", key: "monterrey", name: { es: "Monterrey" }, active: true } as Term,
-      { id: "t2", taxonomy: "tx1", key: "linares", name: { es: "Linares" }, active: false } as Term,
-    ],
-  };
-
-  it("names the chosen terms and gives their ids, skipping unknown refs", () => {
-    expect(resolveFilters(["region:linares", "region:nada", "region:monterrey"], taxonomy)).toEqual({
-      active: [
-        { ref: "region:linares", name: "Linares" },
-        { ref: "region:monterrey", name: "Monterrey" },
-      ],
-      termIds: ["t2", "t1"],
-    });
   });
 });

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Nuestras recetas 2</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair:ital,opsz,wght@0,5..1200,300..900;1,5..1200,300..900&amp;family=Playfair+Display:ital,wght@0,400..700;1,400..600&amp;family=Poppins:wght@400;500&amp;family=Reenie+Beanie&amp;display=swap">
+<style>
+body{margin:0}
+.p{cursor:pointer;transition:box-shadow .15s}
+.p:hover{box-shadow:inset 0 0 0 2px #d9ab82}
+.p:focus-visible,.l:focus-visible{outline:2px solid #1e4282;outline-offset:3px}
+.l:hover{text-decoration:underline;text-underline-offset:4px}
+.f img{transition:transform .3s}
+.f:hover img{transform:scale(1.02)}
+@media (prefers-reduced-motion: reduce){.p,.f img{transition:none}.f:hover img{transform:none}}
+</style>
+</helmet>
+<div style="width: 100%; background: #f5f0e9; color: #3c3123; font-family: Poppins, system-ui, sans-serif; font-size: 16px; line-height: 1.5">
+<dc-import name="Encabezado" sesion="{{ false }}" activo="recetas" hint-size="100%,137px"></dc-import>
+<main>
+
+<header style="box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 44px; padding: 176px 20px 12px; background: #f1d8c5">
+<h1 style="margin: 0; font-family: 'Playfair Display', Georgia, serif; font-weight: 400; font-size: clamp(34px, 5.2vw, 72px); line-height: 1; word-spacing: 0.35em; text-align: center; color: #ab8e6c"><span style="font-size: 1.85em; font-weight: 600; line-height: 0.8">N</span>uestras <span style="font-size: 1.85em; font-weight: 600; line-height: 0.8">R</span>ecetas</h1>
+<img src="/_blob/11fb9c6fc419c271046b75fe29958c1d" alt="" style="display: block; width: 644px; max-width: 86%; height: auto">
+</header>
+
+<div style="box-sizing: border-box; max-width: 1440px; margin: 0 auto; padding: 32px 64px 64px; display: flex; flex-direction: column; gap: 48px">
+
+<section aria-label="Filtrar por etiqueta" style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 16px">
+<sc-for list="{{pildoras}}" as="p" hint-placeholder-count="7">
+<button type="button" class="p" aria-pressed="{{p.pressed}}" onClick="{{p.pick}}" style="display: inline-flex; align-items: center; height: 56px; padding: 0 25px; border: 1px solid {{p.bd}}; border-radius: 9999px; background: {{p.bg}}; color: {{p.fg}}; font-family: Poppins, system-ui, sans-serif; font-weight: 500; font-size: 20px">{{p.t}}</button>
+</sc-for>
+<button type="button" class="p" aria-expanded="{{otrosExp}}" aria-controls="b2-otros" onClick="{{toggleOtros}}" style="display: inline-flex; align-items: center; gap: 8px; height: 56px; padding: 0 20px 0 25px; border: 1px solid {{otrosBd}}; border-radius: 9999px; background: {{otrosBg}}; color: {{otrosFg}}; font-family: Poppins, system-ui, sans-serif; font-weight: 500; font-size: 20px">{{otrosT}}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: rotate({{giro}})"><path d="m6 9 6 6 6-6"></path></svg></button>
+</div>
+
+<sc-if value="{{abierto}}" hint-placeholder-val="{{false}}">
+<div id="b2-otros" role="group" aria-label="Todas las etiquetas" style="box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; padding: 24px 28px 28px; border: 1px solid #eccaac; border-radius: 16px; background: #fbf7f2">
+<sc-for list="{{grupos}}" as="g" hint-placeholder-count="4">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 24px">
+<h2 style="flex: 0 0 200px; margin: 0; font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 20px; line-height: 44px; color: #826c51">{{g.nombre}}</h2>
+<div style="flex: 999 1 320px; min-width: 0; display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{g.terminos}}" as="x" hint-placeholder-count="5">
+<button type="button" class="p" aria-pressed="{{x.pressed}}" onClick="{{x.pick}}" style="display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border: 1px solid {{x.bd}}; border-radius: 9999px; background: {{x.bg}}; color: {{x.fg}}; font-family: Poppins, system-ui, sans-serif; font-weight: 500; font-size: 16px">{{x.t}}</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</section>
+
+<section aria-labelledby="b2-cuenta" style="display: flex; flex-direction: column; gap: 32px">
+<h2 id="b2-cuenta" aria-live="polite" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">{{cuenta}}</h2>
+<sc-for list="{{recetas}}" as="r" hint-placeholder-count="5">
+<article class="f" style="box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 24px 40px; padding: 24px; border: 1px solid #533e29; border-radius: 8px; background: #f5f0e9">
+<a href="Receta.dc.html" tabindex="-1" aria-hidden="true" style="display: block; flex: 0 1 430px; min-width: 0; overflow: hidden; border-radius: 8px"><img src="{{r.img}}" alt="" style="display: block; width: 100%; aspect-ratio: 430 / 272; object-fit: cover"></a>
+<div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<h3 style="margin: 0; font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 32px; line-height: 1.25; color: #ab8e6c"><a href="Receta.dc.html" class="l" style="color: inherit; text-decoration: none">{{r.titulo}}</a></h3>
+<p style="margin: 0; font-size: 20px; line-height: 1.5; color: #826c51; text-align: justify">{{r.resumen}}</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px 20px; padding-top: 8px">
+<sc-for list="{{r.tags}}" as="t" hint-placeholder-count="2">
+<button type="button" class="p" aria-label="{{t.aria}}" onClick="{{t.pick}}" style="display: inline-flex; align-items: center; height: 56px; padding: 0 26px; border: 0; border-radius: 9999px; background: #ebc5a3; color: #ffffff; font-family: Poppins, system-ui, sans-serif; font-weight: 500; font-size: 20px">{{t.t}}</button>
+</sc-for>
+</div>
+</div>
+</article>
+</sc-for>
+<sc-if value="{{vacio}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 56px 24px; border: 1px dashed #826c51; border-radius: 8px; text-align: center">
+<p style="margin: 0; font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 28px; line-height: 1.3; color: #826c51">Todavía no hay recetas con esta etiqueta</p>
+<button type="button" class="p" onClick="{{verTodas}}" style="display: inline-flex; align-items: center; height: 56px; padding: 0 25px; border: 1px solid #826c51; border-radius: 9999px; background: transparent; color: #3c3123; font-family: Poppins, system-ui, sans-serif; font-weight: 500; font-size: 20px">Ver todas</button>
+</div>
+</sc-if>
+</section>
+
+</div>
+</main>
+<dc-import name="Pie" hint-size="100%,700px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3280}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = this.state || {};
+const sel = s.sel || '';
+const abierto = !!s.otros;
+// Píldoras visibles: los términos activos de las taxonomías marcadas como visibles.
+const VISIBLES = ['Desayuno', 'Almuerzo', 'Navidad', 'Otoño', 'Invierno', 'Cumpleaños'];
+// «Otros»: todas las taxonomías activas con sus términos activos.
+const TAXONOMIAS = [
+['Tipo de platillo', ['Desayuno', 'Almuerzo', 'Plato fuerte', 'Postre', 'Pan']],
+['Temporada', ['Otoño', 'Invierno', 'Navidad', 'Día de Muertos', 'Fiestas Patrias']],
+['Ocasión', ['Cumpleaños', 'Reunión familiar', 'Fiesta', 'Entre semana', 'Fin de semana']],
+['Estado', ['Nuevo León', 'Oaxaca', 'Jalisco', 'Puebla']],
+['Método de cocción', ['Al vapor', 'Horneado', 'Hervido']]
+];
+const RECETAS = [
+['Tamal Oaxaqueño', '407c8fcf04b959c45378fd27c3da400b', 'Envuelto en la elegancia de la hoja de plátano, una masa sedosa que humea aroma a campo y guarda el misterio profundo del mole negro.', ['Oaxaca', 'Navidad', 'Almuerzo', 'Invierno', 'Reunión familiar', 'Cumpleaños', 'Al vapor']],
+['Pan de Muerto', '55a3086301e41096008a48ece8ba8b00', 'Pan suave de azahar y naranja, con sus huesitos de masa y una lluvia de azúcar para la ofrenda de noviembre.', ['Día de Muertos', 'Otoño', 'Pan', 'Postre', 'Desayuno', 'Horneado']],
+['Pozole Rojo', '863e71e8d825076b9e016288a3432c12', 'Maíz reventado en caldo de chile guajillo, servido con lechuga, rábano y orégano para toda la mesa.', ['Jalisco', 'Fiesta', 'Plato fuerte', 'Invierno', 'Navidad', 'Fiestas Patrias', 'Cumpleaños', 'Reunión familiar', 'Hervido']],
+['Machacado con Huevo Norteño', 'd0a1814b53a5a641e4c95f62257bb75e', 'Carne seca deshebrada y dorada con huevo, jitomate y chile: el desayuno norteño que pide tortillas de harina.', ['Nuevo León', 'Desayuno', 'Entre semana', 'Fin de semana']],
+['Chiles en Nogada', '2f640503e5b6b4f05c63701972b8d55b', 'Chile poblano relleno de picadillo con fruta, bañado en salsa de nuez de Castilla y coronado con granada.', ['Puebla', 'Fiestas Patrias', 'Plato fuerte', 'Almuerzo', 'Otoño']]
+];
+const elegir = (t) => () => this.setState({ sel: t });
+const pinta = (on) => on
+? { bg: '#ebc5a3', fg: '#ffffff', bd: '#ebc5a3', pressed: 'true' }
+: { bg: 'transparent', fg: '#3c3123', bd: '#eccaac', pressed: 'false' };
+const pildora = (t, valor) => Object.assign({ t: t, pick: elegir(valor) }, pinta(sel === valor));
+const fueraDeVista = sel !== '' && VISIBLES.indexOf(sel) < 0;
+const otros = pinta(fueraDeVista);
+const lista = RECETAS.filter((r) => sel === '' || r[3].indexOf(sel) >= 0);
+return {
+pildoras: [pildora('Todas', '')].concat(VISIBLES.map((t) => pildora(t, t))),
+abierto: abierto,
+otrosExp: abierto ? 'true' : 'false',
+otrosT: fueraDeVista ? 'Otros: ' + sel : 'Otros',
+otrosBg: otros.bg, otrosFg: otros.fg, otrosBd: otros.bd,
+giro: abierto ? '180deg' : '0deg',
+toggleOtros: () => this.setState({ otros: !abierto }),
+grupos: TAXONOMIAS.map((g) => ({ nombre: g[0], terminos: g[1].map((t) => pildora(t, t)) })),
+recetas: lista.map((r) => ({
+titulo: r[0], img: '/_blob/' + r[1], resumen: r[2],
+tags: r[3].slice(0, 2).map((t) => ({ t: t, aria: 'Ver recetas de ' + t, pick: elegir(t) }))
+})),
+cuenta: lista.length === 1 ? '1 receta' : lista.length + ' recetas',
+vacio: lista.length === 0,
+verTodas: elegir('')
+};
+}
+}
+</script>
+</body>
+</html>

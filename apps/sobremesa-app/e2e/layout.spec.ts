@@ -63,8 +63,12 @@ test("a 1920 px el contenido se centra en 1440 px y los fondos llegan al borde",
   const header = page.getByRole("banner");
   expect(await box(header)).toEqual({ left: 0, right: 1920 });
   expect(await box(page.locator("footer > img"))).toEqual({ left: 0, right: 1920 });
-  // The 1440 px band starts at 240: the header logo keeps its 80 px padding and the list its 60 px one.
-  expect((await box(header.getByRole("link", { name: es["site.name"] }))).left).toBe(320);
-  expect(await box(page.getByRole("heading", { level: 1 }))).toEqual({ left: 300, right: 1620 });
+  // The 1440 px band starts at 240: the header logo and the pills keep its 60 px padding (`contenedor`).
+  expect((await box(header.getByRole("link", { name: es["site.name"] }))).left).toBe(300);
+  expect(await box(page.locator("main header"))).toEqual({ left: 0, right: 1920 });
+  expect(await box(page.getByRole("navigation", { name: es["recipes.termsNav"] }))).toEqual({
+    left: 300,
+    right: 1620,
+  });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1920);
 });

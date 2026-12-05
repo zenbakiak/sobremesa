@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { SearchSync } from "@/components/SearchSync";
 import { RecipeList } from "@/features/recetas/components/RecipeList";
-import { parseListParams, resolveFilters } from "@/features/recetas/filters";
+import { parseListParams } from "@/features/recetas/filters";
 import { recipesMetadata } from "@/features/recetas/meta";
 import { getRecipeList } from "@/features/recetas/queries";
+import { getPopularTerms } from "@/lib/popular-terms";
 import { getPublicTaxonomy } from "@/lib/public-taxonomy";
-import { taxonomyFilters } from "@/lib/taxonomy";
+import { selectedTerm } from "@/lib/term-pills";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -18,13 +19,16 @@ export default async function RecipesPage({ searchParams }: Props) {
   const query = await searchParams;
   const params = parseListParams(query);
   const taxonomy = await getPublicTaxonomy();
-  const { active, termIds } = resolveFilters(params.refs, taxonomy);
-  const list = await getRecipeList({ page: params.page, termIds });
+  const selected = selectedTerm(params.term, taxonomy);
+  const [popular, list] = await Promise.all([
+    getPopularTerms(taxonomy),
+    getRecipeList({ page: params.page, termIds: selected ? [selected.id] : [] }),
+  ]);
   return (
     <>
       <LiveRefresh subs={[{ collection: "recipes" }]} />
       <SearchSync path="/recetas" rendered={query} />
-      <RecipeList list={list} filters={taxonomyFilters(taxonomy)} active={active} />
+      <RecipeList list={list} taxonomy={taxonomy} popular={popular} selected={selected} />
     </>
   );
 }

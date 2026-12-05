@@ -12,11 +12,11 @@ import { recipesHref } from "../filters";
 export function RecipePagination({
   page,
   totalPages,
-  refs,
+  term,
 }: {
   page: number;
   totalPages: number;
-  refs: string[];
+  term: string;
 }) {
   if (totalPages <= 1) return null;
   return (
@@ -24,7 +24,7 @@ export function RecipePagination({
       <PaginationContent className="gap-4 text-lg">
         {page > 1 && (
           <PaginationItem>
-            <PaginationPrevious href={recipesHref({ page: page - 1, refs })} className="text-lg" rel="prev">
+            <PaginationPrevious href={recipesHref({ page: page - 1, term })} className="text-lg" rel="prev">
               {t("recipes.previous")}
             </PaginationPrevious>
           </PaginationItem>
@@ -34,7 +34,7 @@ export function RecipePagination({
         </PaginationItem>
         {page < totalPages && (
           <PaginationItem>
-            <PaginationNext href={recipesHref({ page: page + 1, refs })} className="text-lg" rel="next">
+            <PaginationNext href={recipesHref({ page: page + 1, term })} className="text-lg" rel="next">
               {t("recipes.next")}
             </PaginationNext>
           </PaginationItem>

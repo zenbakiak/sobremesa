@@ -4,7 +4,7 @@ import { siteOpenGraph } from "@/lib/site-meta";
 import { searchMetadata } from "./meta";
 import type { SearchState } from "./params";
 
-const empty: SearchState = { q: "", refs: [], ingredients: [], difficulty: "", page: 1 };
+const empty: SearchState = { q: "", term: "", page: 1 };
 
 describe("searchMetadata", () => {
   it("lets the bare page be indexed", () => {
@@ -25,12 +25,7 @@ describe("searchMetadata", () => {
     expect(meta.robots).toEqual({ index: false });
     expect(meta.title).toBe("Recetas con «machacado»");
     expect(meta.alternates?.canonical).toBe("/buscar?q=machacado");
-    for (const s of [
-      { refs: ["a:b"] },
-      { ingredients: ["huevo"] },
-      { difficulty: "easy" as const },
-      { page: 2 },
-    ])
+    for (const s of [{ term: "a:b" }, { page: 2 }])
       expect(searchMetadata({ ...empty, ...s }).robots).toEqual({ index: false });
   });
 });

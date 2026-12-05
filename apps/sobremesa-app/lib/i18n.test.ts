@@ -45,8 +45,8 @@ describe("label", () => {
 
 describe("tn", () => {
   it("agrees with the number", () => {
-    expect(tn("recipes.selected", 1)).toBe("1 elegido");
-    expect(tn("recipes.selected", 2)).toBe("2 elegidos");
-    expect(tn("recipes.selected", 0)).toBe("0 elegidos");
+    expect(tn("recipes.count", 1)).toBe("1 receta");
+    expect(tn("recipes.count", 2)).toBe("2 recetas");
+    expect(tn("recipes.count", 0)).toBe("0 recetas");
   });
 });
