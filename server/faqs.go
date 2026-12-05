@@ -7,7 +7,8 @@ import (
 )
 
 // Frequently asked questions (PRD-16). API rules let only admins write; these hooks fill the author, the default
-// of `active` and the category slug, and refuse to delete a category that still has questions.
+// of `active` and the category slug, and refuse to delete a category that still has questions. The legal pages
+// (issue #91) share the author hooks.
 
 // faqSlug runs on every save (API or dashboard): an empty slug comes from the name, made unique with -2, -3…
 // A slug that is sent is kept as is (the unique index rejects a repeated one).
@@ -35,8 +36,8 @@ func keepFaqAuthor(e *core.RecordRequestEvent) error {
 func registerFaqHooks(app core.App) {
 	app.OnRecordCreate("faq_categories").BindFunc(faqSlug)
 	app.OnRecordUpdate("faq_categories").BindFunc(faqSlug)
-	app.OnRecordCreateRequest("faq_categories").BindFunc(setFaqAuthor)
-	app.OnRecordUpdateRequest("faq_categories", "faqs").BindFunc(keepFaqAuthor)
+	app.OnRecordCreateRequest("faq_categories", "legal_pages").BindFunc(setFaqAuthor)
+	app.OnRecordUpdateRequest("faq_categories", "faqs", "legal_pages").BindFunc(keepFaqAuthor)
 
 	// A bool has no default in PocketBase: a question created without `active` in the request body starts active.
 	app.OnRecordCreateRequest("faqs").BindFunc(func(e *core.RecordRequestEvent) error {

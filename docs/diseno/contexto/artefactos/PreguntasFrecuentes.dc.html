@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Preguntas frecuentes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair:ital,opsz,wght@0,5..1200,300..900;1,5..1200,300..900&amp;family=Playfair+Display:ital,wght@0,400..600;1,400..600&amp;family=Reenie+Beanie&amp;family=Poppins:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.fondo{background:#f5f0e9 url(/_blob/aa8eb53030d4f4470aa3cf89b743ed5d) top center/2048px auto repeat}
+.k{cursor:pointer}
+.k:focus-visible,.l:focus-visible{outline:2px solid #1e4282;outline-offset:2px}
+.l:hover{text-decoration:underline}
+</style>
+</helmet>
+<div style="width: 100%; background: #fcf9e9; color: #2c2a29; font-family: 'Playfair Display', Georgia, serif; font-size: 16px; line-height: 1.5">
+<dc-import name="Encabezado" sesion="{{ false }}" activo="" hint-size="100%,137px"></dc-import>
+<div class="fondo">
+<main style="box-sizing: border-box; max-width: 1440px; margin: 0 auto; padding: 48px 60px 80px; display: flex; flex-direction: column; gap: 120px">
+
+<section style="display: flex; flex-wrap: wrap; align-items: center">
+<div style="position: relative; z-index: 1; box-sizing: border-box; display: flex; flex: 0 0 508px; max-width: 100%; height: 590px; flex-direction: column; justify-content: center; gap: 32px; padding: 0 54px; border-radius: 12px; background: #b5d2e5">
+<h1 style="display: flex; flex-direction: column; margin: 0; font-family: Playfair, Georgia, serif; font-variation-settings: 'opsz' 12; font-weight: 400; font-size: 48px; line-height: 1.25; color: #2c2a29"><span>¿Cómo Podemos</span><span style="align-self: flex-end; font-weight: 600; font-size: 60px">Ayudarte?</span></h1>
+<p style="margin: 0; font-family: Poppins, system-ui, sans-serif; font-size: 18px; line-height: 30px; color: #2c2a29">Todo lo que necesitas saber para empezar a guardar, compartir y explorar las historias culinarias de tu familia.</p>
+</div>
+<div style="flex: 1 1 400px; min-width: 0; height: 536px; margin-left: -16px; overflow: hidden; border-radius: 0 12px 12px 0">
+<img src="/_blob/e9274083926105c96e925430a32e1edd" alt="Una mesa con vasos apilados, una olla de peltre azul, una jarra de té y una lámpara encendida; al fondo, personas platicando." style="display: block; width: 100%; height: 100%; object-fit: cover">
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 40px 0; padding-left: 24px">
+<nav aria-labelledby="faq-nav" style="flex: 0 0 308px; align-self: flex-start">
+<h2 id="faq-nav" style="margin: 0; font-size: 24px; font-weight: 600; color: #5f4e3a">Ir a la sección</h2>
+<ul style="display: flex; flex-direction: column; gap: 12px; margin: 20px 0 0; padding: 0; list-style: none">
+<sc-for list="{{grupos}}" as="g" hint-placeholder-count="3">
+<li><a href="{{g.ancla}}" class="l" style="border-radius: 2px; font-family: Poppins, system-ui, sans-serif; font-size: 18px; font-weight: 600; color: #79654b; text-decoration: none">{{g.nav}}</a></li>
+</sc-for>
+<li><a href="#contacto" class="l" style="border-radius: 2px; font-family: Poppins, system-ui, sans-serif; font-size: 18px; font-weight: 600; color: #79654b; text-decoration: none">Contacto</a></li>
+</ul>
+</nav>
+
+<section aria-labelledby="faq-title" style="display: flex; flex: 1 1 560px; min-width: 0; flex-direction: column; gap: 48px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 id="faq-title" style="margin: 0; font-size: 48px; line-height: 1; font-weight: 600; color: #2c2a29">Preguntas Frecuentes</h2>
+<p style="margin: 0; font-family: Poppins, system-ui, sans-serif; font-size: 20px; font-weight: 600; color: #5f4e3a">Las dudas más frecuentes antes de sentarte a la mesa.</p>
+</div>
+<sc-for list="{{grupos}}" as="g" hint-placeholder-count="3">
+<section id="{{g.slug}}" style="display: flex; flex-direction: column; gap: 32px">
+<h3 style="margin: 0; font-size: 24px; font-weight: 600; color: #5f4e3a">{{g.nombre}}</h3>
+<div style="display: flex; flex-direction: column; gap: 24px">
+<sc-for list="{{g.qs}}" as="f" hint-placeholder-count="2">
+<div style="border: 1px solid #2c2a29; border-radius: 8px; background: #b5d2e5">
+<h4 style="margin: 0"><button type="button" class="k" aria-expanded="{{f.exp}}" onClick="{{f.alternar}}" style="display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px; border: 0; border-radius: 8px; background: transparent; font-family: Poppins, system-ui, sans-serif; font-size: 18px; font-weight: 500; line-height: 1.5; color: #5f4e3a; text-align: left">{{f.q}}<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5f4e3a" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" style="flex: none"><path d="M5 12h14"></path><path d="{{f.vertical}}"></path></svg></button></h4>
+<sc-if value="{{f.abierta}}" hint-placeholder-val="{{false}}"><div style="padding: 0 24px 20px"><p style="margin: 0; font-family: Poppins, system-ui, sans-serif; font-size: 18px; line-height: 32px; color: #2c2a29">{{f.a}}</p></div></sc-if>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</section>
+</div>
+
+<section id="contacto" aria-labelledby="contacto-title" style="display: flex; flex-wrap: wrap; align-items: center; gap: 40px 56px; padding-left: 80px">
+<img src="/_blob/3b8df6d7ceed3cb0078de7197213f148" alt="Dibujo de una mesa larga y serpenteante, puesta con platos, copas, velas y cubiertos." style="display: block; flex: 0 1 608px; min-width: 0; max-width: 100%; height: auto">
+<div style="display: flex; flex: 1 1 320px; flex-direction: column; gap: 16px">
+<h2 id="contacto-title" style="margin: 0; font-family: Playfair, Georgia, serif; font-variation-settings: 'opsz' 12; font-size: 36px; line-height: 1.2; font-weight: 600; letter-spacing: 0.025em; color: #2c2a29">Hablemos alrededor de la mesa</h2>
+<p style="margin: 0; max-width: 448px; font-family: Poppins, system-ui, sans-serif; font-size: 16px; color: #5f4e3a">¿Tienes alguna duda, quieres colaborar con el archivo o compartir una historia familiar? Escríbenos.</p>
+<ul style="display: flex; flex-direction: column; gap: 24px; margin: 32px 0 0; padding: 0; list-style: none">
+<li style="display: flex; align-items: flex-end; gap: 16px">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5f4e3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-bottom: 6px"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"></path><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"></path></svg>
+<div style="display: flex; flex-direction: column"><span style="font-size: 20px; font-weight: 600; color: #79654b">Correo</span><a href="mailto:hola@sobremesa.mx" class="l" style="border-radius: 2px; font-family: Poppins, system-ui, sans-serif; font-size: 24px; color: #2c2a29; text-decoration: none">hola@sobremesa.mx</a></div>
+</li>
+<li style="display: flex; align-items: flex-end; gap: 16px">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5f4e3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-bottom: 6px"><rect x="2" y="2" width="20" height="20" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+<div style="display: flex; flex-direction: column"><span style="font-size: 20px; font-weight: 600; color: #79654b">Instagram</span><a href="https://www.instagram.com/sobremesa.recetario/" class="l" style="border-radius: 2px; font-family: Poppins, system-ui, sans-serif; font-size: 24px; color: #2c2a29; text-decoration: none">@sobremesa.recetario</a></div>
+</li>
+</ul>
+</div>
+</section>
+</main>
+</div>
+<dc-import name="Pie" hint-size="100%,700px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3600}}'>
+class Component extends DCLogic {
+renderVals() {
+const abiertas = (this.state || {}).abiertas || {};
+const datos = [{"slug": "sobre-el-proyecto", "nombre": "Sobre el proyecto y el archivo", "nav": "Sobre el proyecto", "qs": [{"q": "¿Qué es exactamente Sobremesa?", "a": "Sobremesa es un recetario colectivo. El objetivo de este recetario no es únicamente archivar recetas, sino también recolectar las diferentes memorias que se enlazan con la cocina, así como reconocer a quienes nos legan el conocimiento culinario que queda aquí grabado."}, {"q": "¿Tiene algún costo utilizar la plataforma?", "a": "No, Sobremesa es completamente gratuita. Puedes explorar, leer las historias de la comunidad y compartir tus propias recetas y memorias familiares sin ningún costo."}]}, {"slug": "recetas-y-memorias", "nombre": "Recetas y memorias", "nav": "Recetas y memorias", "qs": [{"q": "¿Qué necesito incluir si quiero mandar una receta?", "a": "Solo sigue las instrucciones del formulario dentro de la página: necesitarás el nombre del platillo, los ingredientes, el paso a paso de la preparación y, ¡lo más importante!, la historia o el recuerdo familiar que acompaña a esa receta, así como una fotografía si cuentas con ella."}, {"q": "¿Qué formatos y peso máximo soportan las fotografías?", "a": "Para que tus platillos luzcan deliciosos sin perder calidad, puedes subir fotografías de hasta 4 o 5 MB de peso máximo (en formatos estándar como JPG o PNG)."}, {"q": "¿Cuánto se demora la autorización de una receta?", "a": "Somos un equipo pequeño, por lo que revisamos cada envío con mucho cariño para cuidar nuestro recetario colectivo. El proceso de revisión y publicación no nos demora más de siete días."}, {"q": "¿Puedo editar una receta o contenido ya cargado?", "a": "Por el momento no contamos con un botón de edición directa. Si necesitas corregir algún dato o cambiar una foto, la solución es eliminar el contenido cargado y volverlo a subir; ¡pasará nuevamente por nuestro proceso rápido de revisión!"}, {"q": "¿Puedo guardar o imprimir mis recetas favoritas?", "a": "Próximamente. Estamos trabajando para que muy pronto puedas guardar tus recetas preferidas imprimirlas  y tenerlas siempre a la mano en tu cocina."}, {"q": "¿Cómo puedo compartir una receta o memoria de mi familia?", "a": "Próximamente habilitaremos la función directa para compartir enlaces fácilmente con tus seres queridos. Por ahora, puedes invitarlos a visitar la página y  buscar el título de tu receta."}]}, {"slug": "privacidad-en-la-mesa", "nombre": "Privacidad en la mesa", "nav": "Privacidad en la mesa", "qs": [{"q": "¿Quién conserva los derechos de las recetas y fotografías subidas?", "a": "Tú conservas siempre la autoría de tu memoria y tu receta. En Sobremesa manejamos un esquema tipo uso libre: esto significa que tú eres el autor reconocido de tu historia, pero permites que la comunidad pueda leer, cocinar tu receta."}, {"q": "¿Qué hago si olvidé mi contraseña?", "a": "Si quieres actualizarla y aún recuerdas tu clave de acceso actual: inicia sesión, entra a la sección de Configuración, baja hasta el apartado Cambiar contraseña, escribe tu contraseña actual junto con la nueva y haz clic en el botón Cambiar contraseña."}]}];
+return {
+grupos: datos.map((g, gi) => Object.assign({}, g, {
+ancla: '#' + g.slug,
+qs: g.qs.map((f, i) => {
+const id = gi + '-' + i;
+const on = !!abiertas[id];
+return {
+q: f.q, a: f.a, abierta: on, exp: on ? 'true' : 'false', vertical: on ? '' : 'M12 5v14',
+alternar: () => this.setState({ abiertas: Object.assign({}, abiertas, { [id]: !on }) })
+};
+})
+}))
+};
+}
+}
+</script>
+</body>
+</html>

@@ -83,6 +83,7 @@ var cacheMap = map[string]cacheDeps{
 	"faqs":           faqDeps,
 	"faq_categories": faqDeps,
 	"hero_slides":    {api: []string{"hero_slides"}, tags: fixedTags("slides")},
+	"legal_pages":    {api: []string{"legal_pages"}, tags: fixedTags("legal")},
 	// not cached itself (sessions, hidden fields), but its name and avatar are in expand=author and the profiles
 	"users": {
 		api:    []string{"recipes", "notes", "media"},
@@ -96,7 +97,7 @@ var (
 		routes: []string{"graph", "related", "search"}, tags: fixedTags("taxonomy")}
 	faqDeps = cacheDeps{api: []string{"faqs", "faq_categories"}, tags: fixedTags("faq")}
 
-	cachedCollections = []string{"recipes", "notes", "media", "taxonomies", "terms", "ingredients", "faqs", "faq_categories", "hero_slides"}
+	cachedCollections = []string{"recipes", "notes", "media", "taxonomies", "terms", "ingredients", "faqs", "faq_categories", "hero_slides", "legal_pages"}
 )
 
 func fixedTags(tags ...string) func(core.App, *core.Record) []string {
@@ -200,6 +201,12 @@ func tagURLs(app core.App, rec *core.Record, tags []string) []string {
 			urls = append(urls, web+"/preguntas-frecuentes")
 		case "slides":
 			urls = append(urls, web+"/")
+		case "legal": // each page lives at /<slug>; a renamed slug purges the old one too
+			for _, slug := range []string{rec.GetString("slug"), rec.Original().GetString("slug")} {
+				if slug != "" {
+					urls = append(urls, web+"/"+slug)
+				}
+			}
 		case "profile":
 			p := web + "/perfil/" + id
 			urls = append(urls, p, p+"/favoritos", p+"/memorias", p+"/mis-recetas", api+"/profiles/"+id)

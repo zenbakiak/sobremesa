@@ -108,6 +108,17 @@ describe("AccountMenu", () => {
     );
   });
 
+  it("offers the legal pages to an admin only", async () => {
+    signInAs({ id: "u1", name: "Dayla", role: "admin" });
+    renderMenu();
+    await userEvent.click(screen.getByRole("button", { name: es["account.menu"] }));
+    const menu = screen.getByRole("dialog", { name: es["account.menu"] });
+    expect(within(menu).getByRole("link", { name: es["account.legal"] })).toHaveAttribute(
+      "href",
+      "/plataforma/legales",
+    );
+  });
+
   it("offers the mails (Correos) to an admin only", async () => {
     signInAs({ id: "u1", name: "Dayla", role: "admin" });
     renderMenu();
@@ -128,6 +139,7 @@ describe("AccountMenu", () => {
       const menu = screen.getByRole("dialog", { name: es["account.menu"] });
       expect(within(menu).queryByRole("link", { name: es["account.heroSlides"] })).not.toBeInTheDocument();
       expect(within(menu).queryByRole("link", { name: es["account.faqs"] })).not.toBeInTheDocument();
+      expect(within(menu).queryByRole("link", { name: es["account.legal"] })).not.toBeInTheDocument();
       expect(within(menu).queryByRole("link", { name: es["account.mail"] })).not.toBeInTheDocument();
     },
   );

@@ -4,6 +4,11 @@ import { describe, expect, it } from "vitest";
 import { Markdown } from "./Markdown";
 
 describe("Markdown", () => {
+  it("lets a long run without spaces (a URL as text) break instead of widening the page", () => {
+    const { container } = render(<Markdown>{`Ver https://ejemplo.mx/${"a".repeat(150)}`}</Markdown>);
+    expect(container.firstElementChild).toHaveClass("wrap-anywhere");
+  });
+
   it("renders numbered steps as an ordered list", () => {
     render(<Markdown>{"1. Hervir la leche.\n2. Agregar **nuez**."}</Markdown>);
     const items = screen.getAllByRole("listitem");

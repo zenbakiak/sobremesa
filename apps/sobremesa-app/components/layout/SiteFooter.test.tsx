@@ -26,6 +26,33 @@ describe("SiteFooter", () => {
     ]);
   });
 
+  it("credits the LabNL with a link that opens in a new tab", () => {
+    render(<SiteFooter />);
+    const credit = screen.getByText(
+      (_, el) => el?.tagName === "P" && el.textContent?.startsWith("Un recetario") === true,
+    );
+    expect(credit).toHaveTextContent(
+      `Un recetario de comidas y memorias familiares, parte del LABNL ${es["ui.opensInNewTab"]}`,
+    );
+    const link = within(credit).getByRole("link", { name: `LABNL ${es["ui.opensInNewTab"]}` });
+    expect(link).toHaveAttribute("href", "https://www.labnuevoleon.mx/");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("links the legal pages in the bottom strip", () => {
+    render(<SiteFooter />);
+    const legal = screen.getByRole("navigation", { name: es["footer.legal"] });
+    expect(
+      within(legal)
+        .getAllByRole("link")
+        .map((a) => [a.textContent, a.getAttribute("href")]),
+    ).toEqual([
+      ["Aviso de privacidad", "/aviso-de-privacidad"],
+      ["Términos y condiciones", "/terminos-y-condiciones"],
+    ]);
+  });
+
   it("keeps the illustration out of the accessibility tree", () => {
     render(<SiteFooter />);
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
