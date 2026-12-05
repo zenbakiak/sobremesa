@@ -3,6 +3,7 @@ import Link from "next/link";
 import { authorLink } from "@/lib/authors";
 import { label, t } from "@/lib/i18n";
 import { fileUrl } from "@/lib/pb";
+import { visibleTerms } from "@/lib/taxonomy";
 import type { RecipeCardData } from "./RecipeCard";
 
 /** Terms shown as pills (two in Profile-*.png; the dark card keeps up to four too). */
@@ -14,7 +15,7 @@ const MAX_TERMS = 4;
  *  the author's name, a second link to their profile, takes it. So no link sits inside another. */
 export function RecipeLightCard({ recipe, sizes }: { recipe: RecipeCardData; sizes: string }) {
   const author = authorLink(recipe.author, recipe.expand?.author);
-  const terms = (recipe.expand?.terms ?? []).slice(0, MAX_TERMS);
+  const terms = visibleTerms(recipe.expand?.terms).slice(0, MAX_TERMS);
   return (
     <div className="relative flex h-full flex-col gap-3 rounded-sm border border-tinta/40 p-2.5 text-tinta">
       <Link

@@ -82,7 +82,7 @@ async function cachedRecipes(id: string, page: number): Promise<SectionPage<Reci
   const res = await client.collection("recipes").getList<RecipeCardData>(page, PER_PAGE.recipes, {
     filter: client.filter('author = {:id} && status = "published"', { id }),
     sort: "-published_at",
-    expand: "author,terms",
+    expand: "author,terms,terms.taxonomy",
     requestKey: null,
   });
   return { items: res.items, page: res.page, totalPages: res.totalPages, totalItems: res.totalItems };

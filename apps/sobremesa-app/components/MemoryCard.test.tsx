@@ -12,7 +12,10 @@ const memory = (over: Partial<MemoryCardData> = {}) =>
     title: "La receta de la tía Daniela",
     cover: "tia.jpg",
     author: "autora1",
-    expand: { author: { name: "Mariana Ortega" }, terms: [{ id: "t1", name: { es: "Monterrey" } } as Term] },
+    expand: {
+      author: { name: "Mariana Ortega" },
+      terms: [{ id: "t1", name: { es: "Monterrey" }, active: true } as Term],
+    },
     ...over,
   }) as MemoryCardData;
 

@@ -5,7 +5,7 @@ import es from "@/messages/es.json";
 import type { RecipeCardData } from "./RecipeCard";
 import { RecipeLightCard } from "./RecipeLightCard";
 
-const term = (id: string, name: string) => ({ id, name: { es: name } }) as Term;
+const term = (id: string, name: string) => ({ id, name: { es: name }, active: true }) as Term;
 
 const recipe = (over: Partial<RecipeCardData> = {}) =>
   ({
