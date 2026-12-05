@@ -24,3 +24,12 @@ pyftsubset tmp.ttf --unicodes='U+0000-00FF,U+0102,U+0131,U+0152-0153,U+02BB-02BC
   --layout-features='*' --no-hinting --flavor=woff2 --output-file=Playfair.woff2
 python3 -m fontTools.ttLib.woff2 compress -o PlayfairDisplay.woff2 'PlayfairDisplay[wght].ttf'
 ```
+
+`playfair/Playfair-BoldItalic.ttf` es para la imagen para compartir (`lib/share-image/`): Satori (`next/og`) no lee
+woff2 ni fuentes variables, así que es una instancia estática de `Playfair-Italic.woff2` con el `opsz` de los títulos y
+el peso del hero:
+
+```sh
+python3 -m fontTools.ttLib.woff2 decompress -o tmp.ttf Playfair-Italic.woff2
+python3 -m fontTools.varLib.instancer -o Playfair-BoldItalic.ttf tmp.ttf opsz=12 wght=700
+```

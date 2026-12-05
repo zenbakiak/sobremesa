@@ -49,7 +49,11 @@ describe("legalMetadata", () => {
       url: "/aviso-de-privacidad",
       images: [siteImage],
     });
-    expect(meta.twitter).toMatchObject({ card: "summary_large_image", title: "Aviso de privacidad" });
+    expect(meta.twitter).toMatchObject({
+      card: "summary_large_image",
+      title: "Aviso de privacidad",
+      images: [siteImage],
+    });
   });
 
   it("falls back to the site's description when the page has no text yet", () => {
