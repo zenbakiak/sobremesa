@@ -1,9 +1,12 @@
 # Full stack: docker compose up -d --build
 # Minimal self-hosting is just the `server` service (search falls back to full-text without the worker).
 # Cache (PRD-22, ADR-0014): ENABLE_CACHE=true + COMPOSE_PROFILES=cache + CACHE_PASSWORD in .env starts `cache`.
+# Images built by CI (docs/despliegue.md): IMAGE_PREFIX=ghcr.io/<owner>/sobremesa and IMAGE_TAG in .env, then
+# `docker compose pull && docker compose up -d --no-build`. Unset, `build` makes sobremesa-<service>:latest locally.
 services:
   server:
     build: ./server
+    image: ${IMAGE_PREFIX:-sobremesa}-server:${IMAGE_TAG:-latest}
     env_file: .env
     environment:
       WORKER_URL: http://worker:8091
@@ -15,6 +18,7 @@ services:
 
   worker:
     build: { context: ., dockerfile: worker/Dockerfile }
+    image: ${IMAGE_PREFIX:-sobremesa}-worker:${IMAGE_TAG:-latest}
     env_file: .env
     environment:
       PB_URL: http://server:8090
@@ -40,6 +44,7 @@ services:
 
   # New web (apps/sobremesa-app, ADR-0008). Reuses the same API.
   app:
+    image: ${IMAGE_PREFIX:-sobremesa}-app:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: apps/sobremesa-app/Dockerfile
