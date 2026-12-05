@@ -166,6 +166,18 @@ func TestTaxonomyIsAdminOnly(t *testing.T) {
 	e.must(e.do("admin", "PATCH", "/api/collections/terms/records/"+tax, map[string]any{"active": false}), 200)
 	e.must(e.do("editor", "POST", "/api/collections/taxonomies/records", map[string]any{"key": "x", "name": map[string]string{"es": "X"}}), 400)
 	e.must(e.do("admin", "POST", "/api/collections/taxonomies/records", map[string]any{"key": "tecnica", "name": map[string]string{"es": "Técnica"}}), 200)
+
+	// hidden (migrations/9l): visible by default, public to read, only admins change it
+	taxURL := "/api/collections/taxonomies/records/" + seasonTax.Id
+	if r := e.must(e.do("", "GET", taxURL, nil), 200); r.Body["hidden"] != false {
+		t.Fatalf("hidden = %v, want false", r.Body["hidden"])
+	}
+	for _, as := range []string{"", "author", "editor"} {
+		e.must(e.do(as, "PATCH", taxURL, map[string]any{"hidden": true}), 404)
+	}
+	if r := e.must(e.do("admin", "PATCH", taxURL, map[string]any{"hidden": true}), 200); r.Body["hidden"] != true {
+		t.Fatalf("admin could not hide the taxonomy: %s", r.Raw)
+	}
 }
 
 func TestIngredientCatalogPermissions(t *testing.T) {
