@@ -7,8 +7,10 @@ import { cn } from "@/lib/utils";
 // remarkDropHtml removes each tag and what it encloses (skipHtml alone keeps the text between `<script>` and
 // `</script>`), and a link whose URL react-markdown cleaned (javascript:, data:…) shows as plain text.
 // Sizes favor reading at arm's length in a kitchen: 18 px body, 20 px on wider screens, generous line height.
+// `wrap-anywhere`: a long run without spaces (a URL pasted as text) breaks instead of widening the page; `break-words`
+// alone would not, since each block is a flex item that grows to its longest word.
 const prose = cn(
-  "flex flex-col gap-4 text-lg leading-8 md:text-xl md:leading-9",
+  "flex flex-col gap-4 text-lg leading-8 wrap-anywhere md:text-xl md:leading-9",
   "[&_h1,&_h2,&_h3,&_h4]:font-titulo [&_h1,&_h2,&_h3,&_h4]:font-bold [&_h1,&_h2,&_h3,&_h4]:text-cafe [&_h1,&_h2,&_h3,&_h4]:italic",
   "[&_h1,&_h2]:text-2xl [&_h3,&_h4]:text-xl",
   "[&_ol]:flex [&_ol]:list-decimal [&_ol]:flex-col [&_ol]:gap-4 [&_ol]:pl-7 [&_ol_li]:marker:font-semibold",

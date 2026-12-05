@@ -283,6 +283,16 @@ export interface Faq extends Base {
   expand?: { category?: FaqCategory };
 }
 
+/** A legal page (issue #91), shown at /<slug>. Anyone reads them; admins write them. */
+export interface LegalPage extends Base {
+  slug: string; // unique, [a-z0-9-]; "aviso-de-privacidad", "terminos-y-condiciones"
+  title: string; // up to 120 characters
+  body: string; // markdown, up to 100000 characters
+  author: string; // set by the server: whoever created it ("" for the seeded ones)
+  created: string;
+  updated: string;
+}
+
 /** GET /api/sobremesa/stats: public totals per target, plus whether the caller gave a heart. */
 export interface Stats {
   impressions: number;

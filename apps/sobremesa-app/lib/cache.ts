@@ -12,6 +12,7 @@ export const tags = {
   taxonomy: "taxonomy",
   faq: "faq",
   slides: "slides",
+  legal: "legal",
 };
 
 /** `cacheLife` of every public read: 10 min as a fallback, since a save invalidates its tags right away. */
@@ -47,6 +48,7 @@ const publicPages: [RegExp, (m: RegExpMatchArray) => string[]][] = [
   [/^\/grafo$/, () => [tags.recipes, tags.taxonomy, tags.notes]],
   [/^\/buscar$/, () => [tags.recipes, tags.taxonomy]],
   [/^\/nosotrxs$/, () => []],
+  [/^\/(aviso-de-privacidad|terminos-y-condiciones)$/, () => [tags.legal]],
 ];
 
 /** What the environment turns on: `ENABLE_CACHE=true` the cache, and the edge only when server/ can also purge it

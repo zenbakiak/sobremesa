@@ -97,7 +97,7 @@ func TestCacheMap(t *testing.T) {
 			t.Errorf("%s is cached but its saves don't delete sm:api:%s:*", c, c)
 		}
 	}
-	known := []string{"recipes", "notes", "media", "taxonomy", "faq", "slides", "stats"}
+	known := []string{"recipes", "notes", "media", "taxonomy", "faq", "slides", "legal", "stats"}
 	for name, deps := range cacheMap {
 		col, err := e.app.FindCollectionByNameOrId(name)
 		if err != nil {
@@ -554,6 +554,15 @@ func TestCacheEdgePurgeByURL(t *testing.T) {
 	cf.waitFor(t, "files", "http://web.test/recetas/cabrito")
 	cf.waitFor(t, "files", "http://api.test/api/sobremesa/recipes/"+r.Id+"/related")
 	cf.waitFor(t, "files", "http://web.test/perfil/"+e.users["author"].Id)
+
+	// a legal page lives at /<slug>; renaming the slug purges the old URL too
+	p, err := e.app.FindFirstRecordByData("legal_pages", "slug", "aviso-de-privacidad")
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.must(e.do("admin", "PATCH", "/api/collections/legal_pages/records/"+p.Id, map[string]any{"slug": "privacidad"}), 200)
+	cf.waitFor(t, "files", "http://web.test/privacidad")
+	cf.waitFor(t, "files", "http://web.test/aviso-de-privacidad")
 }
 
 // Without Cloudflare credentials the cache stays in Valkey: no s-maxage (nobody would purge the edge).

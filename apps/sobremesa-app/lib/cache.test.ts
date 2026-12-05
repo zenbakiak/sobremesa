@@ -31,6 +31,8 @@ describe("pageCacheHeaders", () => {
     expect(on("/grafo")["Cache-Tag"]).toBe("recipes,taxonomy,notes");
     expect(on("/buscar", "HEAD")["Cache-Tag"]).toBe("recipes,taxonomy");
     expect(on("/nosotrxs")).toEqual({ "Cache-Control": PUBLIC });
+    expect(on("/aviso-de-privacidad")["Cache-Tag"]).toBe("legal");
+    expect(on("/terminos-y-condiciones")["Cache-Tag"]).toBe("legal");
   });
 
   it("tags a profile's pages with its person", () => {

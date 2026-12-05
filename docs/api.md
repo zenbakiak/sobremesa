@@ -303,7 +303,7 @@ respuestas `200`; la primera lectura pasa por las API rules normales.
 
 | Qué | Clave | TTL de respaldo |
 |---|---|---|
-| `GET /api/collections/{c}/records[/{id}]` de `recipes`, `notes`, `media`, `taxonomies`, `terms`, `ingredients`, `faqs`, `faq_categories`, `hero_slides` | `sm:api:<colección>:<sha256 de la URL con query>` | 10 min |
+| `GET /api/collections/{c}/records[/{id}]` de `recipes`, `notes`, `media`, `taxonomies`, `terms`, `ingredients`, `faqs`, `faq_categories`, `hero_slides`, `legal_pages` | `sm:api:<colección>:<sha256 de la URL con query>` | 10 min |
 | `graph`, `recipes/{id}/related`, `memories`, `search` | `sm:rt:<graph\|related\|memories\|search>:<sha256>` | 10 min |
 | `profiles/{id}`, `profiles/{id}/favorites` | `sm:rt:profiles:<id>:<sha256>` | 10 min |
 | Vector de la consulta de `search` (no se le vuelve a pedir al worker) | `sm:emb:<EMBED_MODEL>:<sha256 del texto en minúsculas y con espacios simples>` | 24 h |
@@ -346,6 +346,7 @@ solo se registra. El mapa vive en `cacheMap` (`server/caching.go`):
 | `ingredients` | `ingredients`, `recipes` | `graph`, `search` | `taxonomy` |
 | `faqs`, `faq_categories` | esas dos | — | `faq` |
 | `hero_slides` | `hero_slides` | — | `slides` |
+| `legal_pages` | `legal_pages` | — | `legal` (con `CLOUDFLARE_PURGE=urls`: `/<slug>`, y el slug anterior si cambió) |
 | `users` (no se guarda en caché; su nombre va en `expand=author`) | `recipes`, `notes`, `media` | `profiles`, `memories`, `search` | `profile:<id>` |
 
 `stats` no tiene invalidación: `track` no borra nada y los totales viven 30 s (`liked` es en vivo). Un `like` que
@@ -381,6 +382,7 @@ confirmó (`OnRecordAfter*Success`).
 | `hero_slides` | solo `active = true` (`admin` ve todos) | `admin` | Portada (PRD-14): `background_image` (1 imagen JPG/PNG/WebP ≤ 2 MB, requerida, thumb `400x0`), `content` (markdown ≤ 5000), `preset` (`fade`, `slide-left`, `slide-right`, `slide-up`, `slide-down`, `zoom`, `zoom-out`, `ken-burns`, `blur`, `wipe`, `circle`, `flip`, `rise`; vacío → `fade`; ampliado en quickfix, migración `9h_hero_presets`), `duration` (ms, entero ≥ 1000; vacío o 0 → `5000`), `order` (entero, ascendente), `active` (si no se manda al crear → `true`). `author` lo fija el servidor con quien crea e ignora lo enviado; no cambia al editar. Pídelos con `?sort=order`; con sesión de admin llegan también los inactivos (agrega `filter=active=true`) |
 | `faq_categories` | ✅ | `admin` | Secciones de `/preguntas-frecuentes` (PRD-16): `name` (≤ 80, requerido), `nav_label` (≤ 40; vacío → usar `name`), `slug` (único; si llega vacío, al crear o editar, el servidor lo genera de `name`: minúsculas, sin acentos, guiones, y `-2`, `-3`… si ya existe; uno enviado se respeta y uno repetido → `400`), `order` (entero). `author` lo fija el servidor como en `hero_slides`. Borrar una categoría que tiene preguntas → `400` ("La categoría tiene preguntas…") |
 | `faqs` | solo `active = true` (`admin` ve todas) | `admin` | Preguntas (PRD-16): `question` (≤ 200, requerida), `answer` (markdown ≤ 5000, requerida), `category` (→ `faq_categories`, requerida, una), `order` (entero, dentro de la categoría), `active` (si no se manda al crear → `true`). `author` como en `hero_slides`. Pídelas con `?sort=order&expand=category`; con sesión de admin llegan también las inactivas. La migración `9f_seed_faqs` siembra tres categorías y dos preguntas de ejemplo |
+| `legal_pages` | ✅ | `admin` | Páginas legales (issue #91), cada una en `/<slug>` de la web: `slug` (requerido, único, solo `a-z`, `0-9` y `-`, ≤ 100; uno repetido → `400`), `title` (≤ 120, requerido), `body` (markdown ≤ 100000). `author` como en `hero_slides`. Pídela con `?filter=(slug="aviso-de-privacidad")` (o `getFirstListItem` del SDK). La migración `9k_legal_pages` siembra `aviso-de-privacidad` y `terminos-y-condiciones` con un texto de marcador |
 | `stats`, `stats_daily`, `likes` | ❌ | ❌ | Internas; se leen con `/api/sobremesa/stats` |
 | `imports` | solo el dueño | crear (dueño) | El archivo es **protegido** (se descarga con token) |
 | `recipe_index` | ❌ | ❌ (solo superusuario o worker) | Interno: texto indexado y vector |

@@ -9,6 +9,7 @@ import {
   MessageCircleQuestionMarkIcon,
   NotebookPenIcon,
   PresentationIcon,
+  ScaleIcon,
   SettingsIcon,
   ShieldCheckIcon,
   UserIcon,
@@ -44,7 +45,7 @@ function Option({ link, Icon }: { link: NavLink; Icon: LucideIcon }) {
 
 /** Account menu (Figma 357:3947, PRD-07): a side sheet, on phones and desktop alike, with the welcome, the name and
  *  the options between rules: the person's recipes, memories and saved things (plus moderation for editors and
- *  admins, and the home's hero, the FAQ and the mails for admins), the profile, then settings and signing out. */
+ *  admins, and the home's hero, the FAQ, the legal pages and the mails for admins), the profile, then settings and signing out. */
 export function AccountSheet({ name, role, className }: { name: string; role: Role; className?: string }) {
   const signOut = useSignOut();
   return (
@@ -68,6 +69,7 @@ export function AccountSheet({ name, role, className }: { name: string; role: Ro
             {canModerate(role) && <Option link={accountLinks.moderation} Icon={ShieldCheckIcon} />}
             {canAdmin(role) && <Option link={accountLinks.heroSlides} Icon={PresentationIcon} />}
             {canAdmin(role) && <Option link={accountLinks.faqs} Icon={MessageCircleQuestionMarkIcon} />}
+            {canAdmin(role) && <Option link={accountLinks.legal} Icon={ScaleIcon} />}
             {canAdmin(role) && <Option link={accountLinks.mail} Icon={MailIcon} />}
           </li>
           <li className="border-b border-foreground/60">
