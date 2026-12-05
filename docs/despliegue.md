@@ -243,7 +243,7 @@ GitHub Actions (runner `ubuntu-24.04-arm`, `linux/arm64`) y sube a GHCR después
 | Variable (obligatoria) | `PUBLIC_PB_URL` | `NEXT_PUBLIC_PB_URL` |
 | Variable (obligatoria) | `PUBLIC_APP_URL` | `NEXT_PUBLIC_SITE_URL` |
 | Variable | `MAIL_CONTACT` | `NEXT_PUBLIC_CONTACT_EMAIL` |
-| Variable | `GA_MEASUREMENT_ID`, `POSTHOG_KEY`, `POSTHOG_HOST` | `NEXT_PUBLIC_*` del mismo nombre |
+| Variable | `GA_MEASUREMENT_ID`, `POSTHOG_KEY`, `POSTHOG_HOST`, `FACEBOOK_APP_ID` | `NEXT_PUBLIC_*` del mismo nombre |
 | Secreto | `POSTHOG_CLI_TOKEN`, `POSTHOG_CLI_ENV_ID` | *build secrets* de los source maps (vacíos = no se suben) |
 
 Sin `PUBLIC_PB_URL` o `PUBLIC_APP_URL` el job de `app` falla en vez de construir una imagen que apunte a
