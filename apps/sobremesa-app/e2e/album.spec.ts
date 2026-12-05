@@ -30,7 +30,9 @@ test.beforeAll(async () => {
     .collection("recipes")
     .getFullList({ filter: admin.filter("slug = {:s}", { s: recipe.slug }) });
   await Promise.all(old.map((r) => admin.collection("recipes").delete(r.id)));
-  const author = (await admin.collection("users").getList(1, 1, { sort: "created" })).items[0];
+  const author = await admin
+    .collection("users")
+    .getFirstListItem(admin.filter("email = {:e}", { e: "admin@sobremesa.local" }));
   recipeId = (await admin.collection("recipes").create({ ...recipe, status: "published", author: author.id }))
     .id;
   for (const [i, m] of memories.entries()) {
@@ -151,7 +153,9 @@ test.describe("un álbum de dos páginas", () => {
   let longId: string;
 
   test.beforeAll(async () => {
-    const author = (await admin.collection("users").getList(1, 1, { sort: "created" })).items[0];
+    const author = await admin
+      .collection("users")
+      .getFirstListItem(admin.filter("email = {:e}", { e: "admin@sobremesa.local" }));
     const old = await admin
       .collection("recipes")
       .getFullList({ filter: admin.filter("slug = {:s}", { s: long.slug }) });
@@ -210,9 +214,11 @@ test.describe("un álbum de dos páginas", () => {
     expect(all.next).toBeGreaterThanOrEqual(1);
   });
 
-  for (const size of [
-    { width: 1440, height: 900 },
-    { width: 402, height: 874 },
+  // The server renders the board in 3 columns: on a phone the browser restores the scroll on that shorter page and,
+  // once it is dealt into 1 column, the end is far below. So it scrolls to the end again on the browser's layout.
+  for (const { columns, ...size } of [
+    { width: 1440, height: 900, columns: 3 },
+    { width: 402, height: 874, columns: 1 },
   ])
     test(`a ${size.width} px, recargar con el final a la vista no pide el ♥ de cada tarjeta`, async ({
       page,
@@ -221,9 +227,12 @@ test.describe("un álbum de dos páginas", () => {
       await page.goto(longAlbum);
       await page.getByRole("button", { name: es["album.loadMore"] }).click();
       await bottom(page);
-      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const toEnd = () => page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await toEnd();
       const reads = countReads(page);
       await page.reload();
+      await expect(board(page).locator("[data-column]")).toHaveCount(columns);
+      await toEnd();
       await bottom(page);
       expect(reads).toEqual({ memories: 1, next: 1, stats: 0, bookmarks: 0 });
     });
