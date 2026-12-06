@@ -6,29 +6,6 @@ import type { RecipeCardData } from "@/components/RecipeCard";
 import { authorTags, publicLife, publicRead, tags } from "@/lib/cache";
 import { serverPb } from "@/lib/pb";
 
-export const LATEST_RECIPES_LIMIT = 7;
-
-/** List options for the newest published recipes. The API rules already hide drafts from anonymous visitors;
- *  the filter keeps a signed-in author's own drafts off the home page too. */
-export function latestRecipesQuery() {
-  return {
-    page: 1,
-    perPage: LATEST_RECIPES_LIMIT,
-    options: { filter: 'status = "published"', sort: "-published_at", expand: "author,terms,terms.taxonomy" },
-  };
-}
-
-/** Newest published recipes for server components. A PocketBase error yields an empty list (the section shows its
- *  empty state) instead of breaking the page. With the edge on it is thrown instead (lib/cache.ts publicRead). */
-export async function getLatestRecipes(): Promise<RecipeCardData[]> {
-  const { page, perPage, options } = latestRecipesQuery();
-  return publicRead(
-    async () => (await cachedRecipes(page, perPage, options)).items,
-    [],
-    "home: could not list the latest recipes",
-  );
-}
-
 export const RECIPES_PER_PAGE = 24;
 
 /** PocketBase filter for published recipes with every term in `termIds`. Each term is its own `terms ~ id`, joined

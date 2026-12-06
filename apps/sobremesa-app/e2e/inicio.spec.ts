@@ -2,6 +2,20 @@ import { expect, test, type Page } from "@playwright/test";
 import es from "../messages/es.json" with { type: "json" };
 import { seed } from "./seed";
 
+/** The home's recipes load in the browser, in random order (features/recetas/home-query.ts). */
+const carousel = (page: Page) => page.getByRole("group", { name: es["home.recipesTitle"], exact: true });
+
+/** Waits for the carousel and moves it with "next" until the recipe titled `title` is in front. The seed has fewer
+ *  than ten published recipes, so every one is in the carousel. */
+async function bringToFront(page: Page, title: string) {
+  await expect(carousel(page)).toBeVisible();
+  const titles = await page.locator(".coverflow-slide h3").allTextContents();
+  const at = titles.indexOf(title);
+  expect(at, `${title} in ${titles.join(", ")}`).toBeGreaterThanOrEqual(0);
+  for (let i = 0; i < at; i++) await page.getByRole("button", { name: es["carousel.next"] }).click();
+  await expect(page.locator('[data-pos="0"]')).toContainText(title);
+}
+
 test("la portada muestra el lema, la receta y la memoria publicadas, y no los borradores", async ({
   page,
 }) => {
@@ -10,7 +24,8 @@ test("la portada muestra el lema, la receta y la memoria publicadas, y no los bo
   await expect(page).toHaveTitle(new RegExp(es["site.name"]));
   await expect(page.getByRole("heading", { level: 1, name: es["home.title"] })).toBeVisible();
 
-  // The newest published recipe is the card in front of the carousel.
+  // The published recipe is in the carousel (in random order): brought in front, it shows.
+  await bringToFront(page, seed.recipe.title);
   await expect(page.getByRole("heading", { level: 3, name: seed.recipe.title })).toBeVisible();
   await expect(page.getByRole("heading", { level: 3, name: seed.memory.title })).toBeVisible();
   await expect(page.getByText(seed.draft.title)).toHaveCount(0);
@@ -18,6 +33,7 @@ test("la portada muestra el lema, la receta y la memoria publicadas, y no los bo
 
 test("el enlace de una receta de la portada abre su detalle", async ({ page }) => {
   await page.goto("/");
+  await bringToFront(page, seed.recipe.title);
   await page.getByRole("link", { name: seed.recipe.title }).click();
   await expect(page).toHaveURL(new RegExp(`/recetas/${seed.recipe.slug}$`));
 });
@@ -26,7 +42,7 @@ test("los botones del carrusel cambian la receta del frente", async ({ page }) =
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const front = page.locator('[data-pos="0"]');
-  await expect(front).toContainText(seed.recipe.title);
+  await bringToFront(page, seed.recipe.title);
   await page.getByRole("button", { name: es["carousel.next"] }).click();
   await expect(front).not.toContainText(seed.recipe.title);
 });
@@ -127,6 +143,7 @@ test.describe("gestos del carrusel", () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
+    await expect(carousel(page)).toBeVisible();
     const titles = await page.locator(".coverflow-slide h3").allTextContents();
     const first = await front(page).textContent();
     await page.mouse.move(...(await centre(page)));

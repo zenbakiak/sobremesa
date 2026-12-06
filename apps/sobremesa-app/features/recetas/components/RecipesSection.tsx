@@ -1,10 +1,9 @@
 import { SectionHeading } from "@/components/SectionHeading";
 import { t } from "@/lib/i18n";
-import type { RecipeCardData } from "@/components/RecipeCard";
-import { RecipeCarousel } from "./RecipeCarousel";
+import { HomeRecipes } from "./HomeRecipes";
 
 /** "Sabores que cuentan historias" (Figma 247:115816): heading and recipe coverflow, or an empty state. */
-export function RecipesSection({ recipes }: { recipes: RecipeCardData[] }) {
+export function RecipesSection() {
   return (
     <section
       aria-labelledby="inicio-recetas"
@@ -15,11 +14,7 @@ export function RecipesSection({ recipes }: { recipes: RecipeCardData[] }) {
         title={t("home.recipesTitle")}
         subtitle={t("home.recipesSubtitle")}
       />
-      {recipes.length > 0 ? (
-        <RecipeCarousel recipes={recipes} label={t("home.recipesTitle")} />
-      ) : (
-        <p className="text-lg text-cafe italic">{t("home.recipesEmpty")}</p>
-      )}
+      <HomeRecipes label={t("home.recipesTitle")} />
     </section>
   );
 }
