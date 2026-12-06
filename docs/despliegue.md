@@ -50,6 +50,18 @@ pon `POSTHOG_CLI_TOKEN` y `POSTHOG_CLI_ENV_ID` en `.env` (llegan al build como *
 el commit: `GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build app`. Sin ellas no se sube nada; una subida
 fallida solo avisa en el log. Detalles en [`docs/analitica.md`](analitica.md#source-maps).
 
+## Parallax del hero (experimento, opcional)
+
+`HERO_PARALLAX=true` en `.env` da profundidad y parallax a las fotos de los slides del hero de inicio
+(`img-auto-parallax`, que estima la profundidad en el navegador con WebGPU). Vacía o con otro valor, el hero queda
+igual que siempre. Se integra en el build como `NEXT_PUBLIC_HERO_PARALLAX` (compose, CI y `make dev-app`): después de
+cambiarla, reconstruye `app`. Aun encendida, solo corre con https (o `localhost`), una GPU con WebGPU y `shader-f16`
+(no la de respaldo por CPU) y sin movimiento reducido; si falta algo, la foto queda normal y no se descarga nada más.
+Apagada, el build deja fuera el paquete, el modelo y el wasm (la imagen no crece); encendida, la imagen crece ~53 MB. Cuando corre, cada visitante descarga una vez el
+modelo (~19 MB) y el wasm de ONNX Runtime (~29 MB), servidos por la propia `app` desde `/_next/static/media/`.
+El paquete es MIT; el modelo que sirve (Depth Anything V2 Small, `node_modules/img-auto-parallax/models/NOTICE.md`)
+es Apache-2.0.
+
 ## Caché (opcional: Valkey + borde de Cloudflare)
 
 PRD-22 y ADR-0014. Con `ENABLE_CACHE=false` (por omisión) no hay caché: nadie se conecta a Valkey, no sale
@@ -250,6 +262,7 @@ GitHub Actions (runner `ubuntu-24.04-arm`, `linux/arm64`) y sube a GHCR después
 | Variable (obligatoria) | `PUBLIC_APP_URL` | `NEXT_PUBLIC_SITE_URL` |
 | Variable | `MAIL_CONTACT` | `NEXT_PUBLIC_CONTACT_EMAIL` |
 | Variable | `GA_MEASUREMENT_ID`, `POSTHOG_KEY`, `POSTHOG_HOST` | `NEXT_PUBLIC_*` del mismo nombre |
+| Variable | `HERO_PARALLAX` (`true` = parallax en el hero) | `NEXT_PUBLIC_HERO_PARALLAX` |
 | Secreto | `POSTHOG_CLI_TOKEN`, `POSTHOG_CLI_ENV_ID` | *build secrets* de los source maps (vacíos = no se suben) |
 
 Sin `PUBLIC_PB_URL` o `PUBLIC_APP_URL` el job de `app` falla en vez de construir una imagen que apunte a
