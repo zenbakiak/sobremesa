@@ -45,7 +45,7 @@ for (const viewport of [
     for (const { slug, footer } of pages) {
       const record = await admin.collection("legal_pages").getFirstListItem(`slug = "${slug}"`);
       await page.goto("/");
-      const legal = page.getByRole("contentinfo").getByRole("navigation", { name: es["footer.legal"] });
+      const legal = page.getByRole("contentinfo").getByRole("region", { name: es["footer.aboutUs"] });
       await legal.getByRole("link", { name: footer }).click();
       await expect(page).toHaveURL(`/${slug}`);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(record.title);

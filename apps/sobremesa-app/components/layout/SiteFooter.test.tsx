@@ -19,6 +19,8 @@ describe("SiteFooter", () => {
       [es["nav.about"], "/nosotrxs"],
       [es["nav.ourRecipes"], "/recetas"],
       [es["nav.blog"], "/blog"],
+      [es["footer.privacy"], "/aviso-de-privacidad"],
+      [es["footer.terms"], "/terminos-y-condiciones"],
     ]);
     expect(links(es["footer.support"])).toEqual([
       [es["nav.faq"], "/preguntas-frecuentes"],
@@ -40,17 +42,13 @@ describe("SiteFooter", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it("links the legal pages in the bottom strip", () => {
+  it("ends the «Sobre nosotrxs» column with the legal pages, with no separate legal nav", () => {
     render(<SiteFooter />);
-    const legal = screen.getByRole("navigation", { name: es["footer.legal"] });
-    expect(
-      within(legal)
-        .getAllByRole("link")
-        .map((a) => [a.textContent, a.getAttribute("href")]),
-    ).toEqual([
+    expect(links(es["footer.aboutUs"]).slice(-2)).toEqual([
       ["Aviso de privacidad", "/aviso-de-privacidad"],
       ["Términos y condiciones", "/terminos-y-condiciones"],
     ]);
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
 
   it("keeps the illustration out of the accessibility tree", () => {
