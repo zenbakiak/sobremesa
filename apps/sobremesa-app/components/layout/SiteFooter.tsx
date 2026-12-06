@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { t, tAround } from "@/lib/i18n";
-import { footerColumns, LABNL_HREF, legalLinks } from "@/lib/site-config";
+import { footerColumns, LABNL_HREF } from "@/lib/site-config";
 
 // Figma 337:5843. The table illustration (scripts/talavera-mesa.ts) fills the bottom; its empty top-left corner
 // sits under the text on wide screens, so it lets clicks through to the links it overlaps.
@@ -36,9 +36,8 @@ export function SiteFooter() {
           ))}
         </div>
       </div>
-      {/* The bottom strip: the credit line (issue #92) and the legal pages (issue #91), one under the other on
-          phones and side by side on wide screens. */}
-      <div className="contenedor flex flex-col items-center gap-x-8 gap-y-4 pt-12 text-center text-sm text-cafe lg:flex-row lg:flex-wrap lg:pt-16 lg:text-left">
+      {/* The bottom strip: the credit line (issue #92). */}
+      <div className="contenedor pt-12 text-center text-sm text-cafe lg:pt-16 lg:text-left">
         <p>
           {creditBefore}
           <a
@@ -51,17 +50,6 @@ export function SiteFooter() {
           </a>
           {creditAfter}
         </p>
-        <nav aria-label={t("footer.legal")}>
-          <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2">
-            {legalLinks.map((l) => (
-              <li key={l.href}>
-                <Link href={l.href} className="underline-offset-4 hover:underline">
-                  {t(l.label)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
       </div>
       <Image
         src="/talavera-mesa.png"
