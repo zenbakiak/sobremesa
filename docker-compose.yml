@@ -56,6 +56,7 @@ services:
         NEXT_PUBLIC_GA_MEASUREMENT_ID: "${GA_MEASUREMENT_ID:-}"
         NEXT_PUBLIC_POSTHOG_KEY: "${POSTHOG_KEY:-}"
         NEXT_PUBLIC_POSTHOG_HOST: "${POSTHOG_HOST:-}"
+        NEXT_PUBLIC_HERO_PARALLAX: "${HERO_PARALLAX:-}" # depth and parallax on the hero's photos; "true" = on
         GIT_SHA: "${GIT_SHA:-}" # the release of the source maps: GIT_SHA=$(git rev-parse HEAD) docker compose …
       # Source maps to PostHog (docs/analitica.md#source-maps): build secrets, not args. Unset = nothing uploaded.
       secrets: [posthog_cli_token, posthog_cli_env_id]
