@@ -7,7 +7,6 @@ import { getHeroSlides } from "@/features/inicio/queries";
 import { MemoryRow } from "@/features/memorias/components/MemoryRow";
 import { getLatestMemories } from "@/features/memorias/queries";
 import { RecipesSection } from "@/features/recetas/components/RecipesSection";
-import { getLatestRecipes } from "@/features/recetas/queries";
 import { siteImage, siteOpenGraph, siteTwitter } from "@/lib/site-meta";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,19 +19,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   await connection(); // published content changes: render per request, never at build time
-  const [slides, recipes, memories] = await Promise.all([
-    getHeroSlides(),
-    getLatestRecipes(),
-    getLatestMemories(),
-  ]);
+  const [slides, memories] = await Promise.all([getHeroSlides(), getLatestMemories()]);
   return (
     <>
-      <LiveRefresh
-        subs={[{ collection: "recipes" }, { collection: "notes" }, { collection: "hero_slides" }]}
-      />
+      {/* The recipes load in the browser (RecipesSection), so a recipe save has nothing here to refresh. */}
+      <LiveRefresh subs={[{ collection: "notes" }, { collection: "hero_slides" }]} />
       <Hero slides={slides} />
       <TableQuote />
-      <RecipesSection recipes={recipes} />
+      <RecipesSection />
       <MemoryRow memories={memories} />
     </>
   );
