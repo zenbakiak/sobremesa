@@ -5,7 +5,7 @@ import { legalDate } from "../legal";
 
 /** /aviso-de-privacidad and /terminos-y-condiciones (issue #91, no screen of its own): the institutional style of
  *  /nosotrxs and the FAQ on the cream background, the title in italic Playfair, then the date of the last change
- *  and the Markdown in a reading column (~70 characters a line). */
+ *  and the Markdown (with GFM tables) in a reading column (~70 characters a line). */
 export function LegalArticle({ page }: { page: LegalPage }) {
   const updated = legalDate(page.updated);
   return (
@@ -21,7 +21,7 @@ export function LegalArticle({ page }: { page: LegalPage }) {
             </p>
           )}
         </header>
-        <Markdown className="font-cuenta [&_h1,&_h2,&_h3,&_h4]:mt-4 [&_strong]:font-semibold">
+        <Markdown gfm className="font-cuenta [&_h1,&_h2,&_h3,&_h4]:mt-4 [&_strong]:font-semibold">
           {page.body}
         </Markdown>
       </div>
