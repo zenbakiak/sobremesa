@@ -234,7 +234,9 @@ func TestTermMovePurgesCache(t *testing.T) {
 	cf.calls = nil
 	cf.mu.Unlock()
 	e.must(e.do("admin", "POST", "/api/sobremesa/terms/"+from.Id+"/move", map[string]any{"to": to.Id}), 200)
+	// recipe:<id> also comes from the reindex (recipe_index); profile:<author> only from the recipe itself
 	cf.waitFor(t, "tags", "recipe:"+r.Id)
+	cf.waitFor(t, "tags", "profile:"+r.GetString("author"))
 	cf.waitFor(t, "tags", "taxonomy")
 }
 
@@ -272,4 +274,116 @@ func TestTermUsage(t *testing.T) {
 	if len(r.Body) != terms {
 		t.Fatalf("usage lists %d terms, there are %d", len(r.Body), terms)
 	}
+}
+
+func TestTermClear(t *testing.T) {
+	e := newEnv(t)
+	tax := e.taxonomy("prueba")
+	gone, first, second := e.term(tax, "quitado", ""), e.term(tax, "primero", ""), e.term(tax, "segundo", "")
+	child := e.term(tax, "hijo", gone.Id)
+
+	published := e.recipe("author", map[string]any{"title": "Publicada", "status": "published", "terms": []string{first.Id, gone.Id, second.Id}})
+	draft := e.recipe("author2", map[string]any{"title": "Borrador", "terms": []string{gone.Id}})
+	untouched := e.recipe("author", map[string]any{"title": "Sin el término", "terms": []string{second.Id, first.Id}})
+	note := e.note("reader", map[string]any{"title": "Nota", "status": "published", "terms": []string{second.Id, gone.Id}})
+	ing, _ := e.app.FindRecordById("ingredients", e.ingredientID("huevo"))
+	ing.Set("category", gone.Id)
+	if err := e.app.Save(ing); err != nil {
+		t.Fatal(err)
+	}
+	idx, err := e.app.FindFirstRecordByData("recipe_index", "recipe", published.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(idx.GetString("text"), "Término quitado") {
+		t.Fatalf("embedded text before: %q", idx.GetString("text"))
+	}
+	idx.Set("vector", []float64{1, 0})
+	if err := e.app.Save(idx); err != nil {
+		t.Fatal(err)
+	}
+	published, note = e.reload(published), e.reload(note)
+	// the stored JSON, not GetStringSlice (it drops duplicates and hides bad JSON when reading)
+	rawTerms := func(table, id string) string {
+		var raw string
+		if err := e.app.DB().NewQuery("SELECT terms FROM " + table + " WHERE id = {:id}").Bind(map[string]any{"id": id}).Row(&raw); err != nil {
+			t.Fatal(err)
+		}
+		return raw
+	}
+	untouchedBefore := rawTerms("recipes", untouched.Id)
+
+	url := "/api/sobremesa/terms/" + gone.Id + "/clear"
+	for _, who := range []string{"", "reader", "author", "editor"} {
+		e.must(e.do(who, "POST", url, nil), 403)
+	}
+	e.must(e.do("admin", "POST", "/api/sobremesa/terms/noexiste123456/clear", nil), 404)
+	if got := rawTerms("recipes", draft.Id); got != `["`+gone.Id+`"]` {
+		t.Fatalf("a refused clear changed a recipe: %s", got)
+	}
+
+	r := e.must(e.do("admin", "POST", url, nil), 200)
+	if r.Raw != `{"recipes":2,"notes":1}` {
+		t.Fatalf("clear response: %s", r.Raw)
+	}
+	for _, c := range []struct{ table, id, want string }{
+		{"recipes", published.Id, `["` + first.Id + `","` + second.Id + `"]`},
+		{"recipes", draft.Id, `[]`},
+		{"recipes", untouched.Id, untouchedBefore},
+		{"notes", note.Id, `["` + second.Id + `"]`},
+	} {
+		if got := rawTerms(c.table, c.id); got != c.want {
+			t.Fatalf("%s %s: %s, want %s", c.table, c.id, got, c.want)
+		}
+	}
+	if e.reload(ing).GetString("category") != gone.Id || e.reload(child).GetString("parent") != gone.Id {
+		t.Fatal("clear touched the ingredient's category or the child term")
+	}
+	// nothing else changes: no editorial flow, no save hooks
+	for _, pair := range [][2]*core.Record{{published, e.reload(published)}, {note, e.reload(note)}} {
+		before, after := pair[0], pair[1]
+		for _, f := range []string{"status", "published_at", "author", "slug", "updated"} {
+			if before.GetString(f) != after.GetString(f) {
+				t.Fatalf("%s %s changed: %q → %q", before.Collection().Name, f, before.GetString(f), after.GetString(f))
+			}
+		}
+	}
+	// the search index drops the term and waits for the worker
+	idx = e.reload(idx)
+	if idx.GetString("vector") != "null" && idx.GetString("vector") != "" {
+		t.Fatalf("vector not cleared: %s", idx.GetString("vector"))
+	}
+	if text := idx.GetString("text"); strings.Contains(text, "Término quitado") || !strings.Contains(text, "Término primero") {
+		t.Fatalf("embedded text: %q", text)
+	}
+	// no recipe or note uses it now
+	u := e.must(e.do("admin", "GET", "/api/sobremesa/terms/usage", nil), 200)
+	if got := fmt.Sprint(u.Body[gone.Id]); got != `map[children:1 ingredients:1 notes:0 recipes:0]` {
+		t.Fatalf("usage after clear: %s", got)
+	}
+	// {} works too, and with nothing left to clear changes nothing
+	if r := e.must(e.do("admin", "POST", url, map[string]any{}), 200); r.Raw != `{"recipes":0,"notes":0}` {
+		t.Fatalf("second clear: %s", r.Raw)
+	}
+}
+
+// A clear purges what the rewritten records and the term feed, like their saves would.
+func TestTermClearPurgesCache(t *testing.T) {
+	cf := startFakeCloudflare(t)
+	e, _ := cacheEnv(t, cf, nil)
+	tax := e.taxonomy("prueba")
+	term := e.term(tax, "quitado", "")
+	r := e.recipe("author", map[string]any{"title": "Publicada", "status": "published", "terms": []string{term.Id}})
+	// creating them purged these tags already: let those purges land, then forget them
+	cf.waitFor(t, "tags", "recipe:"+r.Id)
+	cf.waitFor(t, "tags", "taxonomy")
+	time.Sleep(100 * time.Millisecond)
+	cf.mu.Lock()
+	cf.calls = nil
+	cf.mu.Unlock()
+	e.must(e.do("admin", "POST", "/api/sobremesa/terms/"+term.Id+"/clear", nil), 200)
+	// recipe:<id> also comes from the reindex (recipe_index); profile:<author> only from the recipe itself
+	cf.waitFor(t, "tags", "recipe:"+r.Id)
+	cf.waitFor(t, "tags", "profile:"+r.GetString("author"))
+	cf.waitFor(t, "tags", "taxonomy")
 }

@@ -309,7 +309,7 @@ Sin sesión. Body `{ "token": "…" }` → `204`; `400` si el token está altera
 
 Solo `admin` (o superusuario); a cualquier otra persona, con sesión o sin ella, `403`. Nunca se guardan en caché.
 Crear y editar taxonomías y términos es la API de colecciones (ver `taxonomies`, `terms` en
-[Colecciones](#colecciones-api-genérica)); estas dos rutas dan lo que la colección no puede.
+[Colecciones](#colecciones-api-genérica)); estas rutas dan lo que la colección no puede.
 
 #### `GET /api/sobremesa/terms/usage`
 
@@ -353,6 +353,27 @@ queda sin uso y el admin lo borra con `DELETE /api/collections/terms/records/{id
 | `to` no existe | `400` "El término destino no existe." |
 | `to` es de otra taxonomía | `400` "El destino debe ser de la misma taxonomía." |
 | `to` es hijo o descendiente de `{id}` (sus hijos pasarían a ser de su propio descendiente) | `400` "El destino no puede estar dentro del término que mueves." |
+
+#### `POST /api/sobremesa/terms/{id}/clear` (issue #154)
+
+Sin body (o `{}`) → `200`:
+
+```json
+{ "recipes": 2, "notes": 1 }
+```
+
+Quita `{id}` de `recipes.terms` y `notes.terms` de **todos** los registros, en cualquier estado, en una transacción,
+y responde cuántas recetas y memorias cambiaron (las que no lo tenían no cuentan; repetirlo da ceros). Los demás
+términos de cada registro quedan en su orden. No toca `ingredients.category` ni los términos hijos (`terms.parent`):
+siguen apuntando a `{id}`, y para borrarlo hay que moverlos antes (`terms/{id}/move`). Igual que `move`, escribe sin
+pasar por los guardados (no cambian `status`, `published_at`, `author`, `slug`, nutrición ni `updated`; no corre el
+flujo editorial ni emite eventos de tiempo real), reindexa las recetas que cambiaron (su vector se vacía y el worker
+lo recalcula) e invalida la caché y purga el borde de esos registros y del término.
+
+| Caso | Respuesta |
+|---|---|
+| sin sesión o sin rol `admin` | `403` "Solo un admin quita términos." |
+| `{id}` no existe | `404` "No existe ese término." |
 
 ### `GET /api/sobremesa/health`
 
@@ -418,8 +439,8 @@ solo se registra. El mapa vive en `cacheMap` (`server/caching.go`):
 | `legal_pages` | `legal_pages` | — | `legal` (con `CLOUDFLARE_PURGE=urls`: `/<slug>`, y el slug anterior si cambió) |
 | `users` (no se guarda en caché; su nombre va en `expand=author`) | `recipes`, `notes`, `media` | `profiles`, `memories`, `search` | `profile:<id>` |
 
-`POST /api/sobremesa/terms/{id}/move` reescribe sin guardar, así que invalida a mano, en una pasada, lo de todos los
-registros movidos más los dos términos (`invalidateRecords`).
+`POST /api/sobremesa/terms/{id}/move` y `…/clear` reescriben sin guardar, así que invalidan a mano, en una pasada, lo
+de todos los registros reescritos más los términos (`invalidateRecords`).
 
 `stats` no tiene invalidación: `track` no borra nada y los totales viven 30 s (`liked` es en vivo). Un `like` que
 cambia algo (dar o quitar) borra en Valkey `sm:rt:memories:*` y, con sesión, `sm:rt:profiles:<quien da el corazón>:*`

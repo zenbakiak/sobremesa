@@ -129,6 +129,7 @@ func register(app core.App) {
 		se.Router.POST("/api/sobremesa/account/delete", deleteAccountHandler).BindFunc(noStore)
 		se.Router.GET("/api/sobremesa/terms/usage", termUsageHandler).BindFunc(noStore)
 		se.Router.POST("/api/sobremesa/terms/{id}/move", moveTermHandler).BindFunc(noStore)
+		se.Router.POST("/api/sobremesa/terms/{id}/clear", clearTermHandler).BindFunc(noStore)
 		se.Router.GET("/api/sobremesa/health", func(e *core.RequestEvent) error {
 			return e.JSON(200, map[string]string{"status": "ok"})
 		})
