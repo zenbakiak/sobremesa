@@ -25,6 +25,12 @@ describe("LegalArticle", () => {
     expect(screen.getByRole("link", { name: "aviso" })).toHaveAttribute("href", "/aviso-de-privacidad");
   });
 
+  it("renders a Markdown table as a table", () => {
+    render(<LegalArticle page={{ ...page, body: "| Dato | Uso |\n|---|---|\n| Correo | Entrar |" }} />);
+    expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Dato", "Uso"]);
+    expect(screen.getAllByRole("cell").map((td) => td.textContent)).toEqual(["Correo", "Entrar"]);
+  });
+
   it("leaves the date out when it can't be read", () => {
     render(<LegalArticle page={{ ...page, updated: "" }} />);
     expect(screen.queryByText(/Última actualización/)).not.toBeInTheDocument();

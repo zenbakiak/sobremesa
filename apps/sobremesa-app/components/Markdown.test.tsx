@@ -59,6 +59,35 @@ describe("Markdown", () => {
     );
   });
 
+  it("with `gfm`, renders a table that scrolls sideways inside its own box, still without raw HTML", () => {
+    const { container } = render(
+      <Markdown gfm>
+        {
+          "| Dato | Uso |\n|---|---|\n| Correo | Entrar <b>oculto1</b> |\n| Nombre | ~~Firmar~~ 2~3 tazas o 4~5 piezas |\n\n<script>alert(1)</script>"
+        }
+      </Markdown>,
+    );
+    const table = screen.getByRole("table");
+    expect(table.parentElement).toHaveClass("overflow-x-auto");
+    expect(table.parentElement?.parentElement).toBe(container.firstElementChild);
+    expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Dato", "Uso"]);
+    expect(screen.getAllByRole("cell").map((td) => td.textContent?.trim())).toEqual([
+      "Correo",
+      "Entrar",
+      "Nombre",
+      "Firmar 2~3 tazas o 4~5 piezas",
+    ]);
+    expect(container.querySelector("del")).toHaveTextContent(/^Firmar$/);
+    expect(container.querySelector("script, b")).toBeNull();
+    expect(container.textContent).not.toMatch(/oculto|alert|\|/);
+  });
+
+  it("without `gfm`, leaves a table as written (recipes: the voice reads the same text)", () => {
+    const { container } = render(<Markdown>{"| Dato | Uso |\n|---|---|\n| Correo | Entrar |"}</Markdown>);
+    expect(container.querySelector("table")).toBeNull();
+    expect(container.textContent).toContain("| Correo | Entrar |");
+  });
+
   it("groups each #### with its text up to the next title of level 4 or higher, only when asked", () => {
     const md =
       "Intro.\n\n#### Marinar\n\nUnta **la carne** con [sal](https://x.mx).\n\n##### Tip\n\n- Deja\n- reposar\n\n### Otra\n\nFuera.\n\n#### Cocinar\n\nAsa.";
