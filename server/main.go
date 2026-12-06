@@ -98,6 +98,7 @@ func register(app core.App) {
 	registerSpeechHooks(app)
 	registerStats(app)
 	registerFaqHooks(app)
+	registerTaxonomyHooks(app)
 	registerHeroSlideHooks(app)
 	registerProfileHooks(app)
 	registerMailHooks(app)
@@ -126,6 +127,8 @@ func register(app core.App) {
 		se.Router.POST("/api/sobremesa/mail/unsubscribe", unsubscribeHandler).BindFunc(noStore)
 		se.Router.POST("/api/sobremesa/account/delete-request", deleteRequestHandler).BindFunc(noStore).Bind(apis.RequireAuth("users"))
 		se.Router.POST("/api/sobremesa/account/delete", deleteAccountHandler).BindFunc(noStore)
+		se.Router.GET("/api/sobremesa/terms/usage", termUsageHandler).BindFunc(noStore)
+		se.Router.POST("/api/sobremesa/terms/{id}/move", moveTermHandler).BindFunc(noStore)
 		se.Router.GET("/api/sobremesa/health", func(e *core.RequestEvent) error {
 			return e.JSON(200, map[string]string{"status": "ok"})
 		})
