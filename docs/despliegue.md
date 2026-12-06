@@ -212,6 +212,23 @@ despliegue de la app*).
 Las migraciones corren solas al arrancar. Antes de subir de versión PocketBase en `server/go.mod`, lee su
 CHANGELOG (hay cambios incompatibles entre versiones menores) y corre `make check` y el checklist de QA.
 
+## Ramas y entregas agrupadas
+
+`develop` se despliega a staging y `main` a producción (ver "Imágenes desde CI"). Las dos están protegidas en GitHub:
+solo cambian por PR, el check `check` de CI tiene que pasar y nadie empuja directo, ni las cuentas admin.
+
+Para no desplegar a staging cada cambio suelto, agrupa varios PR en una rama de entrega:
+
+1. Crea la rama desde `develop`: `git switch -c release/<nombre> origin/develop && git push -u origin release/<nombre>`.
+2. Cada PR sale de `release/<nombre>` y apunta a ella. La CI corre `check` en cualquier PR, sin importar su base.
+3. Con el conjunto listo, mezcla `develop` en la rama de entrega y resuelve ahí los conflictos.
+4. Abre un solo PR de `release/<nombre>` a `develop`. Mézclalo con *merge commit*, no con *squash*, para conservar
+   qué PR trajo cada cambio. Eso hace un solo build y un solo despliegue a staging.
+5. Después de probar en staging, promueve `develop` a `main` como siempre.
+
+Las ramas de entrega viven poco: una por conjunto, y se borran al mezclarse. Si un conjunto se descarta, cierra su
+PR y `develop` no se toca. Una rama `release/*` no se despliega a staging; pruébala en local antes del PR a `develop`.
+
 ## Imágenes desde CI (staging y producción)
 
 Las Orange Pi de staging y producción no compilan: el job `images` de `.github/workflows/ci.yml` construye en

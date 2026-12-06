@@ -76,6 +76,7 @@ export function LegalForm({ page: initial }: { page: LegalPage }) {
           hint={t("legalAdmin.bodyHint")}
           preview={asIs}
           max={BODY_MAX}
+          gfm
         />
         {errors.root?.message && (
           <p role="alert" className="text-base font-medium">

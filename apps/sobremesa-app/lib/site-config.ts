@@ -37,6 +37,13 @@ export const accountLinks = {
   configuration: { href: "/plataforma/configuracion", label: "account.configuration" },
 } satisfies Record<string, NavLink>;
 
+/** The legal pages (issue #91), at the end of the footer's «Sobre nosotrxs» column and in the sitemap: each lives
+ *  at /<slug> (server/migrations/9k_legal_pages.go). */
+export const legalLinks: NavLink[] = [
+  { href: "/aviso-de-privacidad", label: "footer.privacy" },
+  { href: "/terminos-y-condiciones", label: "footer.terms" },
+];
+
 export const footerColumns: { title: string; links: NavLink[] }[] = [
   {
     title: "footer.aboutUs",
@@ -44,6 +51,7 @@ export const footerColumns: { title: string; links: NavLink[] }[] = [
       { href: "/nosotrxs", label: "nav.about" },
       { href: "/recetas", label: "nav.ourRecipes" },
       { href: "/blog", label: "nav.blog" },
+      ...legalLinks,
     ],
   },
   {
@@ -53,10 +61,4 @@ export const footerColumns: { title: string; links: NavLink[] }[] = [
       { href: CONTACT_HREF, label: "nav.contact" },
     ],
   },
-];
-
-/** The legal pages (issue #91), in the footer's bottom strip: each lives at /<slug> (server/migrations/9k_legal_pages.go). */
-export const legalLinks: NavLink[] = [
-  { href: "/aviso-de-privacidad", label: "footer.privacy" },
-  { href: "/terminos-y-condiciones", label: "footer.terms" },
 ];

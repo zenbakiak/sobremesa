@@ -24,7 +24,8 @@ export function withHeading(text: string, cursor: number) {
 /**
  * A textarea of the stepper or the memory form. With `preview`, it has a "Título" button (`####`, the only formatting PRD-07 asks
  * for) and a "Vista previa" toggle that swaps the textarea (hidden, not unmounted, so it keeps its value and its
- * registration) for how the text will read; with `min`/`max`, a character count (worded by `countText` when given).
+ * registration) for how the text will read (with `gfm`, as the legal pages render it); with `min`/`max`, a character
+ * count (worded by `countText` when given).
  */
 export function MarkdownField({
   name,
@@ -35,6 +36,7 @@ export function MarkdownField({
   max,
   countText,
   placeholder,
+  gfm,
 }: {
   name: TextField;
   label: string;
@@ -44,6 +46,7 @@ export function MarkdownField({
   max?: number;
   countText?: (n: number) => string;
   placeholder?: string;
+  gfm?: boolean;
 }) {
   const form = useFormContext<Record<TextField, string>>();
   const value = useWatch({ control: form.control, name }) ?? "";
@@ -122,7 +125,7 @@ export function MarkdownField({
               className={cn("rounded-md border bg-papel px-4 py-3", question && "rounded-xl")}
             >
               {value.trim() ? (
-                <Markdown>{preview(value)}</Markdown>
+                <Markdown gfm={gfm}>{preview(value)}</Markdown>
               ) : (
                 <p className="text-lg text-muted-foreground italic">{t("recipeForm.previewEmpty")}</p>
               )}

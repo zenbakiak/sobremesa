@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pb } from "@/lib/pb";
+import { server } from "@/lib/test/msw";
 import { signInAs } from "@/lib/test/session";
 import es from "@/messages/es.json";
 import { AccountMenu } from "./AccountMenu";
@@ -91,6 +93,26 @@ describe("AccountMenu", () => {
       ]);
       const group = within(menu).getByRole("list", { name: es["account.admin"] });
       expect(within(group).getAllByRole("link")).toHaveLength(2);
+    },
+  );
+
+  it.each(["author", "reader"] as const)(
+    "takes Moderación and Configuración away from an admin made %s while signed in (#139)",
+    async (role) => {
+      signInAs({ id: "u1", name: "Dayla", role: "admin" });
+      renderMenu();
+      server.use(
+        http.post("*/api/collections/users/auth-refresh", () =>
+          HttpResponse.json({ token: pb().authStore.token, record: { ...pb().authStore.record, role } }),
+        ),
+      );
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await waitFor(() => expect(pb().authStore.record?.role).toBe(role));
+      const menu = await openMenu();
+      expect(links(menu)).toEqual(own);
+      expect(within(menu).queryByText(es["account.admin"])).not.toBeInTheDocument();
     },
   );
 

@@ -94,6 +94,16 @@ describe("LegalForm", () => {
     expect(screen.getByText("importante").tagName).toBe("STRONG");
   });
 
+  it("previews a Markdown table as the page shows it", async () => {
+    renderForm();
+    const body = screen.getByLabelText(es["legalAdmin.body"]);
+    await userEvent.clear(body);
+    await userEvent.click(body);
+    await userEvent.paste("| Dato | Uso |\n|---|---|\n| Correo | Entrar |");
+    await userEvent.click(screen.getByRole("button", { name: es["recipeForm.preview"] }));
+    expect(screen.getAllByRole("cell").map((td) => td.textContent)).toEqual(["Correo", "Entrar"]);
+  });
+
   it("shows the server's error on its field, and a refusal on the whole form", async () => {
     respond(400, { status: 400, message: "x", data: { title: { message: "Muy largo." } } });
     renderForm();
