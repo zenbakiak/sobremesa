@@ -305,6 +305,55 @@ Sin sesión. Body `{ "token": "…" }` → `204`; `400` si el token está altera
   trayendo el id de `author`, con `expand.author` = `{name: "Invitadx", deleted: true, …}`, sin datos personales); en
   `/memories`, `author` llega vacío.
 
+### Taxonomía (issue #152)
+
+Solo `admin` (o superusuario); a cualquier otra persona, con sesión o sin ella, `403`. Nunca se guardan en caché.
+Crear y editar taxonomías y términos es la API de colecciones (ver `taxonomies`, `terms` en
+[Colecciones](#colecciones-api-genérica)); estas dos rutas dan lo que la colección no puede.
+
+#### `GET /api/sobremesa/terms/usage`
+
+Cuánto usa cada término, para todos los términos (los que no se usan llegan con ceros), contando registros en
+**cualquier estado** (borradores, revisión, publicados, archivados):
+
+```json
+{
+  "<termId>": { "recipes": 3, "notes": 1, "ingredients": 0, "children": 2 },
+  "<termId>": { "recipes": 0, "notes": 0, "ingredients": 0, "children": 0 }
+}
+```
+
+- `recipes`: recetas con el término en `terms`; `notes`: memorias (notas) con el término en `terms`;
+  `ingredients`: ingredientes con `category` = el término; `children`: términos con `parent` = el término.
+- Un término se puede borrar solo si los cuatro son `0`.
+
+#### `POST /api/sobremesa/terms/{id}/move`
+
+Body `{ "to": "<termId>" }` → `200`:
+
+```json
+{ "recipes": 2, "notes": 1, "ingredients": 1, "children": 1 }
+```
+
+Pasa **todo** lo asociado a `{id}` al término `to`, en una transacción, y responde cuántos registros cambió de cada
+tipo: en `recipes.terms` y `notes.terms` cambia `{id}` por `to` (si el registro ya tenía `to`, solo se quita `{id}`;
+no hay duplicados ni cambia el orden de los demás), en `ingredients.category` y en `terms.parent` de sus hijos
+directos. Escribe las relaciones sin pasar por los guardados: no cambian `status`, `published_at`, `author`, `slug`,
+nutrición ni `updated`, y no corre el flujo editorial; por eso **no emite eventos de tiempo real** de esos registros
+(la pantalla de taxonomía recarga lo que necesite tras la respuesta). Después reindexa las recetas movidas (búsqueda
+de texto y `recipe_index`: el texto del vector nombra los términos, así que su vector se vacía y el worker lo
+recalcula) e invalida la caché y purga el borde como si se hubieran guardado todos esos registros. `{id}` no se borra:
+queda sin uso y el admin lo borra con `DELETE /api/collections/terms/records/{id}`.
+
+| Caso | Respuesta |
+|---|---|
+| sin sesión o sin rol `admin` | `403` "Solo un admin mueve términos." |
+| `{id}` no existe | `404` "No existe ese término." |
+| `to` vacío o igual a `{id}` | `400` "Elige otro término como destino." |
+| `to` no existe | `400` "El término destino no existe." |
+| `to` es de otra taxonomía | `400` "El destino debe ser de la misma taxonomía." |
+| `to` es hijo o descendiente de `{id}` (sus hijos pasarían a ser de su propio descendiente) | `400` "El destino no puede estar dentro del término que mueves." |
+
 ### `GET /api/sobremesa/health`
 
 `{"status":"ok"}`, para monitoreo.
@@ -341,7 +390,7 @@ respuestas `200`; la primera lectura pasa por las API rules normales.
   `show_favorites` esté apagado) se guardan en Valkey para anónimos pero **nunca en el borde**: Cloudflare usa la URL
   como clave y le daría la copia anónima a quien tiene sesión. No llevan `Cache-Control` ni `Cache-Tag`.
 - `Cache-Control: private, no-store`: todo `/api/collections/*` (Cloudflare no distingue sesiones), `stats`,
-  `stats/daily`, `track`, `like`, `likes/mine`, `account/*`, `mail/*` y cualquier petición con sesión o `X-Visitor`.
+  `stats/daily`, `track`, `like`, `likes/mine`, `account/*`, `mail/*`, `terms/*` y cualquier petición con sesión o `X-Visitor`.
 
 | Ruta | `Cache-Tag` |
 |---|---|
@@ -369,6 +418,9 @@ solo se registra. El mapa vive en `cacheMap` (`server/caching.go`):
 | `legal_pages` | `legal_pages` | — | `legal` (con `CLOUDFLARE_PURGE=urls`: `/<slug>`, y el slug anterior si cambió) |
 | `users` (no se guarda en caché; su nombre va en `expand=author`) | `recipes`, `notes`, `media` | `profiles`, `memories`, `search` | `profile:<id>` |
 
+`POST /api/sobremesa/terms/{id}/move` reescribe sin guardar, así que invalida a mano, en una pasada, lo de todos los
+registros movidos más los dos términos (`invalidateRecords`).
+
 `stats` no tiene invalidación: `track` no borra nada y los totales viven 30 s (`liked` es en vivo). Un `like` que
 cambia algo (dar o quitar) borra en Valkey `sm:rt:memories:*` y, con sesión, `sm:rt:profiles:<quien da el corazón>:*`
 (sus favoritos) y escribe `sm:tag:profile:<quien da el corazón>` para la página de favoritos de `sobremesa-app`. No
@@ -393,7 +445,7 @@ confirmó (`OnRecordAfter*Success`).
 |---|---|---|---|
 | `users` | perfil: `name`, `avatar`, `bio`, `show_favorites`, `deleted` (sin email; `role`, `locale` y `email_notifications` son campos ocultos: solo los ven la propia persona y `admin`, también en `expand`; filtrar u ordenar por ellos, incluso vía `author.role`, da `400` salvo a superusuarios; `likes_notified_at` solo lo ven superusuarios) | el propio usuario; `admin` | `role` solo lo cambia un admin; `show_favorites` (bool, `true` por defecto; migración `9i_profile_favorites`) y `email_notifications` (bool, `true` por defecto, también en cuentas existentes; migración `9j_mail`) solo la propia persona (`403` a un admin); `deleted` (cuenta cancelada, ver `/account/delete`) no se cambia por la API (`403`). Crear recetas y notas exige `verified` |
 | `mail_settings` | ❌ (solo `admin`) | `admin` edita; nadie crea ni borra (`403`) | Un solo registro: `template` (`cenefa` \| `mosaico` \| `carta`, `cenefa` por defecto). Pídelo con `GET /api/collections/mail_settings/records` (un anónimo o no-admin recibe `items: []`) y cámbialo con `PATCH …/records/<id>` |
-| `taxonomies`, `terms` | ✅ | `admin` | La taxonomía editable. `taxonomies.hidden` (bool, `false` = visible; migración `9l_taxonomy_hidden`): la web pública no la muestra (filtros, tarjetas), pero sigue clasificando y alimentando la búsqueda. `terms.active` es la visibilidad de cada valor (uno inactivo no se muestra, pero su nombre y sinónimos siguen contando para la intención de búsqueda). `terms.meta.synonyms` (arreglo de strings, opcional, dentro del JSON libre `meta`): palabras extra con que la búsqueda reconoce el valor (`season:winter` → `frío`, `invernal`…); la migración `9m_term_synonyms` siembra algunas sin tocar el resto de `meta` |
+| `taxonomies`, `terms` | ✅ | `admin` | La taxonomía editable. `taxonomies.hidden` (bool, `false` = visible; migración `9l_taxonomy_hidden`): la web pública no la muestra (filtros, tarjetas), pero sigue clasificando y alimentando la búsqueda. `terms.active` es la visibilidad de cada valor (uno inactivo no se muestra, pero su nombre y sinónimos siguen contando para la intención de búsqueda). `terms.meta.synonyms` (arreglo de strings, opcional, dentro del JSON libre `meta`): palabras extra con que la búsqueda reconoce el valor (`season:winter` → `frío`, `invernal`…); la migración `9m_term_synonyms` siembra algunas sin tocar el resto de `meta`. **Crear** (issue #152): `taxonomies` lleva `name` (`{"es": …}`), `description`, `multiple`, `sort`; `terms` lleva `taxonomy`, `name`, `meta.synonyms`, `sort` (y opcionales `parent`, `active`). Sin `key`, el servidor la genera del `name.es`: minúsculas `a-z0-9_`, sin acentos, otros signos → `_` ("Técnica de cocción" → `tecnica_de_coccion`), y `_2`, `_3`… si ya existe (en términos, dentro de su taxonomía); una `key` enviada se respeta. Sin `sort`, va al final (el mayor `sort` de las taxonomías, o de los términos de esa taxonomía, + 1). **Editar**: cambiar `key` (ambas) o `taxonomy` (términos) → `400` con `data.key` / `data.taxonomy`. **Borrar**: un término usado por alguna receta, memoria o ingrediente, o con términos hijos → `400` "El término está en uso (N recetas, N memorias, N ingredientes, N términos hijos); mueve lo asociado…" (ver `terms/{id}/move` y `terms/usage`); una taxonomía con términos → `400` "La taxonomía tiene términos; bórralos antes de borrarla." |
 | `ingredients` | ✅ | `editor`, `admin` | Catálogo canónico con `aliases` |
 | `recipes` | solo `published` | autor (solo en `draft`); `editor`/`admin` | Flujo editorial abajo |
 | `notes` | solo `published` | cualquiera con sesión, `reader` incluido (solo en `draft`); `editor`/`admin` | Un recuerdo del álbum de una receta (PRD-11): al crear, `recipe` es obligatoria y publicada (o propia); las notas viejas sin receta siguen válidas. `kind`, `attribution` (≤ 200), `signature` (≤ 120), `embeds`, mismo flujo editorial que las recetas |

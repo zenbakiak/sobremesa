@@ -163,26 +163,39 @@ func startCache(app core.App) {
 }
 
 func invalidateCache(e *core.RecordEvent) error {
-	if kv != nil {
-		deps := cacheMap[e.Record.Collection().Name]
-		prefixes := []string{}
+	invalidateRecords(e.App, e.Record)
+	return e.Next()
+}
+
+// invalidateRecords deletes and purges what saving these records made stale, in one pass (moving a term rewrites
+// many records without saving them one by one, taxonomy.go).
+func invalidateRecords(app core.App, records ...*core.Record) {
+	if kv == nil {
+		return
+	}
+	var prefixes, tags, urls []string
+	for _, rec := range records {
+		deps := cacheMap[rec.Collection().Name]
 		for _, c := range deps.api {
 			prefixes = append(prefixes, "sm:api:"+c+":")
 		}
 		for _, r := range deps.routes {
 			prefixes = append(prefixes, "sm:rt:"+r+":")
 		}
-		tags := deps.tags(e.App, e.Record)
-		kv.Invalidate(prefixes, tags)
-		if purger != nil {
-			var urls []string
-			if purger.ByURL {
-				urls = tagURLs(e.App, e.Record, tags)
-			}
-			purger.Purge(tags, urls)
+		t := deps.tags(app, rec)
+		tags = append(tags, t...)
+		if purger != nil && purger.ByURL {
+			urls = append(urls, tagURLs(app, rec, t)...)
 		}
 	}
-	return e.Next()
+	slices.Sort(prefixes)
+	slices.Sort(tags)
+	prefixes, tags = slices.Compact(prefixes), slices.Compact(tags)
+	kv.Invalidate(prefixes, tags)
+	if purger != nil {
+		slices.Sort(urls)
+		purger.Purge(tags, slices.Compact(urls))
+	}
 }
 
 // tagURLs lists the public URLs that carry each tag, for CLOUDFLARE_PURGE=urls (exact URLs: query-string variants of
