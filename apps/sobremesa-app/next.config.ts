@@ -21,9 +21,6 @@ const config: NextConfig = {
   // slug: clicking a card opened another recipe (e2e/navegacion.spec.ts).
   experimental: { instantInsights: { validationLevel: "manual-warning" }, varyParams: false },
   transpilePackages: ["@sobremesa/shared"],
-  // Always inlined, even when unset: then the build drops the hero's parallax import (features/inicio) and its model
-  // and wasm (~53 MB) stay out of .next/static. Left as process.env, the import would survive.
-  env: { NEXT_PUBLIC_HERO_PARALLAX: process.env.NEXT_PUBLIC_HERO_PARALLAX ?? "" },
   // Browser source maps only when the image build will upload them to PostHog; scripts/sourcemaps.ts deletes them
   // right after, so Next never serves one (docs/analitica.md#source-maps).
   productionBrowserSourceMaps: sourcemapUpload(process.env) !== null,

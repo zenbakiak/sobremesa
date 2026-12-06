@@ -104,7 +104,6 @@ jobs:
           GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
           POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
           POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
-          HERO_PARALLAX: ${{ vars.HERO_PARALLAX }}
         run: |
           for v in PUBLIC_PB_URL PUBLIC_APP_URL; do
             if [ -z "${!v}" ]; then
@@ -120,7 +119,6 @@ jobs:
             echo "NEXT_PUBLIC_GA_MEASUREMENT_ID=$GA_MEASUREMENT_ID"
             echo "NEXT_PUBLIC_POSTHOG_KEY=$POSTHOG_KEY"
             echo "NEXT_PUBLIC_POSTHOG_HOST=$POSTHOG_HOST"
-            echo "NEXT_PUBLIC_HERO_PARALLAX=$HERO_PARALLAX"
             echo "GIT_SHA=$GITHUB_SHA"
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
