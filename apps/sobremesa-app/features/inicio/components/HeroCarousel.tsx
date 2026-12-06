@@ -8,6 +8,8 @@ import { useReducedMotion } from "@/components/memory/useReducedMotion";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { TRANSITION_MS, entranceFor, nextIndex, slideDuration } from "../slides";
+import { ParallaxPhoto } from "./ParallaxPhoto";
+import { useHeroParallax } from "./useHeroParallax";
 
 /** A slide ready to show: its photo's URL and its content already rendered on the server (SlideContent). */
 export type CarouselSlide = {
@@ -20,12 +22,14 @@ export type CarouselSlide = {
 
 /** The hero's slides (PRD-14), stacked over the whole hero: each one stays its `duration`, then the next enters over
  *  it with its preset's animation (anime.js); `ken-burns` also zooms in slowly while it is on screen. With reduced
- *  motion they change by a plain cut. A button pauses the
+ *  motion they change by a plain cut. With NEXT_PUBLIC_HERO_PARALLAX and WebGPU, each photo also gets depth and
+ *  parallax (ParallaxPhoto) inside its layer, so the entrances still move it as a whole. A button pauses the
  *  rotation (WCAG 2.2.2: anything that moves on its own for more than 5 s can be stopped). */
 export function HeroCarousel({ slides }: { slides: CarouselSlide[] }) {
   const [state, setState] = useState<{ current: number; previous?: number }>({ current: 0 });
   const [paused, setPaused] = useState(false);
   const reduced = useReducedMotion();
+  const parallax = useHeroParallax(reduced);
   const layers = useRef<(HTMLDivElement | null)[]>([]);
   // Each layer's slow zoom (ken-burns). It isn't undone when the next slide enters, which may leave it in sight
   // (slide, wipe…), but the next time its own slide enters.
@@ -96,6 +100,7 @@ export function HeroCarousel({ slides }: { slides: CarouselSlide[] }) {
               loading={i === 0 ? undefined : "eager"}
               className="object-cover"
             />
+            {parallax && <ParallaxPhoto src={slide.image} />}
             <div className="absolute inset-0 bg-black/50" />
             <div className="relative flex w-full justify-center">{slide.content}</div>
           </div>
