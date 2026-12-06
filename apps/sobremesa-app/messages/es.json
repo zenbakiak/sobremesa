@@ -80,6 +80,7 @@
   "recipes.pageOf": "Página {page} de {total}",
   "recipe.notFound": "Receta no encontrada",
   "recipe.by": "Compartida por {name}",
+  "recipe.sharedFrom": ", de la cocina de: {name}",
   "recipe.source": "Fuente: {source}",
   "recipe.terms": "Clasificación",
   "recipe.times": "Tiempos",
