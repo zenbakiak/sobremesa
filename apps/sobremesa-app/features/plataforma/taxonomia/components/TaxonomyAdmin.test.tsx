@@ -29,7 +29,7 @@ const taxonomies = [
     name: { es: "Temporada" },
     description: "",
     multiple: true,
-    sort: 2,
+    sort: 0,
     hidden: true,
   },
   {
@@ -97,7 +97,7 @@ const none = { recipes: 0, notes: 0, ingredients: 0, children: 0 };
 const usage = {
   t1: { recipes: 2, notes: 1, ingredients: 0, children: 1 },
   t2: none,
-  t3: none,
+  t3: { ...none, ingredients: 1 },
   t4: { ...none, recipes: 1 },
 };
 
@@ -116,23 +116,31 @@ type Sent = { method: string; path: string; body?: unknown };
 type Fail = { status: number; json: JsonBodyType };
 
 /** The fake server: taxonomies, terms and their uses (counting the reads of each), and the writes it got. A write
- *  fails with 403 under `failSaves`, or as `fail` says for its path; a move answers `moved`. */
+ *  fails with 403 under `failSaves`, or as `fail` says for its path; a move answers `moved` and a removal `cleared`. */
 const movedAll = { recipes: 2, notes: 1, ingredients: 0, children: 1 };
 function fakeServer({
   failSaves = false,
   fail = {},
   moved = movedAll,
-}: { failSaves?: boolean; fail?: Record<string, Fail>; moved?: typeof movedAll } = {}) {
+  cleared = { recipes: 2, notes: 1 },
+}: {
+  failSaves?: boolean;
+  fail?: Record<string, Fail>;
+  moved?: typeof movedAll;
+  cleared?: { recipes: number; notes: number };
+} = {}) {
   const sent: Sent[] = [];
   const reads = { taxonomies: 0, terms: 0, usage: 0 };
   const write = async ({ request }: { request: Request }) => {
     const path = new URL(request.url).pathname;
-    const body = request.method === "DELETE" ? undefined : await request.json();
+    const text = await request.text();
+    const body = text ? JSON.parse(text) : undefined;
     sent.push({ method: request.method, path, body });
     if (failSaves) return HttpResponse.json({ message: "Forbidden." }, { status: 403 });
     if (fail[path]) return HttpResponse.json(fail[path].json, { status: fail[path].status });
     if (request.method === "DELETE") return new HttpResponse(null, { status: 204 });
     if (path.endsWith("/move")) return HttpResponse.json(moved);
+    if (path.endsWith("/clear")) return HttpResponse.json(cleared);
     return HttpResponse.json({ id: path.split("/").pop(), ...(body as object) });
   };
   server.use(
@@ -152,6 +160,7 @@ function fakeServer({
     http.patch(`${PB_URL}/api/collections/:collection/records/:id`, write),
     http.delete(`${PB_URL}/api/collections/:collection/records/:id`, write),
     http.post(`${PB_URL}/api/sobremesa/terms/:id/move`, write),
+    http.post(`${PB_URL}/api/sobremesa/terms/:id/clear`, write),
   );
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -167,25 +176,81 @@ const say = (key: keyof typeof es, name = "") => es[key].replace("{name}", name)
 const taxonomyBox = (name: string) =>
   screen.findByRole("checkbox", { name: say("taxonomyAdmin.taxonomyVisible", name) });
 const button = (key: keyof typeof es, name?: string) => screen.getByRole("button", { name: say(key, name) });
+/** Opens a taxonomy's accordion item, once the page has loaded, and answers its content. */
+async function expand(name: string) {
+  await taxonomyBox(name);
+  await userEvent.click(screen.getByRole("button", { name }));
+  return within(screen.getByRole("region", { name }));
+}
 
 describe("TaxonomyAdmin", () => {
-  it("lists the taxonomies by sort, each with its values and their visibility", async () => {
+  it("lists the visible taxonomies by sort, then the hidden ones, each with its values and their visibility", async () => {
     fakeServer();
     expect(await taxonomyBox("Región")).toBeChecked();
     expect(await taxonomyBox("Temporada")).not.toBeChecked();
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-      "Región",
-      "Temporada",
-      "Dificultad",
-    ]);
-    const region = within(screen.getByRole("region", { name: "Región" }));
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => within(h).getByRole("button").id)).toEqual(
+      ["Región", "Dificultad", "Temporada"].map((name) => screen.getByRole("button", { name }).id),
+    );
+    const region = await expand("Región");
     expect(region.getByRole("checkbox", { name: "Linares" })).toBeChecked();
     expect(region.getByRole("checkbox", { name: "Cadereyta" })).not.toBeChecked();
+    await expand("Temporada");
     expect(screen.getByText(es["taxonomyAdmin.hiddenNote"])).toBeInTheDocument();
+  });
+
+  it("keeps every taxonomy closed until opened, several open at once, and sums each up in its header", async () => {
+    fakeServer();
+    await taxonomyBox("Región");
+    const region = screen.getByRole("button", { name: "Región" });
+    expect(region).toHaveAttribute("aria-expanded", "false");
+    expect(region).toHaveAccessibleDescription("3 valores");
+    expect(screen.getByRole("button", { name: "Temporada" })).toHaveAccessibleDescription("1 valor · oculta");
+    expect(screen.getByRole("button", { name: "Dificultad" })).toHaveAccessibleDescription("0 valores");
+    expect(screen.queryByRole("region", { name: "Región" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Linares" })).toBeNull();
+
+    await expand("Región");
+    expect(region).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("checkbox", { name: "Linares" })).toBeInTheDocument();
+    await expand("Temporada");
+    expect(screen.getByRole("region", { name: "Región" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Cuaresma" })).toBeInTheDocument();
+
+    await userEvent.click(region);
+    expect(region).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("checkbox", { name: "Linares" })).toBeNull();
+    expect(screen.getByRole("checkbox", { name: "Cuaresma" })).toBeInTheDocument();
+  });
+
+  it("moves a visible taxonomy among the visible ones, saving only the sorts that change", async () => {
+    const { sent, reads } = fakeServer();
+    await expand("Región");
+    expect(screen.queryByRole("button", { name: say("taxonomyAdmin.moveUp", "Temporada") })).toBeNull();
+    expect(screen.queryByRole("button", { name: say("taxonomyAdmin.moveDown", "Temporada") })).toBeNull();
+    expect(button("taxonomyAdmin.moveUp", "Región")).toBeDisabled();
+    expect(button("taxonomyAdmin.moveDown", "Dificultad")).toBeDisabled();
+    const before = reads.taxonomies;
+    await userEvent.click(button("taxonomyAdmin.moveDown", "Región"));
+    await waitFor(() => expect(reads.taxonomies).toBeGreaterThan(before));
+    // Visible: Región (1), Dificultad (3) → Dificultad 0, Región 1 (unchanged); hidden Temporada keeps its 0.
+    expect(sent).toEqual([
+      { method: "PATCH", path: "/api/collections/taxonomies/records/tx3", body: { sort: 0 } },
+    ]);
+  });
+
+  it("moves a visible taxonomy up past the first one", async () => {
+    const { sent } = fakeServer();
+    await expand("Región");
+    await userEvent.click(button("taxonomyAdmin.moveUp", "Dificultad"));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent.map(({ path, body }) => [path, body])).toEqual([
+      ["/api/collections/taxonomies/records/tx3", { sort: 0 }],
+    ]);
   });
 
   it("hides a taxonomy and a value when their box is unchecked, and shows them when checked", async () => {
     const { sent } = fakeServer();
+    await expand("Región");
     await userEvent.click(await taxonomyBox("Región"));
     await userEvent.click(screen.getByRole("checkbox", { name: "Linares" }));
     await userEvent.click(screen.getByRole("checkbox", { name: "Cadereyta" }));
@@ -224,8 +289,7 @@ describe("TaxonomyAdmin", () => {
 
   it("shows what uses each value and its synonyms", async () => {
     fakeServer();
-    await taxonomyBox("Región");
-    const region = within(screen.getByRole("region", { name: "Región" }));
+    const region = await expand("Región");
     expect(region.getByText("2 recetas, 1 memoria, 1 valor hijo")).toBeInTheDocument();
     expect(region.getByText("0 recetas, 0 memorias")).toBeInTheDocument();
     expect(region.getByText("1 receta, 0 memorias")).toBeInTheDocument();
@@ -266,7 +330,7 @@ describe("TaxonomyAdmin", () => {
     const { sent } = fakeServer({
       fail: { "/api/collections/taxonomies/records/tx2": refused("La clave no se puede cambiar.") },
     });
-    await taxonomyBox("Temporada");
+    await expand("Temporada");
     await userEvent.click(button("taxonomyAdmin.editTaxonomyOf", "Temporada"));
     const dialog = within(screen.getByRole("dialog"));
     const name = dialog.getByLabelText(es["taxonomyAdmin.taxonomyName"]);
@@ -287,7 +351,7 @@ describe("TaxonomyAdmin", () => {
 
   it("adds a visible value with its synonyms to its taxonomy, without key nor sort", async () => {
     const { sent } = fakeServer();
-    await taxonomyBox("Temporada");
+    await expand("Temporada");
     await userEvent.click(button("taxonomyAdmin.newTermIn", "Temporada"));
     const dialog = within(screen.getByRole("dialog"));
     await userEvent.type(dialog.getByLabelText(es["taxonomyAdmin.termName"]), "Invierno");
@@ -314,7 +378,7 @@ describe("TaxonomyAdmin", () => {
         "/api/collections/terms/records/t1": refused("x", { name: { message: "Ese nombre ya existe." } }),
       },
     });
-    await taxonomyBox("Región");
+    await expand("Región");
     await userEvent.click(button("taxonomyAdmin.editOf", "Linares"));
     const dialog = within(screen.getByRole("dialog"));
     const synonyms = dialog.getByLabelText(es["taxonomyAdmin.synonyms"]);
@@ -336,7 +400,7 @@ describe("TaxonomyAdmin", () => {
 
   it("moves a value down by saving the new sorts", async () => {
     const { sent } = fakeServer();
-    await taxonomyBox("Región");
+    await expand("Región");
     expect(button("taxonomyAdmin.moveUp", "Linares")).toBeDisabled();
     expect(button("taxonomyAdmin.moveDown", "Centro")).toBeDisabled();
     await userEvent.click(button("taxonomyAdmin.moveDown", "Linares"));
@@ -349,7 +413,8 @@ describe("TaxonomyAdmin", () => {
 
   it("deletes only what nothing uses: a value in use or a taxonomy with values can't", async () => {
     const { sent } = fakeServer();
-    await taxonomyBox("Región");
+    await expand("Región");
+    await expand("Dificultad");
     const linares = button("taxonomyAdmin.deleteTermOf", "Linares");
     expect(linares).toBeDisabled();
     expect(linares).toHaveAccessibleDescription(es["taxonomyAdmin.termInUse"]);
@@ -367,7 +432,7 @@ describe("TaxonomyAdmin", () => {
   it("shows the server's reason when a delete is refused", async () => {
     const reason = "La taxonomía tiene términos; bórralos antes de borrarla.";
     fakeServer({ fail: { "/api/collections/taxonomies/records/tx3": refused(reason) } });
-    await taxonomyBox("Dificultad");
+    await expand("Dificultad");
     await userEvent.click(button("taxonomyAdmin.deleteTaxonomyOf", "Dificultad"));
     await userEvent.click(screen.getByRole("button", { name: es["taxonomyAdmin.deleteConfirm"] }));
     expect(await screen.findByText(reason)).toBeInTheDocument();
@@ -375,7 +440,7 @@ describe("TaxonomyAdmin", () => {
 
   it("moves a value's uses to another of its taxonomy, then reads everything again and says what moved", async () => {
     const { sent, reads } = fakeServer();
-    await taxonomyBox("Región");
+    await expand("Región");
     expect(screen.queryByRole("button", { name: say("taxonomyAdmin.moveOf", "Cadereyta") })).toBeNull();
     await userEvent.click(button("taxonomyAdmin.moveOf", "Linares"));
     const dialog = within(screen.getByRole("dialog"));
@@ -405,7 +470,7 @@ describe("TaxonomyAdmin", () => {
   it("keeps the move dialog open with the server's reason when it refuses", async () => {
     const reason = "El destino no puede estar dentro del término que mueves.";
     fakeServer({ fail: { "/api/sobremesa/terms/t1/move": refused(reason) } });
-    await taxonomyBox("Región");
+    await expand("Región");
     await userEvent.click(button("taxonomyAdmin.moveOf", "Linares"));
     const dialog = within(screen.getByRole("dialog"));
     await userEvent.click(dialog.getByRole("radio", { name: "Cadereyta" }));
@@ -415,7 +480,7 @@ describe("TaxonomyAdmin", () => {
 
   it("names only what moved when there were no recipes nor memories", async () => {
     fakeServer({ moved: { recipes: 0, notes: 0, ingredients: 2, children: 1 } });
-    await taxonomyBox("Región");
+    await expand("Región");
     await userEvent.click(button("taxonomyAdmin.moveOf", "Linares"));
     const dialog = within(screen.getByRole("dialog"));
     await userEvent.click(dialog.getByRole("radio", { name: "Cadereyta" }));
@@ -427,11 +492,67 @@ describe("TaxonomyAdmin", () => {
 
   it("says nothing moved when the server changed nothing", async () => {
     fakeServer({ moved: { recipes: 0, notes: 0, ingredients: 0, children: 0 } });
-    await taxonomyBox("Región");
+    await expand("Región");
     await userEvent.click(button("taxonomyAdmin.moveOf", "Linares"));
     const dialog = within(screen.getByRole("dialog"));
     await userEvent.click(dialog.getByRole("radio", { name: "Cadereyta" }));
     await userEvent.click(dialog.getByRole("button", { name: es["taxonomyAdmin.moveConfirm"] }));
     expect(await screen.findByText(es["taxonomyAdmin.movedNothing"])).toBeInTheDocument();
+  });
+
+  it("takes a value off its recipes and memories, then reads everything again and says what lost it", async () => {
+    const { sent, reads } = fakeServer();
+    await expand("Región");
+    expect(screen.queryByRole("button", { name: say("taxonomyAdmin.clearOf", "Cadereyta") })).toBeNull();
+    expect(button("taxonomyAdmin.clearOf", "Centro")).toBeInTheDocument();
+    await expand("Temporada");
+    // An ingredient's category, not a recipe's nor a memory's: it moves, there's nothing to take off.
+    expect(button("taxonomyAdmin.moveOf", "Cuaresma")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: say("taxonomyAdmin.clearOf", "Cuaresma") })).toBeNull();
+    await userEvent.click(button("taxonomyAdmin.clearOf", "Linares"));
+    const dialog = within(screen.getByRole("alertdialog"));
+    expect(dialog.getByText(/deja de estar en 2 recetas, 1 memoria\./)).toBeInTheDocument();
+    const before = { ...reads };
+    await userEvent.click(dialog.getByRole("button", { name: es["taxonomyAdmin.clearConfirm"] }));
+
+    expect(await screen.findByText("Se quitó «Linares» de 2 recetas y 1 memoria.")).toBeInTheDocument();
+    expect(sent).toEqual([{ method: "POST", path: "/api/sobremesa/terms/t1/clear", body: undefined }]);
+    expect(reads.taxonomies).toBeGreaterThan(before.taxonomies);
+    expect(reads.terms).toBeGreaterThan(before.terms);
+    expect(reads.usage).toBeGreaterThan(before.usage);
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  });
+
+  it("names only what lost the value, or that nothing did", async () => {
+    fakeServer({ cleared: { recipes: 1, notes: 0 } });
+    await expand("Región");
+    await userEvent.click(button("taxonomyAdmin.clearOf", "Centro"));
+    await userEvent.click(screen.getByRole("button", { name: es["taxonomyAdmin.clearConfirm"] }));
+    expect(await screen.findByText("Se quitó «Centro» de 1 receta.")).toBeInTheDocument();
+  });
+
+  it("says nothing had the value when the server took it off nothing", async () => {
+    fakeServer({ cleared: { recipes: 0, notes: 0 } });
+    await expand("Región");
+    await userEvent.click(button("taxonomyAdmin.clearOf", "Linares"));
+    await userEvent.click(screen.getByRole("button", { name: es["taxonomyAdmin.clearConfirm"] }));
+    expect(await screen.findByText(say("taxonomyAdmin.clearedNothing", "Linares"))).toBeInTheDocument();
+  });
+
+  it.each([
+    [400, "El término ya no está en recetas."],
+    [403, "Solo un admin quita términos."],
+    [404, "No existe ese término."],
+  ])("keeps the removal dialog open with the server's reason on a %i", async (status, message) => {
+    const { reads } = fakeServer({
+      fail: { "/api/sobremesa/terms/t1/clear": { status, json: { status, message, data: {} } } },
+    });
+    await expand("Región");
+    await userEvent.click(button("taxonomyAdmin.clearOf", "Linares"));
+    const dialog = within(screen.getByRole("alertdialog"));
+    const before = { ...reads };
+    await userEvent.click(dialog.getByRole("button", { name: es["taxonomyAdmin.clearConfirm"] }));
+    expect(await dialog.findByRole("alert")).toHaveTextContent(message);
+    expect(reads).toEqual(before);
   });
 });

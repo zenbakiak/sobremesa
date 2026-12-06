@@ -1,12 +1,16 @@
-// What the term rows of /plataforma/taxonomia work out from the lists: where a term can move, whether it can be
-// deleted and the sorts after moving one up or down. The server still decides. Tested in terms.test.ts.
+// What /plataforma/taxonomia works out from the lists: where a term can move, whether it can be deleted, the order
+// of the taxonomies and the sorts after moving a term or a taxonomy up or down. The server still decides. Tested in
+// terms.test.ts.
 
-import { fold, type Term } from "@sobremesa/shared";
+import { fold, type Taxonomy, type Term } from "@sobremesa/shared";
 import { label, tn } from "@/lib/i18n";
 
 /** GET /api/sobremesa/terms/usage: what uses each term. */
 export type TermUse = { recipes: number; notes: number; ingredients: number; children: number };
 export type TermUsage = Record<string, TermUse>;
+
+/** POST /api/sobremesa/terms/{id}/clear: how many recipes and memories lost the term. */
+export type TermCleared = Pick<TermUse, "recipes" | "notes">;
 
 export const NO_USE: TermUse = { recipes: 0, notes: 0, ingredients: 0, children: 0 };
 
@@ -23,6 +27,9 @@ export function movedText(moved: TermUse) {
   const parts = KINDS.filter((k) => moved[k]).map((k) => tn(`taxonomyAdmin.${k}`, moved[k]));
   return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} y ${parts.at(-1)}` : (parts[0] ?? "");
 }
+
+/** Whether a recipe or a memory has the term, so it can be taken off them. */
+export const inRecords = (use: TermUse) => use.recipes + use.notes > 0;
 
 export const inUse = (use: TermUse) => use.recipes + use.notes + use.ingredients + use.children > 0;
 
@@ -51,13 +58,20 @@ export function moveTargets(terms: Term[], from: Term, query = "") {
   );
 }
 
-/** The new `sort` of each term that changes when `id` goes one place up (-1) or down (1) in `terms` (one taxonomy,
- *  in order). The list is renumbered 0, 1, 2… so equal sorts still swap; nothing changes at either end. */
-export function reorder(terms: Term[], id: string, step: -1 | 1) {
-  const i = terms.findIndex((t) => t.id === id);
+/** The taxonomies as the page lists them: the visible ones, then the hidden ones, each part in its order. */
+export const taxonomyOrder = (taxonomies: Taxonomy[]) => [
+  ...taxonomies.filter((x) => !x.hidden),
+  ...taxonomies.filter((x) => x.hidden),
+];
+
+/** The new `sort` of each item that changes when `id` goes one place up (-1) or down (1) in `items` (the terms of
+ *  one taxonomy, or the visible taxonomies, in order). The list is renumbered 0, 1, 2… so equal sorts still swap;
+ *  nothing changes at either end. */
+export function reorder(items: { id: string; sort: number }[], id: string, step: -1 | 1) {
+  const i = items.findIndex((t) => t.id === id);
   const j = i + step;
-  if (i < 0 || j < 0 || j >= terms.length) return [];
-  const order = [...terms];
+  if (i < 0 || j < 0 || j >= items.length) return [];
+  const order = [...items];
   [order[i], order[j]] = [order[j], order[i]];
   return order.flatMap((t, sort) => (t.sort === sort ? [] : [{ id: t.id, sort }]));
 }

@@ -8,13 +8,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { label, t } from "@/lib/i18n";
 import { TERMS_KEY, USAGE_KEY, deleteTerm, type VisibilityChange } from "../queries";
-import { type TermUse, inUse, usesText } from "../terms";
+import { type TermUse, inRecords, inUse, usesText } from "../terms";
+import { ClearTermDialog } from "./ClearTermDialog";
 import { ConfirmDelete } from "./ConfirmDelete";
 import { MoveTermDialog } from "./MoveTermDialog";
 import { TermDialog } from "./TermDialog";
 
 /** A term of a taxonomy: its visibility box, what uses it and its synonyms, then Subir/Bajar, Editar, Mover a… (when
- *  something uses it) and Borrar (only when nothing does). */
+ *  something uses it), Quitar de recetas y memorias (when some have it) and Borrar (only when nothing uses it). */
 export function TermRow({
   term,
   taxonomy,
@@ -88,6 +89,7 @@ export function TermRow({
         </Button>
         <TermDialog taxonomy={taxonomy} term={term} />
         {used && <MoveTermDialog term={term} taxonomy={taxonomy} terms={terms} use={use} />}
+        {inRecords(use) && <ClearTermDialog term={term} taxonomy={taxonomy} use={use} />}
         <ConfirmDelete
           label={t("taxonomyAdmin.deleteTermOf", { name })}
           title={t("taxonomyAdmin.deleteTermTitle", { name })}
