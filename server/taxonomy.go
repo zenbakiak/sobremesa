@@ -17,7 +17,8 @@ import (
 // Taxonomy management (issue #152). API rules let only admins write taxonomies and terms; these hooks give a new one
 // its key (from the Spanish name) and its place (last), keep the key and a term's taxonomy fixed (search, URLs and
 // filters use them), and refuse to delete a term that classifies something or a taxonomy that has terms. A term's
-// uses move to another of the same taxonomy with POST /api/sobremesa/terms/{id}/move.
+// uses move to another of the same taxonomy with POST /api/sobremesa/terms/{id}/move; POST …/{id}/clear (issue #154)
+// takes it off every recipe and note.
 
 func registerTaxonomyHooks(app core.App) {
 	app.OnRecordCreate("taxonomies", "terms").BindFunc(func(e *core.RecordEvent) error {
@@ -236,30 +237,67 @@ func moveTermHandler(e *core.RequestEvent) error {
 		return e.InternalServerError("No pudimos mover el término.", err)
 	}
 
-	records := []*core.Record{from, to}
-	for collection, ids := range moved {
-		list, err := e.App.FindRecordsByIds(collection, ids)
+	refreshRewritten(e.App, moved, from, to)
+	return e.JSON(http.StatusOK, termUse{Recipes: len(moved["recipes"]), Notes: len(moved["notes"]),
+		Ingredients: len(moved["ingredients"]), Children: len(moved["terms"])})
+}
+
+// POST /api/sobremesa/terms/{id}/clear (no body, or {}) → {recipes, notes}: how many recipes and notes no longer list
+// {id}. Admins only. Like move, it rewrites recipes.terms and notes.terms in SQL, in one transaction, without the save
+// hooks, then reindexes the recipes and drops the caches. Ingredients and child terms keep pointing to {id}.
+func clearTermHandler(e *core.RequestEvent) error {
+	if !isAdmin(e) {
+		return e.ForbiddenError("Solo un admin quita términos.", nil)
+	}
+	term, err := e.App.FindRecordById("terms", e.Request.PathValue("id"))
+	if err != nil {
+		return e.NotFoundError("No existe ese término.", err)
+	}
+	cleared := map[string][]string{} // collection → ids of the rewritten records
+	err = e.App.RunInTransaction(func(tx core.App) error {
+		for _, table := range []string{"recipes", "notes"} {
+			ids, err := moveInList(tx, table, term.Id, "")
+			if err != nil {
+				return err
+			}
+			cleared[table] = ids
+		}
+		return nil
+	})
+	if err != nil {
+		return e.InternalServerError("No pudimos quitar el término.", err)
+	}
+	refreshRewritten(e.App, cleared, term)
+	return e.JSON(http.StatusOK, struct {
+		Recipes int `json:"recipes"`
+		Notes   int `json:"notes"`
+	}{len(cleared["recipes"]), len(cleared["notes"])})
+}
+
+// refreshRewritten does after a SQL rewrite what the skipped saves would have: reindexes the rewritten recipes (the
+// worker re-embeds them: the embedded text names the terms) and drops the caches of those records and of terms.
+func refreshRewritten(app core.App, rewritten map[string][]string, terms ...*core.Record) {
+	records := terms
+	for collection, ids := range rewritten {
+		list, err := app.FindRecordsByIds(collection, ids)
 		if err != nil {
-			e.App.Logger().Error("term move: records not reloaded", "collection", collection, "error", err)
+			app.Logger().Error("term rewrite: records not reloaded", "collection", collection, "error", err)
 			continue
 		}
 		for _, r := range list {
 			if collection == "recipes" {
-				if err := indexRecipe(e.App, r); err != nil {
-					e.App.Logger().Error("term move: reindex failed", "recipe", r.Id, "error", err)
+				if err := indexRecipe(app, r); err != nil {
+					app.Logger().Error("term rewrite: reindex failed", "recipe", r.Id, "error", err)
 				}
 			}
 		}
 		records = append(records, list...)
 	}
-	invalidateRecords(e.App, records...)
-
-	return e.JSON(http.StatusOK, termUse{Recipes: len(moved["recipes"]), Notes: len(moved["notes"]),
-		Ingredients: len(moved["ingredients"]), Children: len(moved["terms"])})
+	invalidateRecords(app, records...)
 }
 
 // moveInList replaces from with to in the terms of every row of table that lists from (once: if the row already
-// had to, from just goes). Returns the ids of the rows it changed.
+// had to, from just goes; with to empty, from just goes). Returns the ids of the rows it changed.
 func moveInList(app core.App, table, from, to string) ([]string, error) {
 	var rows []struct {
 		Id    string `db:"id"`
@@ -280,6 +318,9 @@ func moveInList(app core.App, table, from, to string) ([]string, error) {
 		out := []string{}
 		for _, id := range list {
 			if id == from {
+				if to == "" {
+					continue
+				}
 				id = to
 			}
 			if !slices.Contains(out, id) {

@@ -1,6 +1,6 @@
-import type { Term } from "@sobremesa/shared";
+import type { Taxonomy, Term } from "@sobremesa/shared";
 import { describe, expect, it } from "vitest";
-import { NO_USE, inUse, moveTargets, movedText, reorder, usesText } from "./terms";
+import { NO_USE, inRecords, inUse, moveTargets, movedText, reorder, taxonomyOrder, usesText } from "./terms";
 
 const term = (id: string, name: string, extra: Partial<Term> = {}) =>
   ({
@@ -90,5 +90,23 @@ describe("uses", () => {
       "1 receta, 2 ingredientes y 1 valor hijo",
     );
     expect(movedText(NO_USE)).toBe("");
+  });
+});
+
+describe("taxonomyOrder", () => {
+  const tax = (id: string, hidden: boolean) => ({ id, hidden }) as unknown as Taxonomy;
+
+  it("lists the visible taxonomies first and the hidden ones last, each part keeping its order", () => {
+    const list = [tax("a", true), tax("b", false), tax("c", true), tax("d", false)];
+    expect(taxonomyOrder(list).map((x) => x.id)).toEqual(["b", "d", "a", "c"]);
+  });
+});
+
+describe("inRecords", () => {
+  it("is true only when a recipe or a memory has the term", () => {
+    expect(inRecords(NO_USE)).toBe(false);
+    expect(inRecords({ ...NO_USE, ingredients: 3, children: 1 })).toBe(false);
+    expect(inRecords({ ...NO_USE, recipes: 1 })).toBe(true);
+    expect(inRecords({ ...NO_USE, notes: 1 })).toBe(true);
   });
 });

@@ -1,12 +1,12 @@
 // /plataforma/taxonomia: the taxonomies and their values (terms), read and written by admins with the SDK, plus what
-// uses each term and the move of those uses to another term (issue #152, docs/api.md). The API rules let only admins
+// uses each term, the move of those uses to another term (issue #152) and their removal (issue #154, docs/api.md). The API rules let only admins
 // write `taxonomies` and `terms`; the server drops the cached public pages on save.
 
 import { queryOptions } from "@tanstack/react-query";
 import type { Taxonomy, Term } from "@sobremesa/shared";
 import { pb } from "@/lib/pb";
 import { type TaxonomyValues, type TermValues, taxonomyBody, termBody } from "./schema";
-import type { TermUsage, TermUse } from "./terms";
+import type { TermCleared, TermUsage, TermUse } from "./terms";
 
 export const TAXONOMIES_KEY = ["taxonomies"] as const;
 export const TERMS_KEY = ["terms"] as const;
@@ -48,6 +48,9 @@ export function saveTaxonomy(values: TaxonomyValues, taxonomy?: Taxonomy) {
   return taxonomy ? taxonomies.update<Taxonomy>(taxonomy.id, body) : taxonomies.create<Taxonomy>(body);
 }
 
+export const saveTaxonomySort = ({ id, sort }: { id: string; sort: number }) =>
+  pb().collection("taxonomies").update<Taxonomy>(id, { sort });
+
 export const deleteTaxonomy = (id: string) => pb().collection("taxonomies").delete(id);
 
 /** Creates a term in `taxonomy`, or updates `term`. */
@@ -67,5 +70,12 @@ export const moveTerm = (id: string, to: string) =>
   pb().send<TermUse>(`/api/sobremesa/terms/${encodeURIComponent(id)}/move`, {
     method: "POST",
     body: { to },
+    requestKey: null,
+  });
+
+/** Takes term `id` off every recipe and memory that has it; answers how many of each lost it. */
+export const clearTerm = (id: string) =>
+  pb().send<TermCleared>(`/api/sobremesa/terms/${encodeURIComponent(id)}/clear`, {
+    method: "POST",
     requestKey: null,
   });
