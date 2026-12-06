@@ -73,4 +73,32 @@ describe("RecipeHeader", () => {
     expect(screen.getByText("Compartida por Invitadx")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Invitadx" })).not.toBeInTheDocument();
   });
+
+  it.each([
+    ["without shared_by", undefined],
+    ["with a blank shared_by", "   "],
+  ])("keeps «Compartida por» alone %s", (_, shared_by) => {
+    render(
+      <RecipeHeader
+        recipe={recipe({ shared_by, expand: { author: { name: "Lully" } } } as Partial<RecipeDetail>)}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Lully" }).parentElement).toHaveTextContent(
+      /^Compartida por Lully$/,
+    );
+  });
+
+  it("adds whose kitchen it comes from when shared_by has text, trimmed and as plain text", () => {
+    render(
+      <RecipeHeader
+        recipe={recipe({
+          shared_by: "  Doña Lupita ",
+          expand: { author: { name: "Lully" } },
+        } as Partial<RecipeDetail>)}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Lully" }).parentElement).toHaveTextContent(
+      /^Compartida por Lully, de la cocina de: Doña Lupita$/,
+    );
+  });
 });

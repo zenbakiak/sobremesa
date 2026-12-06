@@ -13,10 +13,12 @@ import { RecipeTimes } from "./RecipeTimes";
 
 /** Hero of a recipe page (recipe-show-v3.md): the cover bleeding to the left edge, a button that opens the recipe's
  *  postcard, and beside it (below on phones) the panel in the recipe's color (`--color-receta-panel`, set on the
- *  page's <article>) with the title, summary, who shared it (a link to their profile), its classifications and its times. */
+ *  page's <article>) with the title, summary, who shared it (a link to their profile, plus
+ *  whose kitchen it comes from when the editor filled `shared_by`), its classifications and its times. */
 export function RecipeHeader({ recipe }: { recipe: RecipeDetail }) {
   const author = authorLink(recipe.author, recipe.expand?.author);
   const [byBefore, byAfter] = tAround("recipe.by", "name");
+  const sharedBy = recipe.shared_by?.trim();
   return (
     <header
       className={cn(
@@ -58,6 +60,7 @@ export function RecipeHeader({ recipe }: { recipe: RecipeDetail }) {
                   author.name
                 )}
                 {byAfter}
+                {sharedBy && t("recipe.sharedFrom", { name: sharedBy })}
               </p>
             )}
             {recipe.source && <p>{t("recipe.source", { source: recipe.source })}</p>}

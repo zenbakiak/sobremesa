@@ -19,7 +19,8 @@ function Text({ label, children, markdown }: { label: string; children: string; 
   );
 }
 
-/** What the editor has to see beyond the preview: who shared the recipe (off the public page) and the memory
+/** What the editor has to see beyond the preview: who shared the recipe (the public page
+ *  only adds a non-blank `shared_by` after the author's name; here the editor also sees `own_recipe`) and the memory
  *  (Markdown, as the stepper previews it; public since PRD-10 but only on the back of the postcard). The story and
  *  its photos are public since PRD-18: the preview above shows them. */
 export function PrivateFields({ recipe }: { recipe: Private }) {
