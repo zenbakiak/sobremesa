@@ -45,6 +45,8 @@ Cada capa tiene su propio `AGENTS.md` con reglas extra; léelo antes de tocar ar
 - Filtros de PocketBase sobre relaciones múltiples: para exigir *todos* los valores usa `rel ~ id` encadenado con `&&`; `rel.id ?= a && rel.id ?= b` evalúa ambas condiciones sobre el mismo registro relacionado.
 - **Figma** (`sobremesa-app`): el diseño se lee de `docs/diseno/`, no del MCP. Solo el orquestador llama a Figma (cupo ~20 lecturas/mes, ADR-0011) y guarda lo leído ahí.
 - Commits pequeños, en inglés, en imperativo, y solo cuando la persona lo pida. Sin secretos en el repo (`.env` está en `.gitignore`).
+- PRs: la rama sale de `develop` y el PR apunta a `develop`, salvo que la persona nombre una rama de entrega
+  (`release/<nombre>`): entonces la rama sale de ella y el PR apunta a ella (`docs/despliegue.md`, "Ramas y entregas agrupadas").
 
 ## Calidad de código (todas las capas)
 
