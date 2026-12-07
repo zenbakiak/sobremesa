@@ -8,7 +8,7 @@ export function RecipeGallery({ recipe }: { recipe: RecipeDetail }) {
   const photos = recipe.gallery ?? [];
   if (photos.length === 0) return null;
   return (
-    <section aria-labelledby="receta-galeria" className="flex flex-col gap-5">
+    <section aria-labelledby="receta-galeria" className="flex flex-col gap-5 print:hidden">
       <h2 id="receta-galeria" className="font-titulo text-3xl font-bold text-cafe italic">
         {t("recipe.gallery")}
       </h2>

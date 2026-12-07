@@ -15,6 +15,7 @@ import { formatMinutes } from "../format";
 const steps = cn(
   "font-cuenta",
   "[&_[data-pasos]]:list-none [&_[data-pasos]]:gap-12 [&_[data-pasos]]:pl-0 [&_[data-pasos]>li]:pl-0",
+  "print:[&_[data-pasos]]:gap-4",
   "[&_[data-paso]]:font-receta [&_[data-paso]]:text-2xl [&_[data-paso]]:font-semibold [&_[data-paso]]:not-italic",
   "[&_[data-paso]]:text-receta-acento md:[&_[data-paso]]:text-titulo-paso",
   "[&_section_h4]:font-receta [&_section_h4]:text-2xl [&_section_h4]:font-semibold [&_section_h4]:not-italic",
@@ -45,13 +46,16 @@ const stepComponents = (all: Step[], audio: SectionAudio): Components => ({
               </SpeakTitle>
               {child.props.children}
               {minutes > 0 && (
-                <StepTimer
-                  // No-break spaces: "(30 min)" never splits over two lines on a phone.
-                  label={t("recipe.stepTimer", { time: formatMinutes(minutes).replace(/ /g, "\u00a0") })}
-                  minutes={minutes}
-                  src={audio[`notice:${at + 1}`]}
-                  message={stepDoneSpeech(all, at)}
-                />
+                // A box to be told when the time is up means nothing on paper.
+                <div className="print:hidden">
+                  <StepTimer
+                    // No-break spaces: "(30 min)" never splits over two lines on a phone.
+                    label={t("recipe.stepTimer", { time: formatMinutes(minutes).replace(/ /g, "\u00a0") })}
+                    minutes={minutes}
+                    src={audio[`notice:${at + 1}`]}
+                    message={stepDoneSpeech(all, at)}
+                  />
+                </div>
               )}
             </li>
           );

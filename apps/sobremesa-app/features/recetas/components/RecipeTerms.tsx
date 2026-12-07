@@ -14,7 +14,10 @@ export function RecipeTerms({ terms }: { terms: Term[] | undefined }) {
   });
   if (linked.length === 0) return null;
   return (
-    <ul aria-label={t("recipe.terms")} className="flex flex-wrap gap-x-6 gap-y-3 lg:justify-between">
+    <ul
+      aria-label={t("recipe.terms")}
+      className="flex flex-wrap gap-x-6 gap-y-3 lg:justify-between print:hidden"
+    >
       {linked.map((term) => (
         <li key={term.id}>
           <Badge

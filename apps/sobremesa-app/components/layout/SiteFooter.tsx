@@ -8,7 +8,7 @@ import { footerColumns, LABNL_HREF } from "@/lib/site-config";
 export function SiteFooter() {
   const [creditBefore, creditAfter] = tAround("footer.credit", "link");
   return (
-    <footer className="flex flex-col text-muted-foreground">
+    <footer className="flex flex-col text-muted-foreground print:hidden">
       <div className="contenedor flex flex-col items-center gap-12 pt-16 lg:flex-row lg:items-start lg:gap-24 lg:pt-28">
         <div className="flex w-60.5 flex-col items-center gap-8 text-center">
           <Link href="/" className="font-logo text-logo-lg">

@@ -24,7 +24,7 @@ export function RecipeTimes({ recipe }: { recipe: Recipe }) {
         return (
           <div
             key={time.key}
-            className="relative flex flex-col justify-center px-2 py-3 text-center leading-tight sm:pr-3 sm:pl-11"
+            className="relative flex flex-col justify-center px-2 py-3 text-center leading-tight sm:pr-3 sm:pl-11 print:px-2 print:py-1"
           >
             <dt>
               <Icon
