@@ -34,10 +34,14 @@ export function RecipeForm({
   recipe,
   options,
   authorId,
+  anyStatus = false,
 }: {
   recipe: Recipe | null;
   options: TermOptions;
   authorId: string;
+  /** An admin's drawer (PRD-25): every status is editable and saving keeps it; nothing here changes the status (that
+   *  is the table's batches), so neither the status notice nor «Enviar a revisión» shows. */
+  anyStatus?: boolean;
 }) {
   const [initial] = useState(() => (recipe ? valuesFrom(recipe, options) : EMPTY_VALUES));
   const [step, setStep] = useState(initial.wizard_step - 1);
@@ -55,7 +59,7 @@ export function RecipeForm({
         opts,
       )) as Resolver<RecipeValues>,
   });
-  const draft = useRecipeDraft(recipe, authorId, form);
+  const draft = useRecipeDraft(recipe, authorId, form, anyStatus);
   const { editable, meta } = draft;
 
   // A field showing an error (a failed "Siguiente", the server) is checked again as it is typed, touched or not.
@@ -123,7 +127,7 @@ export function RecipeForm({
       <div className="flex flex-col gap-12">
         <RecipeTips />
         {draft.stale && <StaleNotice messages="recipeForm" />}
-        {meta && meta.status !== "draft" && (
+        {!anyStatus && meta && meta.status !== "draft" && (
           <StatusNotice kind={RECIPES} record={{ ...meta, status: meta.status }} onMove={draft.moveTo} />
         )}
         <form
@@ -152,7 +156,7 @@ export function RecipeForm({
             <StepNav
               step={step}
               last={STEPS.length - 1}
-              canSend={editable}
+              canSend={editable && !anyStatus}
               sending={sending}
               onBack={() => goTo(step - 1)}
               onNext={next}
