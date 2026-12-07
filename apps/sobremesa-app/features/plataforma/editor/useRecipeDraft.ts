@@ -11,8 +11,13 @@ import { useDraft } from "./useDraft";
 import { otherTerms, patchFor, same, storedValues } from "./values";
 
 /** useDraft for the recipe stepper: the ingredients are parsed with the catalog, and terms the stepper doesn't show
- *  are kept. */
-export function useRecipeDraft(recipe: Recipe | null, authorId: string, form: UseFormReturn<RecipeValues>) {
+ *  are kept. `anyStatus`: an admin edits it in any status (PRD-25) without moving it. */
+export function useRecipeDraft(
+  recipe: Recipe | null,
+  authorId: string,
+  form: UseFormReturn<RecipeValues>,
+  anyStatus = false,
+) {
   const queryClient = useQueryClient();
   const extraTerms = useRef(recipe ? otherTerms(recipe, form.getValues()) : []);
   return useDraft({
@@ -22,6 +27,7 @@ export function useRecipeDraft(recipe: Recipe | null, authorId: string, form: Us
     form,
     savable,
     same,
+    anyStatus,
     // Not the form's defaults: a recipe stored with 0 servings shows 1, and that 1 has to be saved.
     stored: storedValues(recipe, form.getValues()),
     patch: (changed, values) =>

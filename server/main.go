@@ -98,11 +98,13 @@ func register(app core.App) {
 	registerSpeechHooks(app)
 	registerStats(app)
 	registerFaqHooks(app)
+	registerTaxonomyHooks(app)
 	registerHeroSlideHooks(app)
 	registerProfileHooks(app)
 	registerMailHooks(app)
 	registerDigests(app)
 	registerCacheHooks(app)
+	registerAdminHooks(app)
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		startCache(se.App)
@@ -126,6 +128,13 @@ func register(app core.App) {
 		se.Router.POST("/api/sobremesa/mail/unsubscribe", unsubscribeHandler).BindFunc(noStore)
 		se.Router.POST("/api/sobremesa/account/delete-request", deleteRequestHandler).BindFunc(noStore).Bind(apis.RequireAuth("users"))
 		se.Router.POST("/api/sobremesa/account/delete", deleteAccountHandler).BindFunc(noStore)
+		se.Router.GET("/api/sobremesa/terms/usage", termUsageHandler).BindFunc(noStore)
+		se.Router.POST("/api/sobremesa/terms/{id}/move", moveTermHandler).BindFunc(noStore)
+		se.Router.POST("/api/sobremesa/terms/{id}/clear", clearTermHandler).BindFunc(noStore)
+		se.Router.GET("/api/sobremesa/admin/recipes", adminRecipesHandler).BindFunc(noStore)
+		se.Router.POST("/api/sobremesa/admin/recipes/batch", adminRecipesBatchHandler).BindFunc(noStore)
+		se.Router.GET("/api/sobremesa/admin/users", adminUsersHandler).BindFunc(noStore)
+		se.Router.POST("/api/sobremesa/admin/users/batch", adminUsersBatchHandler).BindFunc(noStore)
 		se.Router.GET("/api/sobremesa/health", func(e *core.RequestEvent) error {
 			return e.JSON(200, map[string]string{"status": "ok"})
 		})

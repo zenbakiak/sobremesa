@@ -1,6 +1,7 @@
 import { pb } from "@/lib/pb";
+import { isSuspended } from "./server-errors";
 
-export type OAuthOutcome = "ok" | "closed" | "blocked" | "failed" | "aborted";
+export type OAuthOutcome = "ok" | "closed" | "blocked" | "failed" | "suspended" | "aborted";
 
 // Cancelling this key makes the SDK drop its realtime subscription (its abort handler unsubscribes).
 export const requestKey = "oauth2";
@@ -28,7 +29,7 @@ export function signInWithOAuth(provider: string, signal?: AbortSignal): Promise
     })
     .then(
       (): OAuthOutcome => "ok",
-      (): OAuthOutcome => "failed",
+      (err): OAuthOutcome => (isSuspended(err) ? "suspended" : "failed"),
     );
 
   let timer: ReturnType<typeof setTimeout>;

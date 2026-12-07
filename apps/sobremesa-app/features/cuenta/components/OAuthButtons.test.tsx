@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { ClientResponseError } from "pocketbase";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pb, PB_URL } from "@/lib/pb";
 import { server } from "@/lib/test/msw";
@@ -40,6 +41,12 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
+
+const suspended = new ClientResponseError({
+  status: 403,
+  response: { status: 403, message: "No.", data: { account: { code: "account_suspended", message: "No." } } },
 });
 
 describe("OAuthButtons", () => {
@@ -84,6 +91,21 @@ describe("OAuthButtons", () => {
     await userEvent.click(button);
     expect(await screen.findByRole("alert")).toHaveTextContent(es["auth.oauthFailed"]);
     expect(button).toBeEnabled();
+  });
+
+  it("tells a suspended person to write to the contact address", async () => {
+    vi.stubEnv("NEXT_PUBLIC_CONTACT_EMAIL", "prueba@ejemplo.org");
+    withProviders([google]);
+    vi.spyOn(pb().collection("users"), "authWithOAuth2").mockRejectedValue(suspended);
+    renderWithQuery(<OAuthButtons />);
+    await userEvent.click(await screen.findByRole("button", { name: continueWithGoogle }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      es["auth.suspended"].replace("{email}", "prueba@ejemplo.org"),
+    );
+    expect(screen.getByRole("link", { name: "prueba@ejemplo.org" })).toHaveAttribute(
+      "href",
+      "mailto:prueba@ejemplo.org",
+    );
   });
 
   it("leaving the page mid-attempt closes the popup and cancels the sign-in", async () => {

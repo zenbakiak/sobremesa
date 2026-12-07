@@ -1,3 +1,4 @@
+import { ClientResponseError } from "pocketbase";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pb } from "@/lib/pb";
 import { CLOSED_GRACE_MS, requestKey, signInWithOAuth } from "./oauth";
@@ -44,6 +45,20 @@ describe("signInWithOAuth", () => {
 
   it("reports a failed sign-in", async () => {
     authWith(() => Promise.reject(new Error("State parameters don't match.")));
+    await expect(signInWithOAuth("google")).resolves.toBe("failed");
+  });
+
+  it("tells a suspended account apart from a failed sign-in", async () => {
+    // The SDK wraps the server's answer of the code exchange in another ClientResponseError.
+    const answer = (data: object) =>
+      new ClientResponseError(
+        new ClientResponseError({ status: 403, response: { status: 403, message: "No.", data } }),
+      );
+    authWith(() =>
+      Promise.reject(answer({ account: { code: "account_suspended", message: "Suspendida." } })),
+    );
+    await expect(signInWithOAuth("google")).resolves.toBe("suspended");
+    authWith(() => Promise.reject(answer({})));
     await expect(signInWithOAuth("google")).resolves.toBe("failed");
   });
 

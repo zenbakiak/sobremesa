@@ -1,9 +1,11 @@
 import {
+  BookOpenIcon,
   CircleQuestionMarkIcon,
   MailIcon,
   PresentationIcon,
   ScaleIcon,
   TagIcon,
+  UsersIcon,
   type LucideIcon,
 } from "lucide-react";
 import type { Permission } from "@/lib/roles";
@@ -18,7 +20,7 @@ export type ConfigSection = {
   Icon: LucideIcon;
 };
 
-/** In the order of the index: moderators get the first two, admins all five. */
+/** In the order of the index: moderators get the first two, admins all seven. */
 export const configSections: ConfigSection[] = [
   {
     href: "/plataforma/portada",
@@ -54,5 +56,19 @@ export const configSections: ConfigSection[] = [
     title: "mailAdmin.title",
     description: "config.mail",
     Icon: MailIcon,
+  },
+  {
+    href: "/plataforma/administracion/recetas",
+    allow: "admin",
+    title: "admin.recipes.title",
+    description: "config.adminRecipes",
+    Icon: BookOpenIcon,
+  },
+  {
+    href: "/plataforma/administracion/usuarios",
+    allow: "admin",
+    title: "admin.users.title",
+    description: "config.adminUsers",
+    Icon: UsersIcon,
   },
 ];
