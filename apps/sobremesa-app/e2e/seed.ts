@@ -63,6 +63,15 @@ export const seed = {
     sharerStory:
       "Carmelita tenía un carácter firme y una risa que apuraba el hervor de la sopa.\nCocinaba para todos.",
   },
+  /** A recipe too long for one letter page (imprimir.spec.ts): 3 groups of 24 ingredients, the second crossing to
+   *  page 2, each line ending in its own mark ("ING<group>-<n>"); long steps; a Markdown photo in story and a step. */
+  long: {
+    slug: "e2e-receta-larga",
+    title: "e2e Receta larga",
+    groups: ["Masa", "Relleno", "Salsa"],
+    perGroup: 24,
+    photoAlt: "e2e foto en Markdown",
+  },
   /** Fills the fields that ask for 100 to 1000 characters to send a recipe to review. */
   longText: "Una historia de prueba para las pruebas de punta a punta. ".repeat(3),
   fullMemory: { slug: "e2e-memoria-de-receta", title: "e2e Memoria de la receta completa" },
