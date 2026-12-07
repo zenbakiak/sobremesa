@@ -8,7 +8,7 @@ export function NutritionDialog({ facts, manual }: { facts: NutritionFacts | nul
   if (!hasNutrition(facts)) return null;
   return (
     <Dialog>
-      <DialogTrigger className="cursor-pointer self-start text-lg text-receta-acento underline underline-offset-4">
+      <DialogTrigger className="cursor-pointer self-start text-lg text-receta-acento underline underline-offset-4 print:hidden">
         {t("nutrition.open")}
       </DialogTrigger>
       <DialogContent

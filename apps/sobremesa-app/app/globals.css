@@ -529,3 +529,67 @@
 @theme {
   --color-tablero: #fffdf6;
 }
+
+/* A recipe on paper (Imprimir, or the browser's menu): letter pages, black on white, without photos, icons or
+   buttons, in type to read beside the stove. What isn't the recipe carries `print:hidden` where it is drawn (the
+   site's header and footer, the cover, gallery, story, memories, related recipes) and the spacing its `print:`
+   utilities; this flattens what stays. Outside any layer, so it wins over the utilities. */
+@page {
+  size: letter;
+  margin: 0.65in;
+}
+@media print {
+  html,
+  body {
+    background: none;
+  }
+  /* A dialog left open (the postcard, the nutrition facts, the menu) doesn't print over the recipe. */
+  body:has(.receta-impresa) :is([role="dialog"], [data-slot$="-overlay"]) {
+    display: none;
+  }
+  .receta-impresa,
+  .receta-impresa * {
+    color: var(--color-black);
+    background: none;
+    box-shadow: none;
+    border-color: var(--color-neutral-400);
+    letter-spacing: normal;
+    text-decoration: none;
+    /* Straight to black: no fade from the screen's colors (`transition-colors`) when the media changes. */
+    transition: none;
+  }
+  .receta-impresa {
+    font-size: 11.5pt;
+    line-height: 1.45;
+  }
+  .receta-impresa * {
+    font-size: inherit;
+    line-height: inherit;
+  }
+  .receta-impresa :is(img, svg, video, iframe, input, button, [role="checkbox"]) {
+    display: none;
+  }
+  .receta-impresa :is(h1, h2, h3, h4) {
+    font-family: var(--font-receta);
+    font-style: normal;
+    font-weight: 600;
+    line-height: 1.2;
+    break-after: avoid;
+  }
+  /* Titles sit in a row with their ▶ (SpeakTitle): that row mustn't end a page either. */
+  .receta-impresa :has(> :is(h2, h3, h4):only-child, > :is(h2, h3, h4) + [data-speak]:last-child) {
+    break-after: avoid;
+  }
+  .receta-impresa h1 {
+    font-size: 22pt;
+  }
+  .receta-impresa h2 {
+    font-size: 15pt;
+  }
+  .receta-impresa :is(h3, h4) {
+    font-size: 12.5pt;
+  }
+  .receta-impresa :is(li, tr) {
+    break-inside: avoid;
+  }
+}

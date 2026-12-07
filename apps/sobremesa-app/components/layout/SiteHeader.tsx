@@ -10,7 +10,7 @@ import { SiteMenu } from "./SiteMenu";
 // import a feature (ADR-0008).
 export function SiteHeader({ search }: { search: React.ReactNode }) {
   return (
-    <header className="bg-cabecera">
+    <header className="bg-cabecera print:hidden">
       <div className="contenedor flex items-center justify-between py-6 md:py-8">
         <Link href="/" className="font-logo text-5xl leading-none md:text-logo">
           {t("site.name")}

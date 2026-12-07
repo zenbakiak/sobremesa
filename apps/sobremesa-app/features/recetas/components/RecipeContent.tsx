@@ -26,17 +26,18 @@ export function RecipeContent({
 }) {
   return (
     // The recipe's own color (PRD-10) paints the hero panel and the related tags without one.
-    <article style={recipeColorStyle(recipe.color)}>
+    // On paper (`receta-impresa`, app/globals.css) only the recipe: no photos, story band, memories or related ones.
+    <article style={recipeColorStyle(recipe.color)} className="receta-impresa">
       <RecipeHeader recipe={recipe} />
       <RecipeStory recipe={recipe} media={storyMedia} />
-      <div className="receta-fondo pb-20">
-        <div className="contenedor flex flex-col gap-14 pt-12 pb-16">
+      <div className="receta-fondo pb-20 print:pb-0">
+        <div className="contenedor flex flex-col gap-14 pt-12 pb-16 print:gap-6 print:px-0 print:pt-6 print:pb-0">
           <RecipeBody recipe={recipe} audio={audio} />
           <RecipeGallery recipe={recipe} />
         </div>
-        {children}
+        <div className="print:hidden">{children}</div>
       </div>
-      {after}
+      <div className="print:hidden">{after}</div>
     </article>
   );
 }
