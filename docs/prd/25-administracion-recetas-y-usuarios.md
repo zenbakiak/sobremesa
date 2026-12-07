@@ -27,18 +27,22 @@ lectores ven el aviso de no autorizado y el servidor niega los datos (`RequireRo
 Columnas: casilla de selección, título (con foto pequeña), autor, estado, valores de taxonomía (chips, recortados),
 vistas, corazones, guardados, memorias, impresiones, última actualización.
 
-**Buscador**: por título y autor. **Filtros**: estado (borrador, en revisión, publicada, archivada), autor, taxonomía y
+**Privacidad**: los borradores no se muestran nunca (son trabajo en curso de su autor): el servidor no los lista ni
+deja aplicarles acciones por lotes. Las archivadas no se muestran por omisión; se ven eligiendo "archivada" en el filtro.
+Por omisión la tabla muestra en revisión y publicadas.
+
+**Buscador**: por título y autor. **Filtros**: estado (en revisión, publicada, archivada), autor, taxonomía y
 uno o varios de sus valores. Los filtros y la página viven en la URL.
 
 **Estadísticas**: impresiones, vistas y corazones salen de `stats`; guardados es el conteo de `bookmarks` con
 `target = "recipes/<id>"`; memorias, el conteo de `notes` de la receta. Son totales; se cuentan en el servidor.
 
-**Drawer** (shadcn Drawer, desde la derecha): edición completa de la receta con el mismo formulario del editor
-(`features/plataforma/editor`), más un encabezado con su estado, sus estadísticas y enlaces a la página pública y al
+**Drawer** (shadcn Drawer, desde la derecha): edición completa de la receta con los campos del editor
+(`features/plataforma/editor`) en una sola columna, sin pasos, más el slug (solo admin; cambiarlo rompe los enlaces viejos), más un encabezado con su estado, sus estadísticas y enlaces a la página pública y al
 editor. Guardar como admin no la saca de su estado (el admin ya puede editar cualquier receta).
 
 **Acciones por lotes** sobre las seleccionadas (barra que aparece con la selección, con confirmación y resumen):
-- Cambiar estado: borrador, en revisión, publicada o **archivada**. No hay borrado físico: archivar es la única baja.
+- Cambiar estado: borrador, en revisión, publicada o **archivada**. (Mandar a borrador la saca de esta tabla.) No hay borrado físico: archivar es la única baja.
 - Agregar un valor de taxonomía o quitarlo.
 - Cambiar autor (a otra persona usuaria existente y no suspendida).
 
@@ -65,7 +69,7 @@ quitar el rol de admin a sí mismo.
 ## Criterios de aceptación
 
 1. Solo admin entra a las dos pantallas y a sus rutas de servidor; moderador, autor, lector y anónimo reciben 403 o el aviso.
-2. La tabla de recetas lista recetas de todas las personas y todos los estados, con buscador, filtros (estado, autor,
+2. La tabla de recetas lista recetas de todas las personas en revisión y publicadas (archivadas solo con el filtro; borradores nunca), con buscador, filtros (estado, autor,
    taxonomía y valores) y orden; la URL conserva filtros y página; las estadísticas coinciden con `stats`, `bookmarks` y `notes`.
 3. El drawer de una receta permite editarla completa y guardar; un cambio remoto no sobrescribe lo escrito (aviso de recargar).
 4. Lotes de recetas: cambiar estado (incluido archivar), agregar/quitar valor y cambiar autor funcionan sobre varias a la
