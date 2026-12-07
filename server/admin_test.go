@@ -4,10 +4,12 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/router"
 	"github.com/pocketbase/pocketbase/tools/subscriptions"
 )
 
@@ -313,6 +315,93 @@ func TestSuspendedUser(t *testing.T) {
 	e.tok["author"] = e.must(login(e, "author"), 200).str("token") // the old session stays closed
 	e.must(e.do("author", "POST", "/api/collections/users/auth-refresh", nil), 200)
 	e.must(e.do("author", "PATCH", userURL, map[string]any{"suspended": false}), 200) // unchanged: allowed
+}
+
+// Only right credentials reveal the suspension (PRD-25); anything else answers as for any failed login.
+func TestSuspendedLoginMessage(t *testing.T) {
+	e := newEnv(t)
+	attempt := func(identity, password string) res {
+		return e.do("", "POST", "/api/collections/users/auth-with-password", map[string]any{"identity": identity, "password": password})
+	}
+	const want = `{"data":{"account":{"code":"account_suspended","message":"Tu cuenta está suspendida."}},"message":"Tu cuenta está suspendida.","status":403}`
+	for _, who := range []string{"author", "editor"} {
+		u := e.reload(e.users[who])
+		u.Set("suspended", true)
+		if err := e.app.Save(u); err != nil {
+			t.Fatal(err)
+		}
+	}
+	del := e.reload(e.users["editor"])
+	del.Set("deleted", true)
+	if err := e.app.Save(del); err != nil {
+		t.Fatal(err)
+	}
+
+	if r := e.must(attempt("author@test.mx", "secreto123"), 403); strings.TrimSpace(r.Raw) != want {
+		t.Fatalf("suspended, right password: %s", r.Raw)
+	}
+	generic := e.must(attempt("author@test.mx", "otra-cosa"), 400)
+	if generic.str("message") != "Failed to authenticate." {
+		t.Fatalf("suspended, wrong password: %s", generic.Raw)
+	}
+	if r := e.must(attempt("nadie@test.mx", "secreto123"), 400); r.Raw != generic.Raw {
+		t.Fatalf("unknown identity: %s", r.Raw)
+	}
+	// cancelled (even if suspended too): PocketBase's own authRule answer, nothing about the suspension
+	if r := e.must(attempt("editor@test.mx", "secreto123"), 403); strings.Contains(r.Raw, "suspend") {
+		t.Fatalf("cancelled: %s", r.Raw)
+	}
+	e.must(attempt("reader@test.mx", "secreto123"), 200)
+
+	// OAuth2: the provider already checked the person, so an existing suspended account is told; a new one goes on
+	users, _ := e.app.FindCollectionByNameOrId("users")
+	oauth := func(isNew bool, u *core.Record) (reached bool, err error) {
+		ev := &core.RecordAuthWithOAuth2RequestEvent{RequestEvent: &core.RequestEvent{App: e.app}, IsNewRecord: isNew, Record: u}
+		ev.Collection = users
+		err = e.app.OnRecordAuthWithOAuth2Request().Trigger(ev, func(*core.RecordAuthWithOAuth2RequestEvent) error {
+			reached = true
+			return nil
+		})
+		return reached, err
+	}
+	reached, err := oauth(false, e.reload(e.users["author"]))
+	if apiErr, ok := err.(*router.ApiError); reached || !ok || apiErr.Status != 403 || apiErr.Message != "Tu cuenta está suspendida." ||
+		apiErr.Data["account"].(map[string]any)["code"] != "account_suspended" {
+		t.Fatalf("oauth2, suspended: reached=%v err=%v", reached, err)
+	}
+	for name, c := range map[string]struct {
+		isNew bool
+		u     *core.Record
+	}{"active": {false, e.reload(e.users["reader"])}, "cancelled": {false, e.reload(e.users["editor"])}, "new": {true, nil}} {
+		if reached, err := oauth(c.isNew, c.u); !reached || err != nil {
+			t.Fatalf("oauth2, %s: reached=%v err=%v", name, reached, err)
+		}
+	}
+}
+
+// A wrong password costs a suspended account the same single bcrypt check as an active one; a second check (an
+// extra ValidatePassword in the hook) would double the time and tell that the account exists and is suspended.
+// Fastest of several interleaved attempts: noise only adds time, so the minimum is stable.
+func TestSuspendedWrongPasswordTiming(t *testing.T) {
+	e := newEnv(t)
+	u := e.reload(e.users["author"])
+	u.Set("suspended", true)
+	if err := e.app.Save(u); err != nil {
+		t.Fatal(err)
+	}
+	fastest := map[string]time.Duration{}
+	for range 7 {
+		for _, who := range []string{"author", "reader"} {
+			start := time.Now()
+			e.must(e.do("", "POST", "/api/collections/users/auth-with-password", map[string]any{"identity": who + "@test.mx", "password": "otra-cosa"}), 400)
+			if d := time.Since(start); fastest[who] == 0 || d < fastest[who] {
+				fastest[who] = d
+			}
+		}
+	}
+	if fastest["author"] > fastest["reader"]*3/2 {
+		t.Fatalf("suspended %v vs active %v: the password is checked more than once", fastest["author"], fastest["reader"])
+	}
 }
 
 func TestAdminSelfProtection(t *testing.T) {

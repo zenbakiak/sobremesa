@@ -1,5 +1,7 @@
+import type { ReactNode } from "react";
+
 /** A message about the whole form: an error (announced at once) or a confirmation (announced politely). */
-export function FormMessage({ error, success }: { error?: string; success?: string }) {
+export function FormMessage({ error, success }: { error?: ReactNode; success?: string }) {
   if (error)
     return (
       <p role="alert" className="text-base font-medium">

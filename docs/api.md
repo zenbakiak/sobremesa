@@ -488,8 +488,14 @@ quitarte el rol de admin.`
 
 `users.suspended` (bool, `false` por omisión; migración `9p_user_suspended`). Con `true`:
 
-- La `authRule` de `users` es `deleted = false && suspended = false`: iniciar sesión con contraseña u OAuth2 y
-  `auth-refresh` responden `403` "The request doesn't satisfy the collection requirements to authenticate.".
+- La `authRule` de `users` es `deleted = false && suspended = false`, así que no puede iniciar sesión. Con credenciales
+  válidas, `auth-with-password` (identidad y contraseña correctas) y `auth-with-oauth2` (cuando resuelve a una cuenta
+  que ya existe) responden `403` con un código propio para que la web muestre el aviso con el correo de contacto:
+  `{"status":403,"message":"Tu cuenta está suspendida.","data":{"account":{"code":"account_suspended","message":"Tu cuenta está suspendida."}}}`
+  (hooks en `server/admin.go`). Con contraseña incorrecta o identidad inexistente la respuesta es la genérica de
+  siempre (`400` "Failed to authenticate."): no se revela si la cuenta existe ni si está suspendida. Una cuenta
+  cancelada (`deleted = true`) recibe la respuesta de PocketBase de siempre aunque también esté suspendida. OTP y MFA
+  están deshabilitados en `users`; si se habilitan, necesitan el mismo trato.
 - Al suspender, el servidor cambia su `tokenKey`: todos sus tokens dejan de valer de inmediato. Con un token viejo,
   cualquier request se trata como anónimo y `auth-refresh` da `401`, así que la web cierra la sesión (#139). Una
   conexión de tiempo real ya abierta pierde la sesión en ese momento (PocketBase la quita al cambiar el `tokenKey`) y
