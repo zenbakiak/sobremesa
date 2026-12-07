@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Recipe, Term } from "@sobremesa/shared";
-import { formatMinutes, formatNutrient, recipeRegion, recipeTimes } from "./format";
+import { formatMinutes, formatNutrient, recipeRegion, recipeSource, recipeTimes } from "./format";
 
 describe("formatMinutes", () => {
   it("writes minutes, hours or both", () => {
@@ -81,5 +81,18 @@ describe("recipeRegion", () => {
   it("is empty without region terms", () => {
     expect(recipeRegion([term("x", "Cuaresma", "season")])).toBe("");
     expect(recipeRegion(undefined)).toBe("");
+  });
+});
+
+describe("recipeSource", () => {
+  it("keeps a source a person wrote, trimmed", () => {
+    expect(recipeSource("  Doña Lupe, Linares, 1960 ")).toBe("Doña Lupe, Linares, 1960");
+  });
+
+  it("drops the importer's note and an empty source", () => {
+    expect(recipeSource("Importado de receta.docx")).toBe("");
+    expect(recipeSource(" Importado de receta.pdf")).toBe("");
+    expect(recipeSource("   ")).toBe("");
+    expect(recipeSource(undefined)).toBe("");
   });
 });

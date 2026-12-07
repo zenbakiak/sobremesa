@@ -101,4 +101,29 @@ describe("RecipeHeader", () => {
       /^Compartida por Lully, de la cocina de: Doña Lupita$/,
     );
   });
+
+  it("writes a source a person wrote", () => {
+    render(<RecipeHeader recipe={recipe({ source: "Doña Lupe, Linares, 1960" })} />);
+    expect(screen.getByText("Fuente: Doña Lupe, Linares, 1960")).toBeInTheDocument();
+  });
+
+  it("hides the importer's «Importado de <archivo>» source", () => {
+    render(
+      <RecipeHeader
+        recipe={recipe({
+          source: "Importado de receta.docx",
+          expand: { author: { name: "Lully" } },
+        } as Partial<RecipeDetail>)}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Lully" })).toBeInTheDocument();
+    expect(screen.queryByText(/Fuente/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Importado de/)).not.toBeInTheDocument();
+  });
+
+  it("leaves no empty block without an author and with only the importer's source", () => {
+    render(<RecipeHeader recipe={recipe({ author: "", source: "Importado de receta.docx" })} />);
+    expect(screen.queryByText(/Fuente/)).not.toBeInTheDocument();
+    expect(panel().querySelector(".wrap-anywhere")).toBeNull();
+  });
 });
