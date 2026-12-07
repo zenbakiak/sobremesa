@@ -157,7 +157,16 @@ type adminRecipe struct {
 
 var recipeSorts = map[string]string{"title": "LOWER(r.title)", "updated": "r.updated", "views": "views", "likes": "likes"}
 
-// GET /api/sobremesa/admin/recipes → every recipe, any status and author, with its stats totals. See docs/api.md.
+// adminListStatuses: ?status= of the admin recipe list → the statuses it shows. Drafts never: they are their author's
+// work in progress (PRD-25, "Privacidad"); archived ones only when asked for.
+var adminListStatuses = map[string][]any{
+	"":          {"in_review", "published"},
+	"in_review": {"in_review"},
+	"published": {"published"},
+	"archived":  {"archived"},
+}
+
+// GET /api/sobremesa/admin/recipes → every recipe but drafts, any author, with its stats totals. See docs/api.md.
 func adminRecipesHandler(e *core.RequestEvent) error {
 	if !isAdmin(e) {
 		return e.ForbiddenError("Solo un admin administra las recetas.", nil)
@@ -168,12 +177,13 @@ func adminRecipesHandler(e *core.RequestEvent) error {
 	if order == "" {
 		return e.BadRequestError("sort debe ser title, updated, views o likes, con - delante para descendente.", nil)
 	}
-	where := dbx.And()
+	statuses, ok := adminListStatuses[q.Get("status")]
+	if !ok {
+		return e.BadRequestError("Estado no válido.", nil)
+	}
+	where := dbx.And(dbx.In("r.status", statuses...))
 	if s := strings.TrimSpace(q.Get("q")); s != "" {
 		where = dbx.And(where, likeAny(s, "r.title", "u.name"))
-	}
-	if s := q.Get("status"); s != "" {
-		where = dbx.And(where, dbx.HashExp{"r.status": s})
 	}
 	if s := q.Get("author"); s != "" {
 		where = dbx.And(where, dbx.HashExp{"r.author": s})
@@ -333,7 +343,7 @@ func runBatch(e *core.RequestEvent, collection string, ids []string, change func
 	for _, id := range ids {
 		r, err := e.App.FindRecordById(collection, id)
 		if err != nil {
-			failed = append(failed, batchFailure{id, "No existe."})
+			failed = append(failed, batchFailure{id, notFoundMsg})
 			continue
 		}
 		if msg := change(r); msg != "" {
@@ -353,6 +363,9 @@ func runBatch(e *core.RequestEvent, collection string, ids []string, change func
 	return e.JSON(http.StatusOK, map[string]any{"ok": ok, "failed": failed})
 }
 
+// notFoundMsg: a batch id that doesn't exist, or that the admin may not see (a draft).
+const notFoundMsg = "No existe."
+
 // recordChanged: some field differs from the stored record.
 func recordChanged(r *core.Record) bool {
 	orig := r.Original()
@@ -367,7 +380,8 @@ func recordChanged(r *core.Record) bool {
 var recipeStatuses = []string{"draft", "in_review", "published", "archived"}
 
 // POST /api/sobremesa/admin/recipes/batch {ids, action: status | add_term | remove_term | author, value}
-// → {ok: [ids], failed: [{id, error}]}. There is no delete: archiving is the only way out.
+// → {ok: [ids], failed: [{id, error}]}. There is no delete: archiving is the only way out. Drafts fail as missing
+// ids; sending a recipe to draft is allowed (it then leaves the list).
 func adminRecipesBatchHandler(e *core.RequestEvent) error {
 	if !isAdmin(e) {
 		return e.ForbiddenError("Solo un admin administra las recetas.", nil)
@@ -426,7 +440,12 @@ func adminRecipesBatchHandler(e *core.RequestEvent) error {
 	default:
 		return e.BadRequestError("action debe ser status, add_term, remove_term o author.", nil)
 	}
-	return runBatch(e, "recipes", b.Ids, change)
+	return runBatch(e, "recipes", b.Ids, func(r *core.Record) string {
+		if r.GetString("status") == "draft" { // never listed, so never acted on: answered as if it didn't exist
+			return notFoundMsg
+		}
+		return change(r)
+	})
 }
 
 var userRoles = []string{"reader", "author", "editor", "admin"}

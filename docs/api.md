@@ -389,12 +389,14 @@ Las listas responden como PocketBase: `{ "items": […], "page": 1, "perPage": 2
 
 #### `GET /api/sobremesa/admin/recipes`
 
-Todas las recetas, de cualquier persona y en cualquier estado.
+Las recetas de cualquier persona, **salvo los borradores** (PRD-25, "Privacidad": son trabajo en curso de su autor).
+Nunca aparecen, tampoco al filtrar por `q`, `author` o `terms`, ni cuentan en `totalItems`. Las archivadas solo con
+`status=archived`.
 
 | Parámetro | Ejemplo | Qué hace |
 |---|---|---|
 | `q` | `cabrito` | Contiene el texto (sin distinguir mayúsculas en ASCII; `%` y `_` cuentan como texto) en el título **o** en el nombre del autor |
-| `status` | `published` | `draft`, `in_review`, `published` o `archived` (otro valor → lista vacía) |
+| `status` | `archived` | `in_review`, `published` o `archived`. Sin él: `in_review` y `published`. `draft` u otro valor → `400` "Estado no válido." |
 | `author` | `p8k2m4n6q1w3e5r` | Id de `users` |
 | `terms` | `id1,id2` | Ids de `terms` separados por coma: la receta debe tener **todos** |
 | `sort` | `-views` | `title`, `updated`, `views` o `likes`; por omisión `-updated` |
@@ -414,7 +416,7 @@ Todas las recetas, de cualquier persona y en cualquier estado.
 
 - `cover`: nombre del archivo (`""` sin foto); URL `/api/files/recipes/<id>/<cover>`. `author.avatar`: URL
   `/api/files/_pb_users_auth_/<author.id>/<avatar>`. `author` es `null` si la persona ya no existe. `slug` puede ser `""`
-  (borradores sin enviar).
+  (una receta que nunca se envió a revisión, p. ej. archivada desde borrador).
 - `terms`: en el orden de la receta; `taxonomy` es el id (los nombres de taxonomía salen de la colección `taxonomies`).
 - Estadísticas (totales, de siempre): `impressions`, `views` y `likes` de `stats` con `target = "recipes/<id>"` (no
   incluyen las fotos de la galería); `saves` = registros de `bookmarks` con ese `target`; `memories` = notas (`notes`)
@@ -439,7 +441,9 @@ Body `{ "ids": ["…"], "action": "status" | "add_term" | "remove_term" | "autho
   `slug`, `published_at`, nutrición y color, se reindexa la búsqueda, se invalida la caché y se emite el evento de
   tiempo real, como al guardar desde el editor. Una receta que ya quedaba igual no se guarda (no cambia `updated`)
   y cuenta en `ok`.
-- `ids` sin repetir (los repetidos cuentan una vez); una receta que no existe va a `failed` con `No existe.`; un error
+- `ids` sin repetir (los repetidos cuentan una vez); una receta que no existe **o que es borrador** va a `failed` con
+  `No existe.` (no se revela que el borrador existe ni se toca); `status` con `value: "draft"` sí se permite: la receta
+  pasa a borrador y deja de verse en la lista y en los lotes. Un error
   al guardar (validación de un campo) va a `failed` con su mensaje.
 
 | Caso | Respuesta |
@@ -556,7 +560,7 @@ solo se registra. El mapa vive en `cacheMap` (`server/caching.go`):
 
 | Colección guardada | Borra `sm:api:` de | Borra `sm:rt:` de | Etiquetas |
 |---|---|---|---|
-| `recipes` | `recipes`, `notes`, `media` | todas | `recipes`, `recipe:<id>`, `profile:<autor>` |
+| `recipes` | `recipes`, `notes`, `media` | todas | `recipes`, `recipe:<id>`, `profile:<autor>` (con `CLOUDFLARE_PURGE=urls`: `/recetas/<slug>`, y el slug anterior si cambió) |
 | `recipe_index` (vector del worker) | — | `graph`, `related`, `search` | `recipes`, `recipe:<receta>` |
 | `notes` | `notes`, `media`, `recipes` | `graph`, `memories`, `profiles` | `notes`, `recipe:<receta>`, `profile:<autor>` |
 | `media` | `media`, `notes`, `recipes` | `memories`, `profiles` | `media`, `recipe:<receta de la nota o propia>` |
@@ -643,6 +647,13 @@ Estados: `draft` → `in_review` → `published`, más `archived`. Lo revisan lo
   ```
 - `review_note` (observaciones al devolver) solo la escriben editor y admin (`403` para el autor); se vacía al publicar.
 - `slug` lo asigna el servidor: si el autor lo manda (al crear o al editar) con un valor distinto del actual, `403`.
+  En recetas, solo `admin` (o un superusuario) lo cambia, desde el drawer de `/plataforma/administracion/recetas`;
+  `editor`, autor y lector reciben `403` ("El slug lo asigna el servidor."). Mandar el mismo slug no es cambio. El
+  nuevo debe venir ya normalizado (como lo deja el servidor: minúsculas sin acentos, números y guiones sueltos entre
+  palabras, sin guion al inicio ni al final, ≤ 220) y libre entre las recetas; si no, `400` en `data.slug`:
+  `invalid_slug` ("Usa solo minúsculas, números y guiones.") o `slug_taken` ("Ese slug ya lo usa otra receta.").
+  No cambia `status`, `published_at` ni nada más. **No hay redirecciones**: la URL vieja deja de existir (404); la
+  caché la purga como en cualquier guardado (con `CLOUDFLARE_PURGE=urls`, también `/recetas/<slug anterior>`).
 - Mandar un campo JSON igual a como se leyó (p. ej. `nutrition`) no cuenta como cambio de contenido.
 - Imágenes (PRD-13; migración `9c_image_limits.go`, también para superusuarios): `cover` de recetas ≤ 2 MB (`400` con
   `data.cover.code = "validation_file_size_limit"`); `avatar` de `users` ≤ 2 MB y solo JPG, PNG o WebP (`400` en
@@ -662,7 +673,7 @@ Estados: `draft` → `in_review` → `published`, más `archived`. Lo revisan lo
               "terms": { "code": "validation_missing_region", "message": "Elige la región de la receta." },
               "memory": { "code": "validation_length_out_of_range", "message": "Debe tener entre 100 y 1000 caracteres." } } }
   ```
-- **Slug de recetas**: fijo una vez asignado. Las que crea una persona por la API no tienen slug mientras son borrador;
+- **Slug de recetas**: fijo una vez asignado (salvo que un admin lo cambie, ver arriba). Las que crea una persona por la API no tienen slug mientras son borrador;
   al entrar por primera vez a `in_review` (o `published`) reciben `título-estado[-municipio]`
   (p. ej. `cabrito-al-pastor-nuevo-leon-monterrey`; municipio = término de `region` hijo del estado), con `-2`, `-3`…
   si ya existe. Las que crean el importador (worker) o el dashboard reciben el del título al crearse. Notas: slug del

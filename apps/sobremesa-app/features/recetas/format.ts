@@ -28,6 +28,13 @@ export function recipeTimes(r: Pick<Recipe, "prep_minutes" | "cook_minutes">): R
     .map(([key, value]) => ({ key, label: t(`recipe.${key}`), value }));
 }
 
+/** The recipe's source as a person wrote it ("Doña Lupe, Linares, 1960"); empty for the note the importer leaves
+ *  (worker/src/importer.ts: "Importado de <archivo>"), which says nothing to whoever reads the recipe. */
+export function recipeSource(source: string | undefined): string {
+  const text = source?.trim() ?? "";
+  return text.startsWith("Importado de ") ? "" : text;
+}
+
 export const nutrientUnit = (n: Nutrient) => (n === "kcal" ? "kcal" : n === "sodium_mg" ? "mg" : "g");
 
 /** "637 kcal", "13.9 g"; "—" when the server has no value. */
