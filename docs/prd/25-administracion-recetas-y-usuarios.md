@@ -56,7 +56,10 @@ tabla de recetas; cambiar rol; suspender o reactivar.
 **Acciones por lotes**: cambiar rol; suspender; reactivar.
 
 **Suspender**: la persona no puede iniciar sesión ni usar la API con su sesión (su sesión abierta deja de valer y la web
-la cierra, como en #139); su contenido publicado sigue visible. Se puede reactivar. Un admin no se puede suspender ni
+la cierra, como en #139); su contenido publicado sigue visible. Se puede reactivar. Si intenta entrar (correo y
+contraseña correctos, o Google/OAuth) ve "Tu cuenta está suspendida. Para más información escribe a <correo de
+contacto>." con el correo de contacto del sitio (`NEXT_PUBLIC_CONTACT_EMAIL`), en vez del error genérico. Con una
+contraseña incorrecta ve el error de siempre: no se revela si una cuenta existe o está suspendida. Un admin no se puede suspender ni
 quitar el rol de admin a sí mismo.
 
 ## Criterios de aceptación
@@ -68,7 +71,8 @@ quitar el rol de admin a sí mismo.
 4. Lotes de recetas: cambiar estado (incluido archivar), agregar/quitar valor y cambiar autor funcionan sobre varias a la
    vez, con resumen de las que fallaron; no existe borrar.
 5. La tabla de personas lista a todas con buscador y filtros; el drawer cambia rol y suspende/reactiva; los lotes también.
-6. Una persona suspendida no puede iniciar sesión, su token deja de servir y la web cierra su sesión; su contenido
+6. Una persona suspendida no puede iniciar sesión (con sus credenciales correctas ve el aviso de cuenta suspendida
+   con el correo de contacto), su token deja de servir y la web cierra su sesión; su contenido
    publicado sigue visible; al reactivarla vuelve a entrar.
 7. Un admin no puede suspenderse ni quitarse el rol de admin.
 8. Ambas pantallas se ven bien a 1440 y 402 px (en celular la tabla se desplaza horizontalmente), son accesibles
