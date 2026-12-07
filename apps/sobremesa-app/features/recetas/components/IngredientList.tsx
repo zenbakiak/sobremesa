@@ -29,7 +29,12 @@ export function IngredientList({ recipeId, lines, servings = 0, yield: yields = 
   const people = servings > 0 ? tn("recipe.people", servings) : "";
   const yieldText = yields ? t("recipe.yield", { yield: yields }) : "";
   return (
-    <section aria-labelledby="receta-ingredientes" className={cn("flex flex-col gap-8", speakingSection)}>
+    // On paper each group's list goes in two columns; Chrome drops the last lines of one that crosses a page when its
+    // parents are flex, so there they are plain blocks.
+    <section
+      aria-labelledby="receta-ingredientes"
+      className={cn("flex flex-col gap-8 print:block print:space-y-3", speakingSection)}
+    >
       <div className="flex flex-col">
         <SpeakTitle title={t("recipe.ingredients")} src={audio.ingredients} className="pb-2">
           <h2
@@ -40,21 +45,23 @@ export function IngredientList({ recipeId, lines, servings = 0, yield: yields = 
           </h2>
         </SpeakTitle>
         {people && (
-          <p className="flex items-center gap-2 border-t border-receta-linea py-3 text-xl font-semibold">
+          <p className="flex items-center gap-2 border-t border-receta-linea py-3 text-xl font-semibold print:py-1">
             <UtensilsIcon aria-hidden className="size-6" />
             {people}
           </p>
         )}
-        {yieldText && <p className="border-t border-receta-linea py-3 text-xl font-semibold">{yieldText}</p>}
+        {yieldText && (
+          <p className="border-t border-receta-linea py-3 text-xl font-semibold print:py-1">{yieldText}</p>
+        )}
       </div>
       {groups.map((g, gi) => (
-        <div key={g.name} className={cn("flex flex-col gap-2", speakingSection)}>
+        <div key={g.name} className={cn("flex flex-col gap-2 print:block print:space-y-1", speakingSection)}>
           {g.name && (
             <SpeakTitle title={g.name} src={audio[`ingredients:${g.name}`]}>
               <h3 className="text-2xl text-receta-acento italic md:text-3xl">{g.name}</h3>
             </SpeakTitle>
           )}
-          <ul className="flex flex-col border-t border-receta-linea text-xl leading-7">
+          <ul className="flex flex-col border-t border-receta-linea text-xl leading-7 print:block print:columns-2 print:gap-x-8">
             {g.lines.map((line, i) => {
               const id = `${gi}.${i}`;
               const note = lineNote(line);
@@ -62,7 +69,7 @@ export function IngredientList({ recipeId, lines, servings = 0, yield: yields = 
                 <li key={id} className="border-b border-receta-linea has-checked:line-through">
                   <label
                     htmlFor={`${uid}-${id}`}
-                    className="flex cursor-pointer items-center justify-between gap-4 py-3 pl-2.5 md:pl-5 lg:pr-6"
+                    className="flex cursor-pointer items-center justify-between gap-4 py-3 pl-2.5 md:pl-5 lg:pr-6 print:py-1 print:pl-0"
                   >
                     <span>
                       {line.text}
@@ -73,7 +80,7 @@ export function IngredientList({ recipeId, lines, servings = 0, yield: yields = 
                       type="checkbox"
                       checked={checked.has(id)}
                       onChange={(e) => setChecked(id, e.target.checked)}
-                      className="size-5 shrink-0 cursor-pointer accent-cafe"
+                      className="size-5 shrink-0 cursor-pointer accent-cafe print:hidden"
                     />
                   </label>
                 </li>

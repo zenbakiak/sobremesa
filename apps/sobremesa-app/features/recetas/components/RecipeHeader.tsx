@@ -33,7 +33,7 @@ export function RecipeHeader({ recipe }: { recipe: RecipeDetail }) {
           cover={fileUrl(recipe, recipe.cover)}
           region={recipeRegion(visibleTerms(recipe.expand?.terms))}
           memory={recipe.memory ?? ""}
-          className="relative block aspect-3/2 cursor-zoom-in focus-visible:-outline-offset-4 focus-visible:outline-papel lg:aspect-auto"
+          className="relative block aspect-3/2 cursor-zoom-in focus-visible:-outline-offset-4 focus-visible:outline-papel lg:aspect-auto print:hidden"
         >
           <Image
             src={fileUrl(recipe, recipe.cover, "1200x800")}
@@ -45,7 +45,7 @@ export function RecipeHeader({ recipe }: { recipe: RecipeDetail }) {
           />
         </RecipePostcard>
       ) : null}
-      <div className="receta-panel flex flex-col gap-8 px-5 py-10 text-papel md:px-12.5 md:py-12 [&_a:focus-visible]:outline-papel">
+      <div className="receta-panel flex flex-col gap-8 px-5 py-10 text-papel md:px-12.5 md:py-12 print:gap-3 print:p-0 [&_a:focus-visible]:outline-papel">
         <h1 className="text-5xl leading-tight wrap-break-word italic md:text-7xl">{recipe.title}</h1>
         {recipe.summary && <p className="text-lg/8 tracking-receta md:text-resumen">{recipe.summary}</p>}
         {(author || source) && (

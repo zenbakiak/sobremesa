@@ -78,9 +78,36 @@ async function seedStory(pb: PocketBase, author: string) {
   }
 }
 
+/** The recipe that runs past a letter page (imprimir.spec.ts), with a Markdown photo in its story and steps. */
+async function seedLong(pb: PocketBase, author: string) {
+  const { long } = seed;
+  const photo = `![${long.photoAlt}](/talavera-mesa.png)`;
+  const step = (n: number) =>
+    `${n}. Calienta la manteca en una cazuela de barro amplia y agrega poco a poco lo del grupo, moviendo con ` +
+    `una cuchara de madera sin dejar de raspar el fondo, hasta que suelte su aroma y tome un color dorado parejo.`;
+  await pb.collection("recipes").create({
+    slug: long.slug,
+    title: long.title,
+    status: "published",
+    author,
+    servings: 12,
+    story: `Mi abuela la hacía los domingos.\n\n${photo}`,
+    instructions: [step(1), `2. Sirve así:\n\n   ${photo}`, ...[3, 4, 5, 6, 7, 8].map(step)].join("\n"),
+    ingredient_lines: JSON.stringify(
+      long.groups.flatMap((group, g) =>
+        Array.from({ length: long.perGroup }, (_, i) => ({
+          group,
+          text: `${(i + 1) * 25} g de algo ING${g}-${i}`,
+        })),
+      ),
+    ),
+  });
+}
+
 /** Creates the records of the home, recipe and search flows: published, draft and in-review recipes, a complete
  *  recipe (light red cover, memory, audio) with a memory note about it, a recipe of another region, three more
- *  for its related row, a published memory and a hero slide. The newest published recipe and memory are the home's. */
+ *  for its related row, a long one to print, a published memory and a hero slide. The newest published recipe and
+ *  memory are the home's. */
 export default async function globalSetup() {
   const pb = await adminPb();
   await clean(pb);
@@ -181,6 +208,7 @@ export default async function globalSetup() {
     await pb.collection("recipes").create(card);
   }
   await seedStory(pb, author.id);
+  await seedLong(pb, author.id);
   await pb.collection("recipes").create({ ...seed.recipe, status: "published", author: author.id });
   const slide = new FormData();
   slide.set("content", `> ${seed.heroSlide.quote}\n\n— ${seed.heroSlide.signature}`);

@@ -125,7 +125,7 @@ describe("RecipeBody", () => {
     const column = ingredientsColumn();
     const open = within(column).getByRole("button", { name: es["nutrition.open"] });
     expect(column.lastElementChild).toBe(open);
-    expect(screen.queryByRole("table", { hidden: true })).not.toBeInTheDocument();
+    expect(within(column).queryByRole("table", { hidden: true })).not.toBeInTheDocument();
 
     await userEvent.click(open);
     const dialog = screen.getByRole("dialog", { name: es["nutrition.title"] });
@@ -133,9 +133,27 @@ describe("RecipeBody", () => {
     expect(within(dialog).getByText(/Estimación con 9 de 10/)).toBeInTheDocument();
   });
 
-  it("has no nutrition link without nutrition facts", () => {
+  it("closes the recipe with the nutrition table for paper only, after the story", () => {
+    const { container } = render(<RecipeBody recipe={recipe({ nutrition, nutrition_manual: false })} />);
+    const printed = screen.getByRole("region", { name: es["nutrition.title"] });
+    expect(printed).toHaveClass("hidden", "print:flex");
+    expect(within(printed).getByRole("table")).toBeInTheDocument();
+    expect(container.lastElementChild).toBe(printed);
+  });
+
+  it("has no nutrition link nor printed table without nutrition facts", () => {
     render(<RecipeBody recipe={recipe({ nutrition: null, nutrition_manual: false })} />);
     expect(screen.queryByRole("button", { name: es["nutrition.open"] })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: es["nutrition.title"] })).not.toBeInTheDocument();
+  });
+
+  it("puts Imprimir receta after the heart and Guardar, with steps or without", () => {
+    for (const instructions of ["1. Hierve la leche.", ""]) {
+      const { unmount } = render(<RecipeBody recipe={recipe({ instructions })} />);
+      const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
+      expect(names.slice(-3)).toEqual([es["stats.like"], es["album.save"], es["recipe.print"]]);
+      unmount();
+    }
   });
 
   it("no longer ends the steps with «Pegar un recuerdo»: it has its own band since PRD-18", () => {
