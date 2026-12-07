@@ -28,13 +28,16 @@ type Options<T extends FieldValues> = {
   stored?: T;
   enabled: boolean;
   delay?: number;
+  /** When the server refuses some fields, save the others anyway (the default). False: all or nothing. */
+  partial?: boolean;
 };
 
 /**
  * Saves a form by itself (PRD-07 §3): `delay` ms after the last change, one call with only the fields that changed
  * since the last save and can be saved, then a "Cambios guardados" toast. A failed save shows the server's message,
  * marks those fields unsaved and keeps what was typed; the next change tries them again. When the server names the
- * fields it refused, only those stay unsaved (with its message): the others are saved in a second call. Saves never
+ * fields it refused, only those stay unsaved (with its message): the others are saved in a second call, unless
+ * `partial` is false (then nothing is saved and the refused ones show why). Saves never
  * overlap.
  */
 export function useAutosave<T extends FieldValues>({
@@ -46,6 +49,7 @@ export function useAutosave<T extends FieldValues>({
   stored,
   enabled,
   delay = AUTOSAVE_DELAY,
+  partial = true,
 }: Options<T>) {
   const saved = useRef<T>(stored ?? form.getValues());
   const queue = useRef<Promise<void>>(Promise.resolve());
@@ -81,7 +85,7 @@ export function useAutosave<T extends FieldValues>({
         const rest = changed.filter((k) => !named.includes(k));
         let unsaved = named.length ? named : changed;
         let description = describe(err);
-        if (named.length && rest.length) {
+        if (partial && named.length && rest.length) {
           try {
             await attempt(rest);
           } catch (again) {
@@ -100,7 +104,7 @@ export function useAutosave<T extends FieldValues>({
       }
     });
     return queue.current;
-  }, [form]);
+  }, [form, partial]);
 
   useEffect(() => {
     if (!enabled) return;

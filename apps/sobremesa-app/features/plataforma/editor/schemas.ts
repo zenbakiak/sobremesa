@@ -17,9 +17,11 @@ export const MINUTES_MAX = 10000;
 /** A photo of the form: a new file to upload, the name of the stored one, or "" for none. */
 export type Photo = File | string;
 
-/** Everything the stepper edits. Terms are split by taxonomy; `wizard_step` (1–3) is the open step, saved like a field. */
+/** Everything the stepper edits. Terms are split by taxonomy; `wizard_step` (1–3) is the open step, saved like a field.
+ *  `slug` is only shown (and changed) in an admin's drawer (PRD-25). */
 export type RecipeValues = {
   title: string;
+  slug: string;
   servings: number;
   region: string;
   municipality: string;
@@ -100,11 +102,31 @@ export const storyStep = z
 
 export const STEP_SCHEMAS = [dishStep, preparationStep, storyStep] as const;
 
+/** A recipe's address: lowercase letters and digits in words joined by single hyphens (the server decides if it is
+ *  free). */
+export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const slug = z.string().refine((s) => SLUG_PATTERN.test(s), t("recipeForm.slugInvalid"));
+
+/** The form of an admin's drawer (PRD-25): every step at once, plus the slug. A recipe that has one can't be left
+ *  without it; one that has none yet (a draft never sent) may stay so. */
+export const adminSchema = (hasSlug: boolean) =>
+  dishStep
+    .and(preparationStep)
+    .and(storyStep)
+    .and(z.object({ slug: hasSlug ? slug : slug.or(z.literal("")) }));
+
 /** The fields of each step, in order: the first step with an error is where "Enviar a revisión" takes the person. */
 export const STEP_FIELDS: RecipeField[][] = [
   Object.keys(dishStep.shape) as RecipeField[],
   Object.keys(preparationStep.shape) as RecipeField[],
   ["shared_by", "own_recipe", "sharer_story", "memory", "manuscript_photo", "family_photo"],
+];
+
+/** The fields of an admin's drawer in the order they show: the slug after the title. */
+export const ADMIN_FIELDS: RecipeField[] = [
+  "title",
+  "slug",
+  ...STEP_FIELDS.flat().filter((f) => f !== "title"),
 ];
 
 /** Index of the step a field belongs to (-1 for none). */
@@ -120,6 +142,7 @@ export function firstInvalidStep(values: RecipeValues) {
  *  (half a story is saved; a title over the limit is not). The title is the one rule both share. */
 const DRAFT: Partial<Record<RecipeField, z.ZodType>> = {
   title,
+  slug,
   servings: z.number().int().min(0),
   summary: text(SUMMARY_MAX),
   prep_minutes: minutes,

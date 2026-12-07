@@ -29,6 +29,7 @@ export function termOptions({ taxonomies, terms }: TaxonomyData): TermOptions {
 
 export const EMPTY_VALUES: RecipeValues = {
   title: "",
+  slug: "",
   servings: 1,
   region: "",
   municipality: "",
@@ -59,6 +60,7 @@ export function valuesFrom(recipe: Recipe, options: TermOptions): RecipeValues {
   const region = has(options.states)[0] ?? "";
   return {
     title: recipe.title,
+    slug: recipe.slug ?? "",
     servings: recipe.servings || 1,
     region,
     municipality: has(options.municipalities(region))[0] ?? "",

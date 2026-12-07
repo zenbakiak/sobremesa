@@ -9,6 +9,7 @@ import type { TermOptions } from "../values";
 import { EditorField, QUESTION_CONTROL } from "./EditorField";
 import { MarkdownField } from "./MarkdownField";
 import { ServingsField } from "./ServingsField";
+import { SlugField } from "./SlugField";
 import { TermChecks } from "./TermChecks";
 
 /** A state or municipality select in the form's look: a pill as wide as its text, with the chevron (in a row of its
@@ -16,8 +17,8 @@ import { TermChecks } from "./TermChecks";
 const SELECT = "h-12 rounded-full bg-transparent pl-4 font-cuenta text-lg";
 
 /** Step 1, all at sight in the order of PRD-15: name, servings, state, municipality, summary, occasions, times and
- *  dish type. */
-export function StepDish({ options }: { options: TermOptions }) {
+ *  dish type. With `slug` (an admin's drawer, PRD-25) the recipe's address goes after its name. */
+export function StepDish({ options, slug = false }: { options: TermOptions; slug?: boolean }) {
   const form = useFormContext<RecipeValues>();
   const { errors } = form.formState;
   const region = useWatch({ control: form.control, name: "region" });
@@ -53,6 +54,7 @@ export function StepDish({ options }: { options: TermOptions }) {
           />
         )}
       </EditorField>
+      {slug && <SlugField />}
       <ServingsField />
       <EditorField id="recipe-region" label={t("recipeForm.region")} error={errors.region?.message}>
         {(a11y) => (

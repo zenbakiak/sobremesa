@@ -1,6 +1,6 @@
 import { Activity } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,9 +15,18 @@ import type { AdminRecipe } from "../queries";
 import { RecipesAdmin } from "./RecipesAdmin";
 
 // /plataforma/administracion/recetas (PRD-25): the table, its filters in the URL, batches with their summary and the
-// drawer. jsdom has no EventSource for PocketBase realtime. The address is `nav.search`: the router can change it
-// without rendering the page again (renderPage's `at`).
+// drawer. jsdom has no EventSource for PocketBase realtime, nor the ResizeObserver of Radix's checkbox (the drawer's
+// form shows every field). The address is `nav.search`: the router can change it without rendering the page again
+// (renderPage's `at`).
 vi.mock("@/lib/live", () => ({ useLive: () => {} }));
+vi.stubGlobal(
+  "ResizeObserver",
+  class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  },
+);
 const { replace, nav } = vi.hoisted(() => {
   const replace = vi.fn();
   return { replace, nav: { router: { replace }, search: new URLSearchParams() } };
@@ -336,5 +345,110 @@ describe("RecipesAdmin", () => {
     expect(await within(drawer).findByDisplayValue("Cabrito")).toBeEnabled();
     expect(within(drawer).queryByText(es["recipeForm.readOnlyBody.published"])).not.toBeInTheDocument();
     expect(within(drawer).queryByRole("button", { name: es["myRecipes.unpublish"] })).not.toBeInTheDocument();
+    // One column, no steps: the drawer's title is its only heading, and one «Guardar» for every field.
+    expect(within(drawer).getAllByRole("heading")).toHaveLength(1);
+    expect(within(drawer).queryByRole("list", { name: es["recipeForm.steps"] })).not.toBeInTheDocument();
+    expect(within(drawer).queryByRole("button", { name: es["recipeForm.next"] })).not.toBeInTheDocument();
+    expect(within(drawer).getByLabelText(es["recipeForm.slug"])).toHaveValue("");
+    expect(within(drawer).getByLabelText(es["recipeForm.memory"])).toBeEnabled();
+    expect(within(drawer).getByRole("button", { name: es["recipeForm.save"] })).toBeInTheDocument();
+  });
+
+  it("offers no «Borrador» in the status filter: by default, those in review and published; archived on demand", async () => {
+    renderPage();
+    await screen.findByRole("table");
+    const filter = screen.getByLabelText(es["admin.filter.status"]);
+    const options = within(filter).getAllByRole("option");
+    expect(options.map((o) => (o as HTMLOptionElement).value)).toEqual([
+      "",
+      "in_review",
+      "published",
+      "archived",
+    ]);
+    expect(options[0]).toHaveTextContent(es["admin.filter.defaultStatus"]);
+    expect(within(filter).queryByText(es["recipeStatus.draft"])).not.toBeInTheDocument();
+    expect(listQuery.get("status") ?? "").toBe("");
+  });
+
+  it("reads an old «estado=borrador» as no filter and never asks the server for drafts", async () => {
+    renderPage({ estado: "borrador", q: "cab" });
+    await screen.findByRole("table");
+    expect(listQuery.get("q")).toBe("cab");
+    expect(listQuery.get("status") ?? "").toBe("");
+    expect(screen.getByLabelText(es["admin.filter.status"])).toHaveValue("");
+  });
+
+  it("says in the batch's confirmation that a recipe sent back to draft leaves the table", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("checkbox", { name: "Seleccionar Cabrito" }));
+    const bar = screen.getByRole("region", { name: es["admin.batch.label"] });
+    await user.selectOptions(within(bar).getByLabelText(es["admin.batch.value"]), "draft");
+    await user.click(within(bar).getByRole("button", { name: es["admin.batch.apply"] }));
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(es["admin.batch.toDraft"]);
+  });
+
+  it("asks before dropping unsaved changes of the drawer, and closes at once without them; the focus goes back to «Abrir»", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/api/collections/recipes/records/r1", () =>
+        HttpResponse.json({
+          collectionId: "c",
+          collectionName: "recipes",
+          id: "r1",
+          author: "u2",
+          status: "published",
+          slug: "cabrito",
+          title: "Cabrito",
+          servings: 4,
+          terms: [],
+          wizard_step: 1,
+          updated: "2026-12-01 10:00:00.000Z",
+        } as unknown as Recipe),
+      ),
+    );
+    renderPage();
+    const opener = await screen.findByRole("button", { name: "Abrir Cabrito" });
+    const open = async () => {
+      await user.click(opener);
+      return within(await screen.findByRole("dialog")).findByLabelText(es["recipeForm.title"]);
+    };
+    const closed = async () => {
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      // The very same button: opening the drawer must not render the table's columns again.
+      expect(opener).toBeInTheDocument();
+      await waitFor(() => expect(opener).toHaveFocus());
+    };
+    // Untouched: closes without asking.
+    await open();
+    await user.keyboard("{Escape}");
+    await closed();
+
+    const title = await open();
+    await user.type(title, " al pastor");
+    await user.keyboard("{Escape}");
+    const ask = await screen.findByRole("alertdialog");
+    expect(ask).toHaveTextContent(es["admin.discardBody"]);
+    // The drawer stays open for real (vaul didn't start closing and give the page its pointer back).
+    expect(document.body.style.pointerEvents).not.toBe("auto");
+    expect(document.querySelector("[data-vaul-drawer]")).toHaveAttribute("data-state", "open");
+    await user.click(within(ask).getByRole("button", { name: es["admin.keepEditing"] }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(title).toHaveValue("Cabrito al pastor");
+    await waitFor(() => expect(title).toHaveFocus());
+
+    // A click outside asks too.
+    const overlay = document.querySelector("[data-vaul-overlay]") as Element;
+    fireEvent.pointerDown(overlay, { pointerType: "mouse", button: 0 });
+    fireEvent.click(overlay);
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: es["admin.discard"] }),
+    );
+    await closed();
+    // Opened again, it starts clean: closing doesn't ask.
+    await open();
+    await user.keyboard("{Escape}");
+    await closed();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 });

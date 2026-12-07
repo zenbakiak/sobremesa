@@ -31,8 +31,17 @@ export function RecipesAdmin() {
   const list = useQuery(adminRecipesQuery(state));
   const [selection, setSelection] = useSelection(recipesHref(state));
   const [openId, setOpenId] = useState<string | null>(null);
+  // The drawer saves only with «Guardar»: closing it with changes asks first (the table is inert behind it, so no
+  // other recipe can be opened meanwhile).
+  const [dirty, setDirty] = useState(false);
   // Leaving the page only hides it (Activity): coming back, the drawer would still be open.
-  useLayoutEffect(() => () => setOpenId(null), []);
+  useLayoutEffect(
+    () => () => {
+      setOpenId(null);
+      setDirty(false);
+    },
+    [],
+  );
   const [summary, setSummary] = useState<BatchResult | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
   useLive([{ collection: "recipes" }], () =>
@@ -84,7 +93,15 @@ export function RecipesAdmin() {
           hrefFor={(page) => recipesHref({ ...state, page })}
         />
       </ListBody>
-      <RecipeDrawer recipe={items.find((r) => r.id === openId) ?? null} onClose={() => setOpenId(null)} />
+      <RecipeDrawer
+        recipe={items.find((r) => r.id === openId) ?? null}
+        onClose={() => {
+          setDirty(false);
+          setOpenId(null);
+        }}
+        dirty={dirty}
+        onDirtyChange={setDirty}
+      />
     </>
   );
 }

@@ -14,7 +14,7 @@ import { type Option, SelectField } from "./SelectField";
 const ACTIONS: RecipeAction[] = ["status", "add_term", "remove_term", "author"];
 
 /** The batch bar of the recipes table, shown while some are selected: change their status (archiving included; there
- *  is no delete), add or remove a taxonomy value, or change their author. */
+ *  is no delete; back to draft takes them out of the table), add or remove a taxonomy value, or change their author. */
 export function RecipeBatchBar({
   ids,
   onClear,
@@ -33,8 +33,14 @@ export function RecipeBatchBar({
     const tax = taxonomy.data?.taxonomies.find((y) => y.id === x.taxonomy);
     return { value: x.id, label: `${label(tax?.name)}: ${label(x.name)}` };
   });
+  // A recipe sent back to draft leaves this table (drafts are private): the confirmation says so.
   const options: Option[] =
-    action === "status" ? STATUSES.map((s) => ({ value: s, label: t(`recipeStatus.${s}`) })) : termOptions;
+    action === "status"
+      ? STATUSES.map((s) => ({
+          value: s,
+          label: s === "draft" ? t("admin.batch.toDraft") : t(`recipeStatus.${s}`),
+        }))
+      : termOptions;
   const chosen = action === "author" ? (author?.id ?? "") : value;
   const chosenLabel =
     action === "author" ? (author?.name ?? "") : (options.find((o) => o.value === value)?.label ?? "");

@@ -44,7 +44,8 @@ type Options<T extends FieldValues, R extends Stored> = {
   same: (a: unknown, b: unknown) => boolean;
   /** What the server holds of the form's fields (see useAutosave). */
   stored: T;
-  /** Editable in any status, not only as a draft (an admin's drawer, PRD-25). */
+  /** Editable in any status, not only as a draft (an admin's drawer, PRD-25). Then nothing is saved by itself: the
+   *  form checks everything first and calls `flush`. */
   anyStatus?: boolean;
 };
 
@@ -98,7 +99,9 @@ export function useDraft<T extends FieldValues & { title: string }, R extends St
     same,
     stored: storedValues,
     ready: (values) => !!id.current || savable("title" as Key<T>, values.title),
-    enabled: editable,
+    enabled: editable && !anyStatus,
+    // «Guardar» of the drawer saves everything or nothing (a slug taken keeps the title unsaved too).
+    partial: !anyStatus,
   });
 
   useLive(meta ? [{ collection: kind.collection, topic: meta.id }] : [], (e: RecordSubscription) => {
