@@ -51,6 +51,20 @@ func (f *fakeCloudflare) waitFor(t *testing.T, field, item string) {
 	t.Fatalf("no purge of %s %q; calls: %v", field, item, f.calls)
 }
 
+// settle waits until no purge has arrived for 100 ms (earlier saves send theirs in batches), then forgets them.
+func (f *fakeCloudflare) settle() {
+	for n := -1; ; time.Sleep(100 * time.Millisecond) {
+		f.mu.Lock()
+		if len(f.calls) == n {
+			f.calls = nil
+			f.mu.Unlock()
+			return
+		}
+		n = len(f.calls)
+		f.mu.Unlock()
+	}
+}
+
 func startFakeCloudflare(t *testing.T) *fakeCloudflare {
 	f := &fakeCloudflare{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -555,6 +569,14 @@ func TestCacheEdgePurgeByURL(t *testing.T) {
 	cf.waitFor(t, "files", "http://web.test/recetas/cabrito")
 	cf.waitFor(t, "files", "http://api.test/api/sobremesa/recipes/"+r.Id+"/related")
 	cf.waitFor(t, "files", "http://web.test/perfil/"+e.users["author"].Id)
+
+	// an admin renaming a recipe's slug purges the old URL too (there are no redirects: it just stops existing)
+	cf.settle() // the old URL was purged when the recipe was created
+	e.must(e.do("admin", "PATCH", "/api/collections/recipes/records/"+r.Id, map[string]any{"slug": "cabrito-al-pastor"}), 200)
+	cf.waitFor(t, "files", "http://web.test/recetas/cabrito-al-pastor")
+	cf.waitFor(t, "files", "http://web.test/recetas/cabrito-al-pastor/memorias")
+	cf.waitFor(t, "files", "http://web.test/recetas/cabrito")
+	cf.waitFor(t, "files", "http://web.test/recetas/cabrito/memorias")
 
 	// a legal page lives at /<slug>; renaming the slug purges the old URL too
 	p, err := e.app.FindFirstRecordByData("legal_pages", "slug", "aviso-de-privacidad")
