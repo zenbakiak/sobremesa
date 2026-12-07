@@ -13,6 +13,12 @@ const codes: Record<string, string> = {
 
 export type ServerErrors = { fields: Record<string, string>; form?: string };
 
+/** Whether a sign-in failed because the account is suspended (PRD-25): only with the right credentials, so a wrong
+ *  password still gets the usual answer. Told by the server's code, not its text. */
+export function isSuspended(err: unknown) {
+  return err instanceof ClientResponseError && err.response?.data?.account?.code === "account_suspended";
+}
+
 /** Splits a failed request into messages per field (`err.data.data`) and one for the whole form. `rejected` is the
  *  form message for a 400 without field errors (a wrong password when signing in). */
 export function serverErrors(err: unknown, rejected = t("form.rejected")): ServerErrors {

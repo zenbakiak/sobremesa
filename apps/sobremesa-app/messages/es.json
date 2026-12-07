@@ -197,6 +197,8 @@
   "auth.oauthClosed": "Se cerró la ventana antes de terminar. Inténtalo de nuevo.",
   "auth.oauthBlocked": "Tu navegador bloqueó la ventana para entrar. Permite las ventanas emergentes de este sitio e inténtalo de nuevo.",
   "auth.oauthFailed": "No se pudo entrar. Inténtalo de nuevo en unos minutos.",
+  "auth.suspended": "Tu cuenta está suspendida. Para más información escribe a {email}.",
+  "auth.suspendedNoContact": "Tu cuenta está suspendida. Para más información, contacta al equipo de Sobremesa.",
   "form.required": "Este campo es obligatorio.",
   "form.emailInvalid": "Escribe un correo válido, como ana@ejemplo.mx.",
   "form.emailTaken": "Ya hay una cuenta con este correo.",

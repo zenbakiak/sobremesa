@@ -3,7 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import { useForm } from "react-hook-form";
 import { describe, expect, it } from "vitest";
 import es from "@/messages/es.json";
-import { serverErrors, showServerErrors } from "./server-errors";
+import { isSuspended, serverErrors, showServerErrors } from "./server-errors";
 
 const failed = (status: number, data: Record<string, unknown> = {}) =>
   new ClientResponseError({ status, response: { status, message: "Failed.", data } });
@@ -26,6 +26,23 @@ describe("serverErrors", () => {
     expect(serverErrors(failed(0))).toEqual({ fields: {}, form: es["form.offline"] });
     expect(serverErrors(failed(500))).toEqual({ fields: {}, form: es["form.unexpected"] });
     expect(serverErrors(new Error("boom"))).toEqual({ fields: {}, form: es["form.unexpected"] });
+  });
+});
+
+describe("isSuspended", () => {
+  it("tells a suspended account by the server's code", () => {
+    expect(isSuspended(failed(403, { account: { code: "account_suspended", message: "Suspendida." } }))).toBe(
+      true,
+    );
+  });
+
+  it("is false for any other failure, even one that says the same", () => {
+    expect(isSuspended(failed(400))).toBe(false);
+    expect(isSuspended(failed(403))).toBe(false);
+    expect(
+      isSuspended(failed(403, { account: { code: "other", message: "Tu cuenta está suspendida." } })),
+    ).toBe(false);
+    expect(isSuspended(new Error("account_suspended"))).toBe(false);
   });
 });
 

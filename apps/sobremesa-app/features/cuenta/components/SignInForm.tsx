@@ -8,7 +8,8 @@ import { t } from "@/lib/i18n";
 import { pb } from "@/lib/pb";
 import { authHref } from "../next";
 import { signInSchema, type SignInValues } from "../schemas";
-import { showServerErrors } from "../server-errors";
+import { isSuspended, showServerErrors } from "../server-errors";
+import { AccountSuspended } from "./AccountSuspended";
 import { FormMessage } from "./FormMessage";
 import { OAuthButtons } from "./OAuthButtons";
 import { TextField } from "./TextField";
@@ -28,7 +29,8 @@ export function SignInForm({ next, reset = false }: { next: string; reset?: bool
     try {
       await pb().collection("users").authWithPassword(email, password);
     } catch (err) {
-      showServerErrors(form, err, t("auth.wrongCredentials"));
+      if (isSuspended(err)) form.setError("root", { type: "suspended" });
+      else showServerErrors(form, err, t("auth.wrongCredentials"));
     }
   });
 
@@ -55,7 +57,10 @@ export function SignInForm({ next, reset = false }: { next: string; reset?: bool
         <Link href="/recuperar" className="self-start text-base underline">
           {t("auth.forgot")}
         </Link>
-        <FormMessage error={errors.root?.message} success={reset ? t("auth.passwordReset") : undefined} />
+        <FormMessage
+          error={errors.root?.type === "suspended" ? <AccountSuspended /> : errors.root?.message}
+          success={reset ? t("auth.passwordReset") : undefined}
+        />
         <Button type="submit" variant="secondary" disabled={isSubmitting}>
           {t("auth.submitSignIn")}
         </Button>
