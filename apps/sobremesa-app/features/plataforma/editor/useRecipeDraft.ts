@@ -11,7 +11,7 @@ import { useDraft } from "./useDraft";
 import { otherTerms, patchFor, same, storedValues } from "./values";
 
 /** useDraft for the recipe stepper: the ingredients are parsed with the catalog, and terms the stepper doesn't show
- *  are kept. `anyStatus`: an admin edits it in any status (PRD-25) without moving it. */
+ *  are kept. `anyStatus`: an admin edits it in any status (PRD-25) without moving it, and saves by hand. */
 export function useRecipeDraft(
   recipe: Recipe | null,
   authorId: string,

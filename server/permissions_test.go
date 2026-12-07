@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -370,4 +371,46 @@ func TestModeratorsManageHomeAndFaqs(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.must(e.do("editor", "PATCH", "/api/collections/mail_settings/records/"+mail.Id, map[string]any{"template": "carta"}), 404)
+}
+
+// Only an admin renames a recipe's slug (the admin drawer); the new one must be slugified and free (recipes.go).
+func TestOnlyAdminRenamesRecipeSlug(t *testing.T) {
+	e := newEnv(t)
+	e.recipe("author", map[string]any{"title": "Glorias", "slug": "glorias", "status": "published"})
+	r := e.recipe("author", map[string]any{"title": "Cabrito", "slug": "cabrito", "status": "published"})
+	draft := e.recipe("author", map[string]any{"title": "Machacado", "slug": "machacado"})
+	url := "/api/collections/recipes/records/" + r.Id
+	published := e.reload(r).GetString("published_at")
+
+	e.must(e.do("editor", "PATCH", url, map[string]any{"slug": "cabrito-al-pastor"}), 403)
+	e.must(e.do("author", "PATCH", "/api/collections/recipes/records/"+draft.Id, map[string]any{"slug": "machacado-con-huevo"}), 403)
+	for _, bad := range []string{"", "Cabrito", "cabrito al pastor", "cabrito-", "-cabrito", "cabrito--pastor", "cabrito_pastor", "jalapeño", strings.Repeat("a", 221)} {
+		got := e.must(e.do("admin", "PATCH", url, map[string]any{"slug": bad}), 400)
+		if code := fieldCode(got, "slug"); code != "invalid_slug" {
+			t.Errorf("slug %q: code %q, want invalid_slug: %s", bad, code, got.Raw)
+		}
+	}
+	got := e.must(e.do("admin", "PATCH", url, map[string]any{"slug": "glorias"}), 400)
+	if code := fieldCode(got, "slug"); code != "slug_taken" {
+		t.Fatalf("taken slug: code %q: %s", code, got.Raw)
+	}
+	// resending its own slug (the whole form) is no change, for anyone who may edit
+	e.must(e.do("editor", "PATCH", url, map[string]any{"slug": "cabrito", "title": "Cabrito asado"}), 200)
+	e.must(e.do("admin", "PATCH", url, map[string]any{"slug": "cabrito"}), 200)
+
+	got = e.must(e.do("admin", "PATCH", url, map[string]any{"slug": "cabrito-al-pastor-2"}), 200)
+	saved := e.reload(r)
+	if got.str("slug") != "cabrito-al-pastor-2" || saved.GetString("slug") != "cabrito-al-pastor-2" ||
+		saved.GetString("status") != "published" || saved.GetString("published_at") != published {
+		t.Fatalf("after renaming: slug %q, status %q, published_at %v (was %v)", saved.GetString("slug"),
+			saved.GetString("status"), saved.GetString("published_at"), published)
+	}
+}
+
+// fieldCode is the validation code a 400 gives for one field (data.<field>.code).
+func fieldCode(r res, field string) string {
+	data, _ := r.Body["data"].(map[string]any)
+	f, _ := data[field].(map[string]any)
+	code, _ := f["code"].(string)
+	return code
 }

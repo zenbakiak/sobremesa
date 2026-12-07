@@ -15,15 +15,28 @@ import { recipeName } from "./recipe-columns";
 const STATS = ["impressions", "views", "likes", "saves", "memories"] as const;
 
 /** A recipe in the admin's drawer (PRD-25): its status, its stats and links to its public page and its editor, then
- *  the editor's own stepper, editable in any status (saving keeps the status). The stepper is filled once from a
- *  fresh copy; a remote change shows the editor's notice to reload instead of overwriting what was typed. */
-export function RecipeDrawer({ recipe, onClose }: { recipe: AdminRecipe | null; onClose: () => void }) {
+ *  the editor's own form in one column, without steps and with the slug, editable in any status («Guardar» keeps the
+ *  status). The form is filled once from a fresh copy; a remote change shows the editor's notice to reload instead
+ *  of overwriting what was typed. */
+export function RecipeDrawer({
+  recipe,
+  onClose,
+  dirty,
+  onDirtyChange,
+}: {
+  recipe: AdminRecipe | null;
+  onClose: () => void;
+  /** The form has unsaved changes: closing asks before dropping them. */
+  dirty: boolean;
+  onDirtyChange: (dirty: boolean) => void;
+}) {
   return (
     <AdminDrawer
       open={!!recipe}
       onClose={onClose}
       title={recipe ? recipeName(recipe) : ""}
       description={t("admin.recipe.drawerDescription")}
+      confirmClose={dirty}
     >
       {recipe && (
         <div className="flex flex-col gap-8">
@@ -52,14 +65,14 @@ export function RecipeDrawer({ recipe, onClose }: { recipe: AdminRecipe | null; 
               </div>
             ))}
           </dl>
-          <RecipeEditing id={recipe.id} />
+          <RecipeEditing id={recipe.id} onDirtyChange={onDirtyChange} />
         </div>
       )}
     </AdminDrawer>
   );
 }
 
-function RecipeEditing({ id }: { id: string }) {
+function RecipeEditing({ id, onDirtyChange }: { id: string; onDirtyChange: (dirty: boolean) => void }) {
   const recipe = useQuery(editorRecipeQuery(id));
   const taxonomy = useQuery(editorTaxonomyQuery());
   if (recipe.isError)
@@ -82,6 +95,7 @@ function RecipeEditing({ id }: { id: string }) {
       options={termOptions(taxonomy.data)}
       authorId={recipe.data.author}
       anyStatus
+      onDirtyChange={onDirtyChange}
     />
   );
 }

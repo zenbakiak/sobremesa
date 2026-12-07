@@ -1,6 +1,7 @@
 package main
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -46,12 +47,14 @@ func TestAdminRecipesList(t *testing.T) {
 	e := newEnv(t)
 	region, town := e.state(), e.town()
 	a := e.recipe("author", map[string]any{"title": "Cabrito", "status": "published", "terms": []string{region, town}})
-	b := e.recipe("author2", map[string]any{"title": "Asado de puerco", "status": "draft", "terms": []string{region}})
+	b := e.recipe("author2", map[string]any{"title": "Asado de puerco", "status": "in_review", "terms": []string{region}})
 	c := e.recipe("editor", map[string]any{"title": "Machacado", "status": "archived"})
+	// a draft is its author's work in progress: never listed, whatever the filters (PRD-25, "Privacidad")
+	d := e.recipe("author", map[string]any{"title": "Cabrito en borrador", "terms": []string{region, town}})
 	for _, s := range []struct {
 		id                 string
 		imp, views, hearts int
-	}{{a.Id, 10, 7, 3}, {b.Id, 1, 2, 9}, {c.Id, 5, 5, 0}} {
+	}{{a.Id, 10, 7, 3}, {b.Id, 1, 2, 9}, {c.Id, 5, 5, 0}, {d.Id, 99, 99, 99}} {
 		if _, err := e.app.DB().Insert("stats", dbx.Params{"target": "recipes/" + s.id, "impressions": s.imp, "views": s.views, "likes": s.hearts}).Execute(); err != nil {
 			t.Fatal(err)
 		}
@@ -70,10 +73,10 @@ func TestAdminRecipesList(t *testing.T) {
 	e.note("reader", map[string]any{"recipe": b.Id, "body": "De otra receta"})
 
 	r := e.must(e.do("admin", "GET", adminRecipesURL+"?sort=title", nil), 200)
-	if got := r.titles(); !slices.Equal(got, []string{"Asado de puerco", "Cabrito", "Machacado"}) {
+	if got := r.titles(); !slices.Equal(got, []string{"Asado de puerco", "Cabrito"}) { // no draft, no archived
 		t.Fatalf("sort=title: %v", got)
 	}
-	if r.Body["totalItems"] != float64(3) || r.Body["totalPages"] != float64(1) || r.Body["perPage"] != float64(25) {
+	if r.Body["totalItems"] != float64(2) || r.Body["totalPages"] != float64(1) || r.Body["perPage"] != float64(25) {
 		t.Fatalf("paging: %v", r.Body)
 	}
 	row := r.items()[1]
@@ -94,31 +97,43 @@ func TestAdminRecipesList(t *testing.T) {
 	}
 
 	cases := map[string][]string{
-		"?sort=-title":             {c.Id, a.Id, b.Id},
-		"?sort=-views":             {a.Id, c.Id, b.Id},
-		"?sort=views":              {b.Id, c.Id, a.Id},
-		"?sort=-likes":             {b.Id, a.Id, c.Id},
-		"?sort=title&status=draft": {b.Id},
-		"?sort=title&author=" + e.users["editor"].Id: {c.Id},
-		"?sort=title&q=cabr":                         {a.Id},
-		"?sort=title&q=author2":                      {b.Id}, // by the author's name
-		"?sort=title&terms=" + region:                {b.Id, a.Id},
-		"?sort=title&terms=" + region + "," + town:   {a.Id}, // every chosen term
-		"?sort=title&perPage=2&page=2":               {c.Id},
+		"?sort=-title":                               {a.Id, b.Id},
+		"?sort=-views":                               {a.Id, b.Id},
+		"?sort=views":                                {b.Id, a.Id},
+		"?sort=-likes":                               {b.Id, a.Id},
+		"?sort=title&status=in_review":               {b.Id},
+		"?sort=title&status=published":               {a.Id},
+		"?sort=title&status=archived":                {c.Id},
+		"?sort=title&author=" + e.users["editor"].Id: {}, // archived only when asked for
+		"?sort=title&author=" + e.users["editor"].Id + "&status=archived": {c.Id},
+		"?sort=title&author=" + e.users["author"].Id:                      {a.Id},
+		"?sort=title&q=cabr":                       {a.Id},
+		"?sort=title&q=author2":                    {b.Id}, // by the author's name
+		"?sort=title&terms=" + region:              {b.Id, a.Id},
+		"?sort=title&terms=" + region + "," + town: {a.Id}, // every chosen term
+		"?sort=title&perPage=1&page=2":             {a.Id},
 	}
 	for q, want := range cases {
-		if got := ids(e.must(e.do("admin", "GET", adminRecipesURL+q, nil), 200)); !slices.Equal(got, want) {
-			t.Errorf("%s: %v, want %v", q, got, want)
+		got := e.must(e.do("admin", "GET", adminRecipesURL+q, nil), 200)
+		if !slices.Equal(ids(got), want) || got.Body["totalItems"] != float64(len(want)) && !strings.Contains(q, "perPage") {
+			t.Errorf("%s: %v (totalItems %v), want %v", q, ids(got), got.Body["totalItems"], want)
 		}
 	}
-	b.Set("summary", "más reciente")
-	if err := e.app.Save(b); err != nil {
-		t.Fatal(err)
+	for _, bad := range []string{"draft", "gone"} {
+		if got := e.must(e.do("admin", "GET", adminRecipesURL+"?status="+bad, nil), 400); got.str("message") != "Estado no válido." {
+			t.Errorf("status=%s: %s", bad, got.Raw)
+		}
+	}
+	for _, r := range []*core.Record{b, d} { // the draft is the most recent, and still not listed
+		r.Set("summary", "más reciente")
+		if err := e.app.Save(r); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if got := ids(e.must(e.do("admin", "GET", adminRecipesURL, nil), 200)); got[0] != b.Id { // default: -updated
 		t.Fatalf("default sort: %v", got)
 	}
-	if r := e.must(e.do("admin", "GET", adminRecipesURL+"?perPage=2", nil), 200); r.Body["totalPages"] != float64(2) {
+	if r := e.must(e.do("admin", "GET", adminRecipesURL+"?perPage=1", nil), 200); r.Body["totalPages"] != float64(2) {
 		t.Fatalf("totalPages: %v", r.Body)
 	}
 	e.must(e.do("admin", "GET", adminRecipesURL+"?sort=status", nil), 400)
@@ -129,10 +144,11 @@ func TestAdminRecipesBatch(t *testing.T) {
 	ready := e.apiDraft("author", "Cabrito")
 	rec := e.byID(ready)
 	rec.Load(e.complete())
+	rec.Set("status", "in_review")
 	if err := e.app.Save(rec); err != nil {
 		t.Fatal(err)
 	}
-	bare := e.recipe("author2", map[string]any{"title": "Sin datos"})
+	bare := e.recipe("author2", map[string]any{"title": "Sin datos", "status": "archived"})
 	url := adminRecipesURL + "/batch"
 	batch := func(action, value string, list ...string) res {
 		return e.must(e.do("admin", "POST", url, map[string]any{"ids": list, "action": action, "value": value}), 200)
@@ -154,7 +170,7 @@ func TestAdminRecipesBatch(t *testing.T) {
 		t.Fatalf("published through the save hooks: %v", pub)
 	}
 	e.must(e.do("", "GET", recipesURL+"/"+ready, nil), 200)
-	if e.byID(bare.Id).GetString("status") != "draft" {
+	if e.byID(bare.Id).GetString("status") != "archived" {
 		t.Fatal("an incomplete recipe was published")
 	}
 	if r := batch("status", "in_review", bare.Id); len(r.Body["failed"].([]any)) != 1 {
@@ -208,6 +224,30 @@ func TestAdminRecipesBatch(t *testing.T) {
 		if err := e.app.Save(u); err != nil {
 			t.Fatal(err)
 		}
+	}
+
+	// a draft is never acted on, and fails just like an id that doesn't exist; sending one to draft is allowed
+	draft := e.recipe("author", map[string]any{"title": "Borrador"})
+	for _, act := range [][2]string{{"status", "published"}, {"status", "archived"}, {"add_term", term}, {"author", e.users["editor"].Id}} {
+		r := batch(act[0], act[1], draft.Id, "nope")
+		got := map[string]any{}
+		for _, f := range r.Body["failed"].([]any) {
+			got[f.(map[string]any)["id"].(string)] = f
+		}
+		if len(r.Body["ok"].([]any)) != 0 || len(got) != 2 ||
+			!maps.Equal(got[draft.Id].(map[string]any), map[string]any{"id": draft.Id, "error": "No existe."}) ||
+			!maps.Equal(got["nope"].(map[string]any), map[string]any{"id": "nope", "error": "No existe."}) {
+			t.Errorf("%v on a draft: %s", act, r.Raw)
+		}
+	}
+	if got := e.byID(draft.Id); got.GetString("status") != "draft" || got.GetString("author") != e.users["author"].Id || len(got.GetStringSlice("terms")) != 0 {
+		t.Fatalf("a draft changed: %v", got)
+	}
+	if r := batch("status", "draft", ready); len(r.Body["ok"].([]any)) != 1 || e.byID(ready).GetString("status") != "draft" {
+		t.Fatalf("to draft: %s", r.Raw)
+	}
+	if r := batch("status", "archived", ready); len(r.Body["failed"].([]any)) != 1 {
+		t.Fatalf("a recipe sent to draft is still acted on: %s", r.Raw)
 	}
 
 	for _, bad := range []map[string]any{
@@ -450,9 +490,9 @@ func TestAdminSelfProtection(t *testing.T) {
 
 func TestAdminListEdges(t *testing.T) {
 	e := newEnv(t)
-	literal := e.recipe("author", map[string]any{"title": "Machacado 100%_x"})
-	e.recipe("author", map[string]any{"title": "Machacado 1000 xx"}) // matches 100%_x if % and _ were wildcards
-	orphan := e.recipe("author2", map[string]any{"title": "Huérfana"})
+	literal := e.recipe("author", map[string]any{"title": "Machacado 100%_x", "status": "published"})
+	e.recipe("author", map[string]any{"title": "Machacado 1000 xx", "status": "published"}) // matches 100%_x if % and _ were wildcards
+	orphan := e.recipe("author2", map[string]any{"title": "Huérfana", "status": "published"})
 	if _, err := e.app.DB().Update("recipes", dbx.Params{"author": "gone"}, dbx.HashExp{"id": orphan.Id}).Execute(); err != nil {
 		t.Fatal(err)
 	}
@@ -476,7 +516,7 @@ func TestAdminListEdges(t *testing.T) {
 	}
 
 	for i := 0; i < 101; i++ {
-		e.recipe("reader", map[string]any{"title": "Relleno"})
+		e.recipe("reader", map[string]any{"title": "Relleno", "status": "published"})
 	}
 	r := e.must(e.do("admin", "GET", adminRecipesURL+"?perPage=500", nil), 200)
 	if r.Body["perPage"] != float64(100) || len(r.items()) != 100 {

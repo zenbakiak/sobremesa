@@ -224,14 +224,19 @@ func tagURLs(app core.App, rec *core.Record, tags []string) []string {
 			p := web + "/perfil/" + id
 			urls = append(urls, p, p+"/favoritos", p+"/memorias", p+"/mis-recetas", api+"/profiles/"+id)
 		case "recipe":
-			slug := ""
+			slugs := []string{}
 			if r, err := app.FindRecordById("recipes", id); err == nil {
-				slug = r.GetString("slug")
+				slugs = append(slugs, r.GetString("slug"))
 			} else if rec.Collection().Name == "recipes" && rec.Id == id { // just deleted
-				slug = rec.GetString("slug")
+				slugs = append(slugs, rec.GetString("slug"))
 			}
-			if slug != "" {
-				urls = append(urls, web+"/recetas/"+slug, web+"/recetas/"+slug+"/memorias")
+			if rec.Collection().Name == "recipes" && rec.Id == id { // an admin renamed the slug: the old URL goes too
+				slugs = append(slugs, rec.Original().GetString("slug"))
+			}
+			for _, slug := range slugs {
+				if slug != "" {
+					urls = append(urls, web+"/recetas/"+slug, web+"/recetas/"+slug+"/memorias")
+				}
 			}
 			urls = append(urls, api+"/recipes/"+id+"/related")
 		}

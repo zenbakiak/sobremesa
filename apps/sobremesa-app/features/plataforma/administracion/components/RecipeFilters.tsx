@@ -4,10 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { STATUSES } from "@/features/plataforma/params";
 import { editorTaxonomyQuery } from "@/features/plataforma/editor/queries";
 import { label as i18nLabel, t } from "@/lib/i18n";
-import type { RecipeListState } from "../params";
+import { RECIPE_FILTER_STATUSES, type RecipeListState } from "../params";
 import { AuthorPicker } from "./AuthorPicker";
 import { SearchField } from "./SearchField";
 import { SelectField } from "./SelectField";
@@ -34,8 +33,8 @@ export function RecipeFilters({
         <SelectField
           label={t("admin.filter.status")}
           value={state.status}
-          empty={t("admin.filter.all")}
-          options={STATUSES.map((s) => ({ value: s, label: t(`recipeStatus.${s}`) }))}
+          empty={t("admin.filter.defaultStatus")}
+          options={RECIPE_FILTER_STATUSES.map((s) => ({ value: s, label: t(`recipeStatus.${s}`) }))}
           onChange={(v) => onChange({ status: v as RecipeListState["status"] })}
         />
         <SelectField

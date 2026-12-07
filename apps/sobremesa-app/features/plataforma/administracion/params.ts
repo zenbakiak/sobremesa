@@ -15,9 +15,18 @@ export const USER_SORTS = ["name", "email", "created"] as const;
 export const USER_STATUS_PARAM = { active: "activa", suspended: "suspendida", deleted: "cancelada" } as const;
 export type UserStatus = keyof typeof USER_STATUS_PARAM;
 
+/** The statuses the recipes table filters by (PRD-25, privacy): drafts are never listed, and with none the server
+ *  lists those in review and published. A `draft` is never sent: an old `estado=borrador` reads as no filter. */
+export const RECIPE_FILTER_STATUSES = [
+  "in_review",
+  "published",
+  "archived",
+] as const satisfies readonly RecipeStatus[];
+export type RecipeFilterStatus = (typeof RECIPE_FILTER_STATUSES)[number];
+
 export type RecipeListState = {
   q: string;
-  status: RecipeStatus | "";
+  status: RecipeFilterStatus | "";
   author: string;
   taxonomy: string;
   terms: string[];
@@ -45,7 +54,7 @@ const sortOf = (v: string, keys: readonly string[]) => (keys.includes(v.replace(
 export function parseRecipeParams(sp: SearchParams): RecipeListState {
   return {
     q: one(sp.q),
-    status: keyOf(STATUS_PARAM, one(sp.estado)),
+    status: RECIPE_FILTER_STATUSES.find((s) => STATUS_PARAM[s] === one(sp.estado)) ?? "",
     author: one(sp.autor),
     taxonomy: one(sp.taxonomia),
     terms: one(sp.valores).split(",").filter(Boolean),
