@@ -97,6 +97,7 @@
   "recipe.galleryPhoto": "Foto {n} de {title}",
   "recipe.variants": "Otras versiones de esta receta",
   "recipe.step": "Paso {n}",
+  "recipe.print": "Imprimir receta",
   "recipe.related": "Recetas relacionadas",
   "recipe.relatedSubtitle": "Si te gustó esta receta, estas opciones te van a fascinar.",
   "story.label": "La historia de quien compartió {title}",
