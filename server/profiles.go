@@ -14,13 +14,13 @@ import (
 const keepFavorites = "@sobremesaKeepFavorites"
 
 func registerProfileHooks(app core.App) {
-	// role, locale and email_notifications are hidden fields (migrations/9i_profile_favorites.go, 9j_mail.go): shown
+	// role, locale, email_notifications and suspended are hidden fields (migrations/9i, 9j, 9p): shown
 	// only to the person and admins;
 	// name, avatar and bio stay public (list/view rule ""). Also covers login, expand=author and realtime, which
 	// enrich the user records the same way. Superusers see every field anyway.
 	app.OnRecordEnrich("users").BindFunc(func(e *core.RecordEnrichEvent) error {
 		if a := e.RequestInfo.Auth; a != nil && (a.Id == e.Record.Id || a.GetString("role") == "admin") {
-			e.Record.Unhide("role", "locale", "email_notifications")
+			e.Record.Unhide("role", "locale", "email_notifications", "suspended")
 		}
 		return e.Next()
 	})
