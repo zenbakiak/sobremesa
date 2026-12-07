@@ -44,6 +44,8 @@ type Options<T extends FieldValues, R extends Stored> = {
   same: (a: unknown, b: unknown) => boolean;
   /** What the server holds of the form's fields (see useAutosave). */
   stored: T;
+  /** Editable in any status, not only as a draft (an admin's drawer, PRD-25). */
+  anyStatus?: boolean;
 };
 
 /**
@@ -60,6 +62,7 @@ export function useDraft<T extends FieldValues & { title: string }, R extends St
   savable,
   same,
   stored: storedValues,
+  anyStatus = false,
 }: Options<T, R>) {
   const queryClient = useQueryClient();
   const [meta, setMeta] = useState<DraftMeta | null>(record && metaOf(record));
@@ -67,7 +70,7 @@ export function useDraft<T extends FieldValues & { title: string }, R extends St
   const id = useRef(record?.id ?? "");
   /** `updated` of the versions this page saved: their realtime events are not someone else's change. */
   const own = useRef(new Set(record ? [record.updated] : []));
-  const editable = (meta?.status ?? "draft") === "draft";
+  const editable = anyStatus || (meta?.status ?? "draft") === "draft";
 
   const stored = (saved: R) => {
     own.current.add(saved.updated);

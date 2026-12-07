@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { RecordService } from "pocketbase";
@@ -85,10 +85,10 @@ const recipe = (extra: Partial<Recipe> = {}) =>
 
 const records = "*/api/collections/recipes/records";
 
-function renderForm(r: Recipe | null) {
+function renderForm(r: Recipe | null, anyStatus = false) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <RecipeForm recipe={r} options={options} authorId="u1" />
+      <RecipeForm recipe={r} options={options} authorId="u1" anyStatus={anyStatus} />
       <Toaster />
     </QueryClientProvider>,
   );
@@ -322,5 +322,31 @@ describe("RecipeForm", () => {
     expect(screen.getByLabelText(es["recipeForm.title"])).toBeDisabled();
     await userEvent.click(button(es["recipeForm.next"]));
     expect(current()).toHaveTextContent(es["recipeForm.step2.title"]);
+  });
+
+  it("for an admin (anyStatus), edits a published recipe without the status notice and saves it without moving it", async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.patch(`${records}/r1`, async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json(recipe({ status: "published", updated: "2026-11-07 10:01:00.000Z" }));
+      }),
+    );
+    renderForm(recipe({ status: "published", slug: "cabrito", wizard_step: 1 }), true);
+    expect(screen.queryByText(es["recipeForm.readOnlyBody.published"])).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: es["myRecipes.unpublish"] })).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(es["recipeForm.title"]), " de leche");
+    await waitFor(() => expect(bodies).toEqual([{ title: "Cabrito al pastor de leche" }]), { timeout: 3000 });
+  });
+
+  it("for an admin (anyStatus), offers no «Enviar a revisión» on the last step, published or draft", async () => {
+    renderForm(recipe({ status: "published", slug: "cabrito", wizard_step: 3 }), true);
+    expect(current()).toHaveTextContent(es["recipeForm.step3.title"]);
+    expect(screen.getByLabelText(es["recipeForm.memory"])).toBeEnabled();
+    expect(screen.queryByRole("button", { name: es["recipeForm.send"] })).not.toBeInTheDocument();
+    cleanup();
+    renderForm(recipe({ wizard_step: 3 }), true);
+    expect(current()).toHaveTextContent(es["recipeForm.step3.title"]);
+    expect(screen.queryByRole("button", { name: es["recipeForm.send"] })).not.toBeInTheDocument();
   });
 });
