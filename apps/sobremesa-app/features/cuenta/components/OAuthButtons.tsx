@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { FieldSeparator } from "@/components/ui/field";
 import { t } from "@/lib/i18n";
 import { authMethodsQuery } from "../queries";
 import { signInWithOAuth, type OAuthOutcome } from "../oauth";
+import { AccountSuspended } from "./AccountSuspended";
 import { FormMessage } from "./FormMessage";
 import { GoogleLogo } from "./GoogleLogo";
 
-const errors: Record<Exclude<OAuthOutcome, "ok" | "aborted">, string> = {
+const errors: Record<Exclude<OAuthOutcome, "ok" | "suspended" | "aborted">, string> = {
   closed: "auth.oauthClosed",
   blocked: "auth.oauthBlocked",
   failed: "auth.oauthFailed",
@@ -21,7 +22,7 @@ const errors: Record<Exclude<OAuthOutcome, "ok" | "aborted">, string> = {
 export function OAuthButtons() {
   const { data: providers = [] } = useQuery(authMethodsQuery);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<ReactNode>();
   const attempt = useRef<AbortController>(undefined);
   // Leaving the page mid-attempt closes the popup and its realtime connection.
   useEffect(() => () => attempt.current?.abort(), []);
@@ -35,7 +36,8 @@ export function OAuthButtons() {
     signInWithOAuth(provider, attempt.current.signal).then((outcome) => {
       if (outcome === "aborted") return;
       setPending(false);
-      if (outcome !== "ok") setError(t(errors[outcome]));
+      if (outcome === "suspended") setError(<AccountSuspended />);
+      else if (outcome !== "ok") setError(t(errors[outcome]));
     });
   };
 

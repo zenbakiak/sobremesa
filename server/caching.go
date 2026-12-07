@@ -163,26 +163,39 @@ func startCache(app core.App) {
 }
 
 func invalidateCache(e *core.RecordEvent) error {
-	if kv != nil {
-		deps := cacheMap[e.Record.Collection().Name]
-		prefixes := []string{}
+	invalidateRecords(e.App, e.Record)
+	return e.Next()
+}
+
+// invalidateRecords deletes and purges what saving these records made stale, in one pass (moving a term rewrites
+// many records without saving them one by one, taxonomy.go).
+func invalidateRecords(app core.App, records ...*core.Record) {
+	if kv == nil {
+		return
+	}
+	var prefixes, tags, urls []string
+	for _, rec := range records {
+		deps := cacheMap[rec.Collection().Name]
 		for _, c := range deps.api {
 			prefixes = append(prefixes, "sm:api:"+c+":")
 		}
 		for _, r := range deps.routes {
 			prefixes = append(prefixes, "sm:rt:"+r+":")
 		}
-		tags := deps.tags(e.App, e.Record)
-		kv.Invalidate(prefixes, tags)
-		if purger != nil {
-			var urls []string
-			if purger.ByURL {
-				urls = tagURLs(e.App, e.Record, tags)
-			}
-			purger.Purge(tags, urls)
+		t := deps.tags(app, rec)
+		tags = append(tags, t...)
+		if purger != nil && purger.ByURL {
+			urls = append(urls, tagURLs(app, rec, t)...)
 		}
 	}
-	return e.Next()
+	slices.Sort(prefixes)
+	slices.Sort(tags)
+	prefixes, tags = slices.Compact(prefixes), slices.Compact(tags)
+	kv.Invalidate(prefixes, tags)
+	if purger != nil {
+		slices.Sort(urls)
+		purger.Purge(tags, slices.Compact(urls))
+	}
 }
 
 // tagURLs lists the public URLs that carry each tag, for CLOUDFLARE_PURGE=urls (exact URLs: query-string variants of
@@ -211,14 +224,19 @@ func tagURLs(app core.App, rec *core.Record, tags []string) []string {
 			p := web + "/perfil/" + id
 			urls = append(urls, p, p+"/favoritos", p+"/memorias", p+"/mis-recetas", api+"/profiles/"+id)
 		case "recipe":
-			slug := ""
+			slugs := []string{}
 			if r, err := app.FindRecordById("recipes", id); err == nil {
-				slug = r.GetString("slug")
+				slugs = append(slugs, r.GetString("slug"))
 			} else if rec.Collection().Name == "recipes" && rec.Id == id { // just deleted
-				slug = rec.GetString("slug")
+				slugs = append(slugs, rec.GetString("slug"))
 			}
-			if slug != "" {
-				urls = append(urls, web+"/recetas/"+slug, web+"/recetas/"+slug+"/memorias")
+			if rec.Collection().Name == "recipes" && rec.Id == id { // an admin renamed the slug: the old URL goes too
+				slugs = append(slugs, rec.Original().GetString("slug"))
+			}
+			for _, slug := range slugs {
+				if slug != "" {
+					urls = append(urls, web+"/recetas/"+slug, web+"/recetas/"+slug+"/memorias")
+				}
 			}
 			urls = append(urls, api+"/recipes/"+id+"/related")
 		}

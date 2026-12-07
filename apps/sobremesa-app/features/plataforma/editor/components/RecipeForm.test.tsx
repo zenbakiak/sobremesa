@@ -85,10 +85,16 @@ const recipe = (extra: Partial<Recipe> = {}) =>
 
 const records = "*/api/collections/recipes/records";
 
-function renderForm(r: Recipe | null) {
+function renderForm(r: Recipe | null, anyStatus = false, onDirtyChange?: (dirty: boolean) => void) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <RecipeForm recipe={r} options={options} authorId="u1" />
+      <RecipeForm
+        recipe={r}
+        options={options}
+        authorId="u1"
+        anyStatus={anyStatus}
+        onDirtyChange={onDirtyChange}
+      />
       <Toaster />
     </QueryClientProvider>,
   );
@@ -322,5 +328,181 @@ describe("RecipeForm", () => {
     expect(screen.getByLabelText(es["recipeForm.title"])).toBeDisabled();
     await userEvent.click(button(es["recipeForm.next"]));
     expect(current()).toHaveTextContent(es["recipeForm.step2.title"]);
+  });
+
+  it("outside the drawer stays a stepper, without the slug nor «Guardar»", () => {
+    renderForm(recipe({ status: "draft", slug: "cabrito", wizard_step: 1 }));
+    expect(screen.getByRole("list", { name: es["recipeForm.steps"] })).toBeInTheDocument();
+    expect(button(es["recipeForm.next"])).toBeInTheDocument();
+    expect(screen.queryByLabelText(es["recipeForm.slug"])).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(es["recipeForm.memory"])).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: es["recipeForm.save"] })).not.toBeInTheDocument();
+  });
+});
+
+describe("RecipeForm in an admin's drawer (anyStatus)", () => {
+  const published = (extra: Partial<Recipe> = {}) =>
+    recipe({ status: "published", slug: "cabrito", wizard_step: 1, ...extra });
+  const patches = (respond?: (body: Record<string, unknown>) => Response) => {
+    const bodies: Record<string, unknown>[] = [];
+    server.use(
+      http.patch(`${records}/r1`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        bodies.push(body);
+        return (
+          respond?.(body) ??
+          HttpResponse.json(published({ ...body, updated: `2026-11-07 10:0${bodies.length}:00.000Z` }))
+        );
+      }),
+    );
+    return bodies;
+  };
+
+  it("shows every field in one column, in the editor's order with the slug after the title, without steps or tips", () => {
+    renderForm(published(), true);
+    expect(screen.queryByRole("list", { name: es["recipeForm.steps"] })).not.toBeInTheDocument();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    for (const name of ["next", "back", "send"] as const)
+      expect(screen.queryByRole("button", { name: es[`recipeForm.${name}`] })).not.toBeInTheDocument();
+    expect(screen.queryByText(es["recipeForm.readOnlyBody.published"])).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: es["myRecipes.unpublish"] })).not.toBeInTheDocument();
+    const fields = [
+      "title",
+      "slug",
+      "servings",
+      "region",
+      "summary",
+      "prep_minutes",
+      "ingredients",
+      "instructions",
+      "cover",
+      "sharedBy",
+      "sharerStory",
+      "memory",
+      "manuscript",
+      "family",
+    ].map((key) => screen.getByLabelText(es[`recipeForm.${key}` as keyof typeof es]));
+    for (const [i, node] of fields.slice(1).entries())
+      expect(fields[i].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByLabelText(es["recipeForm.memory"])).toBeEnabled();
+    expect(screen.getByLabelText(es["recipeForm.slug"])).toHaveAccessibleDescription(
+      `${es["recipeForm.slugHint"]} Quedará en http://127.0.0.1:3001/recetas/cabrito`,
+    );
+  });
+
+  it("saves nothing by itself; «Guardar» sends the changed fields, slug included, without moving the status", async () => {
+    const bodies = patches();
+    renderForm(published(), true);
+    await userEvent.type(screen.getByLabelText(es["recipeForm.title"]), " de leche");
+    const slug = screen.getByLabelText(es["recipeForm.slug"]);
+    await userEvent.clear(slug);
+    await userEvent.type(slug, "cabrito-de-leche");
+    await new Promise((r) => setTimeout(r, 1200)); // longer than the autosave's delay
+    expect(bodies).toEqual([]);
+    await userEvent.click(button(es["recipeForm.save"]));
+    await waitFor(() =>
+      expect(bodies).toEqual([{ title: "Cabrito al pastor de leche", slug: "cabrito-de-leche" }]),
+    );
+    expect(await screen.findByText(es["recipeForm.saved"])).toBeInTheDocument();
+  });
+
+  it("checks every field before saving and takes the focus to the first one with an error", async () => {
+    const bodies = patches();
+    renderForm(published({ ingredients_text: "", memory: "corta" }), true);
+    await userEvent.click(button(es["recipeForm.save"]));
+    expect(await screen.findByText(es["form.required"])).toBeInTheDocument();
+    expect(
+      screen.getByText(es["recipeForm.storyLength"].replace("{min}", "100").replace("{max}", "1000")),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(es["recipeForm.ingredients"])).toHaveFocus();
+    expect(bodies).toEqual([]);
+  });
+
+  it("refuses a slug that isn't lowercase words joined by hyphens, or an empty one where there was one", async () => {
+    const bodies = patches();
+    renderForm(published(), true);
+    const slug = screen.getByLabelText(es["recipeForm.slug"]);
+    await userEvent.clear(slug);
+    await userEvent.type(slug, "Cabrito Leña");
+    await userEvent.click(button(es["recipeForm.save"]));
+    expect(await screen.findByText(es["recipeForm.slugInvalid"])).toBeInTheDocument();
+    expect(slug).toHaveFocus();
+    await userEvent.clear(slug);
+    await userEvent.click(button(es["recipeForm.save"]));
+    expect(await screen.findByText(es["recipeForm.slugInvalid"])).toBeInTheDocument();
+    expect(bodies).toEqual([]);
+  });
+
+  it("leaves the slug of a draft that has none empty, and doesn't send it", async () => {
+    const bodies = patches();
+    renderForm(recipe({ slug: "", wizard_step: 1 }), true);
+    expect(screen.getByLabelText(es["recipeForm.slug"])).toHaveValue("");
+    await userEvent.type(screen.getByLabelText(es["recipeForm.title"]), " de leche");
+    await userEvent.click(button(es["recipeForm.save"]));
+    await waitFor(() => expect(bodies).toEqual([{ title: "Cabrito al pastor de leche" }]));
+  });
+
+  for (const [code, key] of [
+    ["invalid_slug", "recipeForm.slugInvalid"],
+    ["slug_taken", "recipeForm.slugTaken"],
+  ] as const)
+    it(`shows the server's ${code} under the slug and focuses it`, async () => {
+      const bodies = patches(() =>
+        HttpResponse.json(
+          {
+            status: 400,
+            message: "Failed to update record.",
+            data: { slug: { code, message: "Invalid value." } },
+          },
+          { status: 400 },
+        ),
+      );
+      renderForm(published(), true);
+      const slug = screen.getByLabelText(es["recipeForm.slug"]);
+      await userEvent.clear(slug);
+      await userEvent.type(slug, "tamales");
+      await userEvent.click(button(es["recipeForm.save"]));
+      await waitFor(() => expect(bodies).toEqual([{ slug: "tamales" }]));
+      expect(
+        await screen.findByText(es["recipeForm.unsavedBecause"].replace("{reason}", es[key])),
+      ).toBeInTheDocument();
+      expect(slug).toHaveFocus();
+      expect(slug).toHaveValue("tamales");
+    });
+
+  it("tells when something typed is unsaved, and that it is clean again once «Guardar» saved it", async () => {
+    const bodies = patches();
+    const dirty = vi.fn();
+    renderForm(published(), true, dirty);
+    await userEvent.type(screen.getByLabelText(es["recipeForm.title"]), " de leche");
+    expect(dirty).toHaveBeenLastCalledWith(true);
+    await userEvent.click(button(es["recipeForm.save"]));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    await waitFor(() => expect(dirty).toHaveBeenLastCalledWith(false));
+  });
+
+  it("saves all or nothing: a slug refused keeps the other changes unsaved too, and the form stays unsaved", async () => {
+    const bodies = patches(() =>
+      HttpResponse.json(
+        { status: 400, message: "x", data: { slug: { code: "slug_taken", message: "x" } } },
+        { status: 400 },
+      ),
+    );
+    const dirty = vi.fn();
+    renderForm(published(), true, dirty);
+    await userEvent.type(screen.getByLabelText(es["recipeForm.title"]), " de leche");
+    await userEvent.type(screen.getByLabelText(es["recipeForm.slug"]), "-2");
+    await userEvent.click(button(es["recipeForm.save"]));
+    expect(
+      await screen.findByText(
+        es["recipeForm.unsavedBecause"].replace("{reason}", es["recipeForm.slugTaken"]),
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(es["recipeForm.slug"])).toHaveFocus();
+    // One call with both; the title isn't sent again on its own.
+    await new Promise((r) => setTimeout(r, 100));
+    expect(bodies).toEqual([{ title: "Cabrito al pastor de leche", slug: "cabrito-2" }]);
+    expect(dirty).toHaveBeenLastCalledWith(true);
   });
 });

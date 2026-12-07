@@ -23,7 +23,7 @@ const cards = () =>
     .map((a) => [a.querySelector("h2")?.textContent, a.getAttribute("href")]);
 
 describe("/plataforma/configuracion", () => {
-  it("shows an admin their role and the five sections, each card a link with its description", () => {
+  it("shows an admin their role and the seven sections, each card a link with its description", () => {
     signInAs({ id: "u1", name: "Ana", role: "admin" });
     renderIndex();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(es["config.title"]);
@@ -34,6 +34,8 @@ describe("/plataforma/configuracion", () => {
       [es["legalAdmin.title"], "/plataforma/legales"],
       [es["taxonomyAdmin.title"], "/plataforma/taxonomia"],
       [es["mailAdmin.title"], "/plataforma/correos"],
+      [es["admin.recipes.title"], "/plataforma/administracion/recetas"],
+      [es["admin.users.title"], "/plataforma/administracion/usuarios"],
     ]);
     const mail = screen.getByRole("link", { name: new RegExp(es["mailAdmin.title"]) });
     expect(mail).toHaveTextContent(es["config.mail"]);

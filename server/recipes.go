@@ -73,7 +73,7 @@ func linkedIngredients(lines []IngredientLine) []string {
 const draftOnlyMsg = "Solo los borradores se editan; regrésalo a borrador primero."
 
 // editorial checks an API create or update of a recipe or note: the status change, that only editors and admins
-// write review_note and slug (the server assigns it), that authors only edit drafts (otherwise they may only change the status), and, when the record
+// write review_note and slug (the server assigns it; on recipes only admins rename it, recipeSlugChange), that authors only edit drafts (otherwise they may only change the status), and, when the record
 // enters in_review, what it needs to be reviewed (missing: field → error, sent as a 400 naming the fields).
 func editorial(e *core.RecordRequestEvent, missing func(core.App, *core.Record) (validation.Errors, error)) error {
 	r, role := e.Record, actorRole(e)
@@ -104,6 +104,32 @@ func editorial(e *core.RecordRequestEvent, missing func(core.App, *core.Record) 
 		if len(errs) > 0 {
 			return apis.NewBadRequestError("Faltan datos para enviar a revisión.", errs)
 		}
+	}
+	return nil
+}
+
+// slugMaxLen is the recipes.slug field's limit (collections.json).
+const slugMaxLen = 220
+
+// recipeSlugChange: only an admin (or superuser) renames a recipe's slug, from the admin drawer; editorial already
+// stops authors and readers, this stops editors too. The new slug must already be slugified and free among recipes.
+// There are no redirects: the old URL just stops existing (its cache and edge copies are purged, caching.go).
+func recipeSlugChange(e *core.RecordRequestEvent) error {
+	r := e.Record
+	slug := r.GetString("slug")
+	if slug == r.Original().GetString("slug") {
+		return nil
+	}
+	if actorRole(e) != "admin" {
+		return apis.NewForbiddenError("El slug lo asigna el servidor.", nil)
+	}
+	if slug == "" || len(slug) > slugMaxLen || slugify(slug) != slug {
+		return apis.NewBadRequestError("Slug inválido.", validation.Errors{
+			"slug": validation.NewError("invalid_slug", "Usa solo minúsculas, números y guiones.")})
+	}
+	if other, err := e.App.FindFirstRecordByData("recipes", "slug", slug); err == nil && other.Id != r.Id {
+		return apis.NewBadRequestError("Slug repetido.", validation.Errors{
+			"slug": validation.NewError("slug_taken", "Ese slug ya lo usa otra receta.")})
 	}
 	return nil
 }
@@ -292,8 +318,8 @@ func setColor(app core.App, r *core.Record) {
 	r.Set("color", color)
 }
 
-// restoreHiddenUserFields sets role, locale and email_notifications from the request body: they are hidden fields (so
-// no one filters by them, migrations/9i_profile_favorites.go and 9j_mail.go) and PocketBase drops hidden fields from a non-superuser's body (also
+// restoreHiddenUserFields sets role, locale, email_notifications and suspended from the request body: they are hidden
+// fields (so no one filters by them, migrations/9i_profile_favorites.go, 9j_mail.go and 9p_user_suspended.go) and PocketBase drops hidden fields from a non-superuser's body (also
 // from RequestInfo().Body, so the body is read again). The checks after it decide who may change them, as before.
 func restoreHiddenUserFields(e *core.RecordRequestEvent) error {
 	if e.HasSuperuserAuth() {
@@ -303,7 +329,7 @@ func restoreHiddenUserFields(e *core.RecordRequestEvent) error {
 	if err := e.BindBody(&body); err != nil {
 		return err
 	}
-	for _, name := range []string{"role", "locale", "email_notifications"} {
+	for _, name := range []string{"role", "locale", "email_notifications", "suspended"} {
 		if v, ok := body[name]; ok {
 			e.Record.Set(name, v)
 		}
@@ -350,7 +376,7 @@ func registerRecipeHooks(app core.App) {
 		if e.Record.GetString("status") == "" {
 			e.Record.Set("status", "draft")
 		}
-		if err := cmp.Or(editorial(e, recipeMissing), coverTooBig(e)); err != nil {
+		if err := cmp.Or(editorial(e, recipeMissing), recipeSlugChange(e), coverTooBig(e)); err != nil {
 			return err
 		}
 		if !e.HasSuperuserAuth() {
@@ -359,7 +385,7 @@ func registerRecipeHooks(app core.App) {
 		return e.Next()
 	})
 	app.OnRecordUpdateRequest("recipes").BindFunc(func(e *core.RecordRequestEvent) error {
-		if err := cmp.Or(editorial(e, recipeMissing), coverTooBig(e)); err != nil {
+		if err := cmp.Or(editorial(e, recipeMissing), recipeSlugChange(e), coverTooBig(e)); err != nil {
 			return err
 		}
 		return e.Next()

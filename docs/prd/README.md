@@ -28,6 +28,7 @@
 | [22](22-cache.md) | Capa de caché (KiviDB + borde de Cloudflare) para páginas y endpoints, invalidada al guardar | aprobado 2026-11-29 |
 | [23](23-archivos-en-r2.md) | Archivos y respaldos en Cloudflare R2, y `/api/files/*` en el borde | en curso: R2 en toronja hecho; faltan #78 y #79 |
 | [24](24%20-Account%20menu%20and%20admin%20Configuraci%C3%B3n%20area.md) | Menú de cuenta y área de Configuración para el equipo | en revisión: PR #128 (#122–#125) |
+| [25](25-administracion-recetas-y-usuarios.md) | Administración de recetas y de usuarios | en curso |
 
 
 ## Seguimiento

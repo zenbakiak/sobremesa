@@ -1,5 +1,8 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import AdminLayout from "@/app/(plataforma)/plataforma/administracion/layout";
+import AdminRecipesPage from "@/app/(plataforma)/plataforma/administracion/recetas/page";
+import AdminUsersPage from "@/app/(plataforma)/plataforma/administracion/usuarios/page";
 import MailAdminLayout from "@/app/(plataforma)/plataforma/correos/layout";
 import MailAdminPage from "@/app/(plataforma)/plataforma/correos/page";
 import LegalAdminLayout from "@/app/(plataforma)/plataforma/legales/layout";
@@ -21,6 +24,8 @@ vi.mock("@/features/plataforma/portada/components/SlidesView", () => ({ SlidesVi
 vi.mock("@/features/plataforma/preguntas/components/FaqsView", () => ({ FaqsView: () => null }));
 vi.mock("@/features/plataforma/legales/components/LegalPagesView", () => ({ LegalPagesView: () => null }));
 vi.mock("@/features/plataforma/taxonomia/components/TaxonomyAdmin", () => ({ TaxonomyAdmin: () => null }));
+vi.mock("@/features/plataforma/administracion/components/RecipesAdmin", () => ({ RecipesAdmin: () => null }));
+vi.mock("@/features/plataforma/administracion/components/UsersAdmin", () => ({ UsersAdmin: () => null }));
 vi.mock("@/features/plataforma/correos/components/MailSettingsView", () => ({
   MailSettingsView: () => null,
 }));
@@ -33,7 +38,12 @@ const pages = {
   "/plataforma/legales": [LegalAdminLayout, LegalAdminPage],
   "/plataforma/taxonomia": [TaxonomyAdminLayout, TaxonomyAdminPage],
   "/plataforma/correos": [MailAdminLayout, MailAdminPage],
+  "/plataforma/administracion/recetas": [AdminLayout, AdminRecipesPage],
+  "/plataforma/administracion/usuarios": [AdminLayout, AdminUsersPage],
 } as const;
+/** A page as rendered by Next: the admin tables read their (empty here) search params. */
+const element = (Page: (props: { searchParams: Promise<object> }) => unknown) =>
+  Page({ searchParams: Promise.resolve({}) }) as Promise<React.ReactNode> | React.ReactNode;
 
 describe.each(configSections)("$href", ({ href, allow }) => {
   const [Layout, Page] = pages[href as keyof typeof pages];
@@ -51,8 +61,8 @@ describe.each(configSections)("$href", ({ href, allow }) => {
     },
   );
 
-  it("links back to the Configuración index", () => {
-    render(<Page />);
+  it("links back to the Configuración index", async () => {
+    render(await element(Page as Parameters<typeof element>[0]));
     expect(screen.getByRole("link", { name: es["config.back"] })).toHaveAttribute(
       "href",
       "/plataforma/configuracion",
@@ -64,6 +74,6 @@ describe("configSections", () => {
   it("opens Portada and Preguntas frecuentes to moderators, the rest to admins only", () => {
     const editor = configSections.filter((s) => permissions[s.allow]("editor")).map((s) => s.href);
     expect(editor).toEqual(["/plataforma/portada", "/plataforma/preguntas"]);
-    expect(configSections.filter((s) => permissions[s.allow]("admin"))).toHaveLength(5);
+    expect(configSections.filter((s) => permissions[s.allow]("admin"))).toHaveLength(7);
   });
 });
