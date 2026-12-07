@@ -4,7 +4,7 @@ export function Cenefa() {
   return (
     <div
       aria-hidden
-      className="relative z-10 h-10.25 bg-[url(/cenefa.webp)] bg-size-[auto_100%] bg-center bg-repeat-x shadow-cenefa"
+      className="relative z-10 h-10.25 bg-[url(/cenefa.webp)] bg-size-[auto_100%] bg-center bg-repeat-x shadow-cenefa print:hidden"
     />
   );
 }
