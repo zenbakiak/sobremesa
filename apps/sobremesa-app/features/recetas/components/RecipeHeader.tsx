@@ -5,7 +5,7 @@ import { t, tAround } from "@/lib/i18n";
 import { fileUrl } from "@/lib/pb";
 import { visibleTerms } from "@/lib/taxonomy";
 import { cn } from "@/lib/utils";
-import { recipeRegion } from "../format";
+import { recipeRegion, recipeSource } from "../format";
 import type { RecipeDetail } from "../queries";
 import { RecipePostcard } from "./RecipePostcard";
 import { RecipeTerms } from "./RecipeTerms";
@@ -19,6 +19,7 @@ export function RecipeHeader({ recipe }: { recipe: RecipeDetail }) {
   const author = authorLink(recipe.author, recipe.expand?.author);
   const [byBefore, byAfter] = tAround("recipe.by", "name");
   const sharedBy = recipe.shared_by?.trim();
+  const source = recipeSource(recipe.source);
   return (
     <header
       className={cn(
@@ -47,7 +48,7 @@ export function RecipeHeader({ recipe }: { recipe: RecipeDetail }) {
       <div className="receta-panel flex flex-col gap-8 px-5 py-10 text-papel md:px-12.5 md:py-12 [&_a:focus-visible]:outline-papel">
         <h1 className="text-5xl leading-tight wrap-break-word italic md:text-7xl">{recipe.title}</h1>
         {recipe.summary && <p className="text-lg/8 tracking-receta md:text-resumen">{recipe.summary}</p>}
-        {(author || recipe.source) && (
+        {(author || source) && (
           <div className="flex flex-col gap-1 text-lg tracking-receta wrap-anywhere">
             {author && (
               <p>
@@ -63,7 +64,7 @@ export function RecipeHeader({ recipe }: { recipe: RecipeDetail }) {
                 {sharedBy && t("recipe.sharedFrom", { name: sharedBy })}
               </p>
             )}
-            {recipe.source && <p>{t("recipe.source", { source: recipe.source })}</p>}
+            {source && <p>{t("recipe.source", { source })}</p>}
           </div>
         )}
         <RecipeTerms terms={recipe.expand?.terms} />
