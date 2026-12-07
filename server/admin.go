@@ -3,14 +3,17 @@ package main
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
 	"strings"
 
 	"github.com/pocketbase/dbx"
+	validation "github.com/pocketbase/ozzo-validation/v4"
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/router"
 )
 
 // Recipe and user administration (PRD-25, issue #155). Admins only: lists with stats and counts that the collection
@@ -38,6 +41,37 @@ func registerAdminHooks(app core.App) {
 		}
 		return e.Next()
 	})
+	// The authRule alone answers a generic 403; with the right credentials a suspended person is told why (the web
+	// shows the contact email). A wrong password or unknown identity keeps PocketBase's generic 400, so nothing tells
+	// whether an account exists or is suspended. OTP and MFA are disabled (mail_test.go).
+	// PocketBase checks the password once (a second bcrypt here would make a suspended account measurably slower):
+	// a wrong one is its 400; a right one reaches the authRule, whose 403 comes before any token is sent or auth
+	// hook runs, and is the only 403 of this request for a users record.
+	app.OnRecordAuthWithPasswordRequest("users").BindFunc(func(e *core.RecordAuthWithPasswordRequestEvent) error {
+		err := e.Next()
+		var apiErr *router.ApiError
+		if isSuspended(e.Record) && errors.As(err, &apiErr) && apiErr.Status == http.StatusForbidden {
+			return errSuspended()
+		}
+		return err
+	})
+	// Here the provider already vouched for the person; a new account can't be suspended yet.
+	app.OnRecordAuthWithOAuth2Request("users").BindFunc(func(e *core.RecordAuthWithOAuth2RequestEvent) error {
+		if !e.IsNewRecord && isSuspended(e.Record) {
+			return errSuspended()
+		}
+		return e.Next()
+	})
+}
+
+// isSuspended: u exists, is suspended and not cancelled (a cancelled account gets the generic answer).
+func isSuspended(u *core.Record) bool {
+	return u != nil && u.GetBool("suspended") && !u.GetBool("deleted")
+}
+
+func errSuspended() error {
+	const msg = "Tu cuenta está suspendida."
+	return apis.NewForbiddenError(msg, map[string]validation.Error{"account": validation.NewError("account_suspended", msg)})
 }
 
 // selfLockout: why the admin signed in as selfId may not save r (suspending themselves or dropping their own admin
