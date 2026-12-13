@@ -81,13 +81,13 @@ export function parseIngredientLine(raw: string): IngredientLine & { name: strin
   return line;
 }
 
-/** "1 hora 30 minutos" -> 90, "45 min" -> 45, "1½ h" -> 90. */
+/** "1 hora 30 minutos" -> 90, "45 min" -> 45, "1½ h" -> 90, "una hora y media" -> 90, "2 horas y cuarto" -> 135. */
 export function parseMinutes(s: string): number | undefined {
   let total = 0;
   let found = false;
-  for (const m of s.toLowerCase().matchAll(/(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?\s*[½¼¾]?|[½¼¾]|una|media)\s*(h|hr|hrs|hora|horas|min|mins|minuto|minutos)\b/g)) {
+  for (const m of s.toLowerCase().matchAll(/(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?\s*[½¼¾]?|[½¼¾]|una|media)\s*(?:(h|hr|hrs|hora|horas)\b(?:\s+y\s+(media|cuarto)\b)?|(?:min|mins|minuto|minutos)\b)/g)) {
     const n = m[1].trim() === "una" ? 1 : m[1].trim() === "media" ? 0.5 : (parseQuantity(m[1])?.value ?? 0);
-    total += m[2].startsWith("h") ? n * 60 : n;
+    total += m[2] ? (n + (m[3] === "media" ? 0.5 : m[3] === "cuarto" ? 0.25 : 0)) * 60 : n;
     found = true;
   }
   return found ? Math.round(total) : undefined;
