@@ -35,6 +35,11 @@ test("minutes", () => {
   assert.equal(parseMinutes("1½ horas"), 90);
   assert.equal(parseMinutes("media hora"), 30);
   assert.equal(parseMinutes("un rato"), undefined);
+  // "y media" / "y cuarto" after hours add half / a quarter of an hour.
+  assert.equal(parseMinutes("Hornea 1 hora y media."), 90);
+  assert.equal(parseMinutes("una hora y media"), 90);
+  assert.equal(parseMinutes("2 horas y cuarto"), 135);
+  assert.equal(parseMinutes("5 minutos y media hora"), 35);
 });
 
 test("match ingredient", () => {
